@@ -306,7 +306,10 @@ public sealed class DispatchSimulation
                 }
                 else streak=0;
                 if(contractOrders.Contains(stop.order) && contractOrders.All(o=>o.state==2 && o.payout==o.fee))
+                {
+                    if(!contractEarned) Sound?.Invoke("contract_earned",.7f);
                     contractEarned=true;
+                }
                 lastDelivery=Mathf.Max(lastDelivery,rider.arrival);
                 RecordReceipt(stop.order);
                 Delivered?.Invoke(stop.order);

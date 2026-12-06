@@ -10,6 +10,7 @@ public partial class Dispatch : MonoBehaviour
     int unlocked;
     void Setup(int index,bool special=false)
     {
+        nextHazardPulse=0;
         overview=false;
         simulation.Setup(index,special);
         heldDispatchKeys.Clear(); ResetDesk(); guideRiderPicked=false;
@@ -166,11 +167,16 @@ public partial class Dispatch : MonoBehaviour
             careerPrefix="qa."+slot.ToString("N")+".";
 #endif
         simulation.Sound=Play;
-        simulation.StarEarned=()=>starBurstUntil=Time.unscaledTime+1.5f;
+        simulation.StarEarned=()=>{
+            starBurstUntil=Time.unscaledTime+1.5f;
+            if(world && !reducedMotion) world.Burst(lastDrop,28,new Color32(255,239,132,255),1.65f);
+        };
         simulation.FirstDispatch=(order,rider)=>{
             if(!simulation.challenge && simulation.level==0 && guideEnabled) { watchingFirst=true; guidedOrder=order; guidedRider=rider; }
         };
         simulation.Delivered=order=>{
+            lastDrop=MapLogical(simulation.positions[order.drop]);
+            if(world && !reducedMotion) world.Burst(lastDrop,14,new Color32(255,185,46,255),.85f);
             if(watchingFirst && guidedOrder==order) { watchingFirst=false; guidedReceiptUntil=simulation.clock+4; CloseTutorial(); }
         };
         simulation.Settled=()=>{
@@ -252,7 +258,7 @@ public partial class Dispatch : MonoBehaviour
         foreach(var rider in simulation.riders) rider.previousMapX=simulation.Marker(rider).x;
         int wave=simulation.endless?.Wave??0;
         simulation.Advance(simulation.clock+simulation.ShiftDelta(Time.unscaledDeltaTime));
-        if(wave!=(simulation.endless?.Wave??0)) { ResetDesk(); forecastBase=-1; forecastOffset=0; openStop=-1; }
+        if(wave!=(simulation.endless?.Wave??0)) { nextHazardPulse=0; ResetDesk(); forecastBase=-1; forecastOffset=0; openStop=-1; }
         for(int i=0;i<simulation.riders.Length;i++)
         {
             float delta=simulation.Marker(simulation.riders[i]).x-simulation.riders[i].previousMapX;
@@ -340,7 +346,7 @@ public partial class Dispatch : MonoBehaviour
     }
 
     static readonly Rect MapView=new Rect(0,0,1120,810);
-    static readonly Rect OverviewRect=new Rect(819,55,119,34);
+    static readonly Rect OverviewRect=new Rect(989,152,119,34);
     bool overview;
     Vector2 MapToScreen(Vector2 point) => world ? world.Project(MapLogical(point)) : MapLogical(point);
     static Vector2 MapLogical(Vector2 point)
@@ -352,7 +358,7 @@ public partial class Dispatch : MonoBehaviour
     }
     static readonly Rect StopPanelRect=new Rect(12,180,240,300);
     static readonly Rect UrgentOrdersRect=new Rect(813,53,295,95);
-    bool ShowUrgentOrders => simulation.level==2 && simulation.running && !simulation.finished;
+    bool ShowUrgentOrders => simulation.running && !simulation.finished;
 
     void UrgentOrders()
     {
@@ -509,6 +515,8 @@ public partial class Dispatch : MonoBehaviour
             if(!world) continue;
             Rect hit=world.RiderHitbox(i);
             Vector2 point=hit.center;
+            int carried=item.route.Count(stop=>stop.order!=null && !stop.pickup && stop.order.pickedAt>=0);
+            GUI.Box(new Rect(hit.xMax-3,hit.yMax-7,37,19),$"{carried}/{item.capacity}",riderTag);
             bool focused=i==inspectedRider || (simulation.selected.Count>0 && i==simulation.riderIndex);
             if(GUI.Button(hit,GUIContent.none,GUIStyle.none))
             {
@@ -533,6 +541,7 @@ public partial class Dispatch : MonoBehaviour
         new Color32(32,126,98,255),new Color32(56,108,183,255)};
     static readonly Rect RiderPanelRect=new Rect(806,610,302,188);
     int inspectedRider=-1;
+    Vector2 lastDrop;
     float starBurstUntil, startBannerUntil;
     Texture2D starIcon, emptyStarIcon;
 

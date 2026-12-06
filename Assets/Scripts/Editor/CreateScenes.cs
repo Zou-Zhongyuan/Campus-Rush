@@ -16,6 +16,44 @@ public static class CreateScenes
         simulation.VerifyReferenceShifts();
         simulation.VerifyMilestoneTwo();
         VerifyCamera();
+        foreach(string name in new[]{"MorningDormLoop","LunchRushLoop","GrimyLuxuryBoomBap","click","send",
+            "late","select","star","incoming","deliver","win","focus_on","focus_off","hazard_alert","contract_earned","countdown_tick"})
+        {
+            var clip=Resources.Load<AudioClip>("Audio/"+name);
+            if(!clip || clip.samples<=0 || !clip.LoadAudioData() || clip.loadState!=AudioDataLoadState.Loaded)
+                throw new InvalidOperationException("Invalid audio resource: "+name);
+        }
+        var fx=AssetDatabase.LoadAssetAtPath<ParticleSystem>(BurstPath);
+        if(!fx || !fx.GetComponent<ParticleSystemRenderer>() || !Resources.Load<Shader>("RouteFlow")
+            || !System.IO.File.Exists("Assets/ASSET_CREDITS.md"))
+            throw new InvalidOperationException("Missing M3 feedback assets or credits.");
+        foreach(string scene in ScenePaths)
+            if(!AssetDatabase.GetDependencies(scene).Contains(BurstPath))
+                throw new InvalidOperationException("Unbound delivery burst in "+scene);
+        Debug.Log("M3 verified all 16 audio resources, route shader, delivery burst and asset credits.");
+    }
+
+    const string BurstPath="Assets/Prefabs/DeliveryBurstFX.prefab";
+    public static void CreateBurstPrefab()
+    {
+        var owner=new GameObject("DeliveryBurstFX");
+        var fx=owner.AddComponent<ParticleSystem>();
+        fx.Stop();
+        var main=fx.main;
+        main.loop=false;
+        main.playOnAwake=false;
+        main.simulationSpace=ParticleSystemSimulationSpace.World;
+        var emission=fx.emission;
+        emission.enabled=false;
+        var shape=fx.shape;
+        shape.enabled=false;
+        var size=fx.sizeOverLifetime;
+        size.enabled=true;
+        size.size=new ParticleSystem.MinMaxCurve(1,AnimationCurve.Linear(0,1,1,0));
+        var renderer=fx.GetComponent<ParticleSystemRenderer>();
+        renderer.sharedMaterial=AssetDatabase.GetBuiltinExtraResource<Material>("Sprites-Default.mat");
+        renderer.sortingOrder=9;
+        SavePrefab(owner);
     }
 
     static void VerifyCamera()
@@ -45,6 +83,20 @@ public static class CreateScenes
                 if(Vector3.Distance(camera.ScreenToWorldPoint(pixel),CampusWorld.Position(point))>.0001f)
                     throw new InvalidOperationException("Projected HUD anchor differs from its world position.");
             }
+            world.routesRoot=owner.transform;
+            world.routePrefab=AssetDatabase.LoadAssetAtPath<LineRenderer>("Assets/Prefabs/RouteLine.prefab");
+            world.burstPrefab=AssetDatabase.LoadAssetAtPath<ParticleSystem>(BurstPath);
+            world.Segment(Vector2.zero,point,Color.white,4,3,.25f);
+            world.Ring(point,.5f,true);
+            world.Burst(point,8,Color.yellow,1);
+            world.EndFrame();
+            var particles=owner.GetComponentInChildren<ParticleSystem>();
+            if(!particles || particles.particleCount!=8)
+                throw new InvalidOperationException("Delivery burst did not emit.");
+            world.BeginFrame(0,false,true);
+            world.EndFrame();
+            if(particles.particleCount!=0 || owner.GetComponentsInChildren<LineRenderer>().Any(line=>line.enabled))
+                throw new InvalidOperationException("Reduced motion or world feedback cleanup failed.");
             Debug.Log("Campus overview and sector HUD projection verified.");
         }
         finally { EditorSceneManager.ClosePreviewScene(scene); }
@@ -97,6 +149,7 @@ public static class CreateScenes
     public static void Run()
     {
         if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        if(!AssetDatabase.LoadAssetAtPath<GameObject>(BurstPath)) CreateBurstPrefab();
         var map = SpritePrefab("CampusMap", "full-campus", 0);
         var building = SpritePrefab("BuildingNode", "dining", 1, true);
         var rider = SpritePrefab("RiderUnit", "swift", 5);
@@ -121,6 +174,7 @@ public static class CreateScenes
             camera.gameObject.AddComponent<AudioListener>();
             var world = camera.gameObject.AddComponent<CampusWorld>();
             world.riderPrefab = rider.GetComponent<SpriteRenderer>();
+            world.burstPrefab=AssetDatabase.LoadAssetAtPath<ParticleSystem>(BurstPath);
             world.routePrefab = route.GetComponent<LineRenderer>();
             var buildings = new GameObject("Building Nodes").transform;
             world.ridersRoot = new GameObject("Riders").transform;

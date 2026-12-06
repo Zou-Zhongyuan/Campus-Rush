@@ -10,6 +10,13 @@ public sealed class CampusWorld : MonoBehaviour
     readonly List<SpriteRenderer> units = new List<SpriteRenderer>();
     readonly List<LineRenderer> lines = new List<LineRenderer>();
     int usedLines, usedUnits;
+    public ParticleSystem burstPrefab;
+    ParticleSystem particles;
+    readonly List<LineRenderer> rings = new List<LineRenderer>();
+    int usedRings;
+    Texture2D dash;
+    Material flow;
+    MaterialPropertyBlock uv;
     bool framed;
     Camera camera2D;
 
@@ -41,7 +48,8 @@ public sealed class CampusWorld : MonoBehaviour
         float size=Mathf.Max(4.05f,5.6f/camera2D.aspect)/(sector ? 1.85f : 1);
         camera2D.orthographicSize=Mathf.Lerp(camera2D.orthographicSize,size,blend);
         framed=true;
-        usedLines=usedUnits=0;
+        usedLines=usedUnits=usedRings=0;
+        if(instant && particles && particles.particleCount>0) particles.Clear();
     }
 
     public void ShowRider(int index, string art, Vector2 point, bool left, float stride)
@@ -72,11 +80,32 @@ public sealed class CampusWorld : MonoBehaviour
         return Rect.MinMaxRect(lower.x,upper.y,upper.x,lower.y);
     }
 
-    public void Segment(Vector2 start, Vector2 end, Color color, float width, int order)
+    public void Segment(Vector2 start, Vector2 end, Color color, float width, int order, float? phase=null)
     {
         if (usedLines == lines.Count) lines.Add(Instantiate(routePrefab,routesRoot));
         var line = lines[usedLines++];
         line.enabled = true;
+        if(phase.HasValue)
+        {
+            if(!flow)
+            {
+                uv=new MaterialPropertyBlock();
+                dash=new Texture2D(32,1,TextureFormat.RGBA32,false);
+                dash.wrapMode=TextureWrapMode.Repeat;
+                for(int x=0;x<32;x++) dash.SetPixel(x,0,new Color(1,1,1,x<21?1:0));
+                dash.Apply();
+                flow=new Material(Resources.Load<Shader>("RouteFlow")) {mainTexture=dash};
+            }
+            line.sharedMaterial=flow;
+            line.textureMode=LineTextureMode.Tile;
+            uv.SetVector("_MainTex_ST",new Vector4(7,1,phase.Value,0));
+            line.SetPropertyBlock(uv);
+        }
+        else
+        {
+            line.sharedMaterial=routePrefab.sharedMaterial;
+            line.SetPropertyBlock(null);
+        }
         line.startColor = line.endColor = color;
         line.startWidth = line.endWidth = width / 100;
         line.sortingOrder = order;
@@ -84,8 +113,89 @@ public sealed class CampusWorld : MonoBehaviour
         line.SetPosition(1, Position(end));
     }
 
+    public void Ring(Vector2 center,float fraction,bool urgent)
+    {
+        Arc(center,1,new Color32(84,58,48,180),3);
+        Color color=urgent ? new Color32(223,77,51,255) : new Color32(235,172,45,255);
+        Arc(center,Mathf.Max(.035f,fraction),color,4);
+    }
+
+    void Arc(Vector2 center,float fraction,Color color,int order)
+    {
+        if(usedRings==rings.Count) rings.Add(Instantiate(routePrefab,routesRoot));
+        var ring=rings[usedRings++];
+        ring.enabled=true;
+        ring.startWidth=ring.endWidth=.035f;
+        ring.sortingOrder=order;
+        ring.startColor=ring.endColor=color;
+        float sweep=fraction*2*Mathf.PI;
+        int count=Mathf.CeilToInt(sweep*8)+1;
+        ring.positionCount=count;
+        for(int i=0;i<count;i++)
+        {
+            float angle=sweep*i/(count-1);
+            ring.SetPosition(i,Position(center+new Vector2(Mathf.Sin(angle),-Mathf.Cos(angle))*18));
+        }
+    }
+
+    void PrepareParticles()
+    {
+        if(!particles) particles=Instantiate(burstPrefab,routesRoot);
+        if(!particles.isPlaying) particles.Play();
+    }
+
+    public void CrowdPulse(Vector2 point,Vector2 direction)
+    {
+        PrepareParticles();
+        Vector3 velocity=new Vector3(direction.x,-direction.y,0)*.22f;
+        for(int i=-1;i<=1;i++)
+        {
+            var walker=new ParticleSystem.EmitParams {
+                position=Position(point+new Vector2(i*6,Mathf.Abs(i)*4)),
+                velocity=velocity,startLifetime=.68f,startSize=.056f,
+                startColor=new Color32(125,67,42,255)
+            };
+            particles.Emit(walker,1);
+            walker.position+=Vector3.up*.042f;
+            walker.startSize=.034f;
+            walker.startColor=new Color32(255,208,152,255);
+            particles.Emit(walker,1);
+        }
+    }
+
+    public void Burst(Vector2 point,int count,Color color,float speed)
+    {
+        PrepareParticles();
+        for(int i=0;i<count;i++)
+        {
+            float angle=Random.value*Mathf.PI*2;
+            var velocity=new Vector3(Mathf.Cos(angle),Mathf.Sin(angle),0)*Random.Range(.3f,1f)*speed;
+            var emission=new ParticleSystem.EmitParams {
+                position=Position(point),velocity=velocity,startColor=color,
+                startLifetime=Random.Range(.35f,.65f),startSize=Random.Range(.035f,.075f),
+                rotation=45
+            };
+            particles.Emit(emission,1);
+        }
+    }
+
+    void OnDestroy()
+    {
+        if(Application.isPlaying)
+        {
+            if(flow) Destroy(flow);
+            if(dash) Destroy(dash);
+        }
+        else
+        {
+            if(flow) DestroyImmediate(flow);
+            if(dash) DestroyImmediate(dash);
+        }
+    }
+
     public void EndFrame()
     {
+        for(int i=usedRings;i<rings.Count && rings[i].enabled;i++) rings[i].enabled=false;
         for(int i=usedUnits;i<units.Count;i++) units[i].enabled=false;
         for (int i = usedLines; i < lines.Count && lines[i].enabled; i++) lines[i].enabled = false;
     }

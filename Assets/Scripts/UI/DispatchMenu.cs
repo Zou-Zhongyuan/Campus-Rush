@@ -119,7 +119,8 @@ public partial class Dispatch
         MenuBackground();
         GUI.Box(new Rect(258,120,604,574),GUIContent.none);
         SectionBanner(new Rect(261,123,598,78),"Audio & display");
-        GUI.Label(new Rect(302,212,510,30),"Grimy Luxury Boom Bap   ·   88 BPM",orderTitle);
+        GUI.Label(new Rect(302,212,510,30),music.clip.name=="MorningDormLoop"?"Morning Dorm Loop   ·   84 BPM":
+            music.clip.name=="LunchRushLoop"?"Lunch Rush Loop   ·   116 BPM":"Grimy Luxury Boom Bap   ·   88 BPM",orderTitle);
         MixSlider("Music",music,"mix.music",262);
         MixSlider("Effects",audioSource,"mix.effects",313);
         if(GUI.Button(new Rect(302,362,248,42),muted?"Unmute audio":"Mute audio"))

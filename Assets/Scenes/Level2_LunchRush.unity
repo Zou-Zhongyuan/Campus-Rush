@@ -513,6 +513,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   riderPrefab: {fileID: 304351845414123477, guid: 714c3cfc8fd8f4525ace17fd2c92dee7, type: 3}
+  burstPrefab: {fileID: 8420399320179097080, guid: f88cedec7e4774c7b823b3084ffb2905, type: 3}
   routePrefab: {fileID: 3277413050126438743, guid: 2cb81b6bcfe874a318f32af08dfbbbb4, type: 3}
   ridersRoot: {fileID: 20878384}
   routesRoot: {fileID: 2031381136}

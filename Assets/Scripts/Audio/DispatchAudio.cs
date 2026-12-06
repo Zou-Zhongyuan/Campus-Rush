@@ -2,12 +2,43 @@ using UnityEngine;
 
 public partial class Dispatch
 {
-    AudioSource music;
+    static readonly string[] ShiftTracks={"MorningDormLoop","LunchRushLoop","GrimyLuxuryBoomBap"};
+    AudioSource music,deliverySource;
+    AudioLowPassFilter focusFilter;
+    bool heardFocus,heardHazard;
+    int previousSecond=-1;
+    float focusMix;
+
+    void SelectTrack(int index)
+    {
+        string track=ShiftTracks[index];
+        if(music.clip && music.clip.name==track) return;
+        music.clip=Resources.Load<AudioClip>("Audio/"+track);
+        music.Play();
+    }
     float musicLevel, cueUntil, musicGain=1;
 
     void UpdateMusicMix()
     {
         if(music==null) return;
+        bool shift=screen==View.Game || screen==View.Settings && settingsReturn==View.Game
+            || screen==View.HowTo && helpReturn==View.Game;
+        SelectTrack(shift ? simulation.level : 2);
+        bool active=screen==View.Game && !paused && simulation.running;
+        bool focused=active && simulation.focusActive;
+        if(focused!=heardFocus) Play(focused?"focus_on":"focus_off",.6f);
+        heardFocus=focused;
+        focusMix=Mathf.MoveTowards(focusMix,focused?1:0,Time.unscaledDeltaTime*3.5f);
+        focusFilter.cutoffFrequency=Mathf.Lerp(22000,1350,Mathf.SmoothStep(0,1,focusMix));
+        music.pitch=Mathf.Lerp(1,.94f,focusMix);
+        bool hazard=shift && simulation.running && HazardActive;
+        if(hazard && !heardHazard) Play("hazard_alert",.7f);
+        heardHazard=hazard;
+        int second=Mathf.CeilToInt(simulation.limits[simulation.level]-simulation.clock);
+        if(active && second<=10 && second>0 && second!=previousSecond) Play("countdown_tick",.45f);
+        if(active || !simulation.running) previousSecond=second;
+        deliverySource.mute=audioSource.mute;
+        deliverySource.volume=audioSource.volume;
         bool cueActive=!muted && audioSource.volume>0 && Time.unscaledTime<cueUntil;
         musicGain=Mathf.MoveTowards(musicGain,cueActive?.55f:1f,Time.unscaledDeltaTime*(cueActive?16f:1.2f));
         music.volume=musicLevel*musicGain;
@@ -16,14 +47,19 @@ public partial class Dispatch
     void InitialiseMusic()
     {
         reducedMotion=PlayerPrefs.GetInt(SettingKey("display.reduceMotion"),0)!=0;
-        music = gameObject.AddComponent<AudioSource>();
-        music.clip = Resources.Load<AudioClip>("Audio/GrimyLuxuryBoomBap");
+        var player=new GameObject("Shift Music");
+        player.transform.SetParent(transform,false);
+        music=player.AddComponent<AudioSource>();
+        focusFilter=player.AddComponent<AudioLowPassFilter>();
+        focusFilter.cutoffFrequency=22000;
+        deliverySource=gameObject.AddComponent<AudioSource>();
+        deliverySource.playOnAwake=false;
         music.loop = true;
         music.volume=musicLevel=Mathf.Clamp01(PlayerPrefs.GetFloat(SettingKey("mix.music"),.22f));
         audioSource.volume=Mathf.Clamp01(PlayerPrefs.GetFloat(SettingKey("mix.effects"),.55f));
         muted=PlayerPrefs.GetInt(SettingKey("mix.mute"),0)!=0;
         music.mute=audioSource.mute=muted;
-        if (music.clip != null) music.Play();
+        SelectTrack(2);
     }
 
     void Play(string name,float volume=1f)
@@ -36,6 +72,13 @@ public partial class Dispatch
         if(clip==null || audioSource==null) return;
         if(!muted && audioSource.volume>0 && (name=="incoming" || name=="deliver" || name=="star" || name=="win" || name=="send"))
             cueUntil=Mathf.Max(cueUntil,Time.unscaledTime+Mathf.Clamp(clip.length,.18f,.7f));
-        audioSource.PlayOneShot(clip,volume);
+        if(name=="deliver")
+        {
+            deliverySource.pitch=1+.03f*Mathf.Clamp(simulation.streak-1,0,6);
+            deliverySource.volume=audioSource.volume;
+            deliverySource.mute=audioSource.mute;
+            deliverySource.PlayOneShot(clip,volume);
+        }
+        else audioSource.PlayOneShot(clip,volume);
     }
 }
