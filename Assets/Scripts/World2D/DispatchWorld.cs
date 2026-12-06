@@ -15,14 +15,14 @@ public partial class Dispatch
         var session=GameSession.Instance;
         bool reload=reloadWorld && game;
         reloadWorld=false;
-        if(session.ChangeScene(game ? simulation.level+1 : 0,reload)) return;
+        if(session.ChangeScene(game ? (simulation.endless!=null?4:simulation.level+1) : 0,reload)) return;
         if(!game) return;
         if(!world) world=Camera.main.GetComponent<CampusWorld>();
-        world.BeginFrame();
+        world.BeginFrame(simulation.level,overview,reducedMotion);
         for(int i=0;i<simulation.riders.Length;i++)
         {
             var rider=simulation.riders[i];
-            var position=MapToScreen(simulation.Marker(rider));
+            var position=MapLogical(simulation.Marker(rider));
             if(rider.route.Count==0) position.x+=rider.displayOffset;
             float stride=!reducedMotion && rider.route.Count>0 ? Mathf.Sin(simulation.clock*20*rider.speed) : 0;
             world.ShowRider(i,rider.art,position,rider.facesLeft,stride);
@@ -46,7 +46,7 @@ public partial class Dispatch
         {
             var anchor=simulation.NextRoadNode(rider);
             node=anchor.from;
-            if(anchor.node!=node) traveled=simulation.roads[node,anchor.node]*simulation.EdgeProgress(node,anchor.node,rider.speed,anchor.departure);
+            if(anchor.node!=node) traveled=simulation.roads[node,anchor.node]*simulation.EdgeProgress(node,anchor.node,rider.legSpeed,anchor.departure,rider);
         }
         foreach(var stop in route)
         {
@@ -60,7 +60,7 @@ public partial class Dispatch
                     Vector2 from=simulation.RoadPosition(points,traveled/cost,out int segment);
                     for(int i=segment;i<points.Length;i++)
                     {
-                        Vector2 start=MapToScreen(from), end=MapToScreen(points[i]);
+                        Vector2 start=MapLogical(from), end=MapLogical(points[i]);
                         if(stop==returnPreview)
                         {
                             float length=Vector2.Distance(start,end);

@@ -1,0 +1,16 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5ec9097ab894260b2c2c89b453f4651, type: 3}
+  m_Name: ShiftData
+  m_EditorClassIdentifier:
+  config: {fileID: 4900000, guid: cdee81d8d4334944864dcdf4769597e2, type: 3}
+  schedule: {fileID: 4900000, guid: c6a98e8f3f2c84634971ebed7a811d4c, type: 3}

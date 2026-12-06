@@ -42,9 +42,9 @@ public partial class Dispatch
     {
         if(!Application.isPlaying || reviewing) return;
         float best=PlayerPrefs.GetFloat(BestKey);
-        if(simulation.income>best || simulation.income==best && simulation.clock<PlayerPrefs.GetFloat(BestKey+".clock",float.PositiveInfinity))
+        if(simulation.baseRevenue>best || simulation.baseRevenue==best && simulation.clock<PlayerPrefs.GetFloat(BestKey+".clock",float.PositiveInfinity))
         {
-            PlayerPrefs.SetFloat(BestKey,simulation.income);
+            PlayerPrefs.SetFloat(BestKey,simulation.baseRevenue);
             PlayerPrefs.SetFloat(BestKey+".clock",simulation.clock);
             for(int i=0;i<simulation.orders.Length;i++)
                 PlayerPrefs.SetFloat(SplitKey+i,simulation.orders[i].state==2?simulation.orders[i].deliveredAt:-1);

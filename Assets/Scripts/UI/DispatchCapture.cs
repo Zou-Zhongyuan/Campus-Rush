@@ -236,7 +236,7 @@ public partial class Dispatch
                 yield return null;
             }
             simulation.Advance(courier.arrival+.01f);
-            if(courier.node!=0 || courier.route.Count!=0 || simulation.income!=0)
+            if(courier.node!=0 || courier.route.Count!=0 || simulation.baseRevenue!=0)
             { Debug.LogError("Staging pointer review failed."); Application.Quit(1); yield break; }
             Debug.Log("FORECAST_AND_STAGING_POINTER_PASS"); Application.Quit(0); yield break;
         }
@@ -244,7 +244,7 @@ public partial class Dispatch
         simulation.ReferenceDispatch(5,1,false,1,2); startBannerUntil=0;
         simulation.Advance(5.1f); yield return Frame("double-pickup");
         simulation.Advance(14.1f);
-        if(simulation.receipts.Count!=2 || simulation.income!=10 || simulation.receipts[0].deliveredAt!=simulation.receipts[1].deliveredAt)
+        if(simulation.receipts.Count!=2 || simulation.baseRevenue!=10 || simulation.receipts[0].deliveredAt!=simulation.receipts[1].deliveredAt)
             throw new System.Exception("Simultaneous delivery lost a receipt.");
         yield return Frame("double-delivery");
         Setup(0); screen=View.Title;

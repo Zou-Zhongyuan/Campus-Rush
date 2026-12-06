@@ -10,6 +10,9 @@ public sealed class DispatchSimulation
         public int pickup, drop, release, due, fee, state;
         public float payout, deliveredAt, sentAt=-1, pickedAt=-1;
         public string courier;
+        public Order batchMate;
+        public bool strike;
+        public int tips;
         public Order(int p,int d,int r,int t,int f)
         { pickup=p; drop=d; release=r; due=t; fee=f; }
     }
@@ -25,6 +28,8 @@ public sealed class DispatchSimulation
         public string name, art;
         public int capacity, node;
         public bool facesLeft, repositioning;
+        public float legSpeed;
+        public float EmptySpeed => art=="cruise" ? speed*1.25f : speed;
         public float speed, arrival, departure, displayOffset, previousMapX;
         public bool Returning => route.Count>0 && Load==0;
         public List<Stop> route = new List<Stop>();
@@ -40,36 +45,52 @@ public sealed class DispatchSimulation
     internal Order[] orders;
     internal Rider[] riders;
     internal readonly List<Order> selected = new List<Order>();
-    internal readonly string[] titles={"Dormitory Run","Lunch Rush","Dinner Peak"};
+    static readonly string[] DefaultTitles={"Dormitory Run","Lunch Rush","Dinner Peak"};
+    internal readonly string[] titles=(string[])DefaultTitles.Clone();
     internal readonly int[] limits={86,88,135};
-    internal readonly int[,] stars={{43,47,50},{61,69,76},{65,73,80}};
+    static readonly int[,] DefaultStars={{43,47,50},{61,69,76},{65,73,80}};
+    internal readonly int[,] stars=(int[,])DefaultStars.Clone();
     internal int level, riderIndex;
-    internal float clock, income;
+    internal float clock, baseRevenue, comboTips;
+    internal float TotalRevenue => baseRevenue+comboTips;
+    internal int streak;
+    internal EndlessController endless;
+    internal bool externalSchedule;
+    string specialName;
+    int[] specialStars;
     internal bool running, finished, reversed;
     internal bool IsBridge(int a,int b) => level==2 && ((a==2 && b==22)||(a==22 && b==2));
 
-    // Integrate the distance covered before, during and after the slow period.
-    internal float EdgeArrival(int a,int b,float speed,float start)
+    internal const float CrowdStart=26, CrowdEnd=46;
+    internal bool CrowdRoad(int a,int b) => level==1 && !challenge && Mathf.Abs(a-b)==1 && a>0 && b>0;
+
+    (float begin,float end,float factor) Traffic(int a,int b,Rider rider)
     {
+        if(CrowdRoad(a,b)) return (CrowdStart,CrowdEnd,rider?.art=="swift" ? .725f : .45f);
+        if(IsBridge(a,b)) return (RushStart,RushEnd,rider?.art=="cruise" ? .42f : BridgeSpeed);
+        return (0,0,1);
+    }
+
+    internal float EdgeArrival(int a,int b,float speed,float start,Rider rider=null)
+    {
+        var hazard=Traffic(a,b,rider);
         float seconds=roads[a,b]/speed;
-        if(!IsBridge(a,b) || start>=RushEnd) return start+seconds;
-        float clear=Mathf.Max(0,RushStart-start);
-        if(seconds<=clear) return start+seconds;
-        float slowed=Mathf.Min((seconds-clear)/BridgeSpeed,RushEnd-(start+clear));
-        return start+seconds+slowed*(1-BridgeSpeed);
+        float clear=Mathf.Max(0,hazard.begin-start);
+        float overlap=Mathf.Clamp((seconds-clear)/hazard.factor,0,Mathf.Max(0,hazard.end-start-clear));
+        return start+seconds+overlap*(1-hazard.factor);
     }
-    internal float EdgeProgress(int a,int b,float speed,float start)
+    internal float EdgeProgress(int a,int b,float speed,float start,Rider rider=null)
     {
-        float duration=Mathf.Max(0,clock-start);
-        if(IsBridge(a,b)) duration-=(1-BridgeSpeed)*Mathf.Max(0,Mathf.Min(clock,RushEnd)-Mathf.Max(start,RushStart));
-        return Mathf.Clamp01(duration*speed/roads[a,b]);
+        var hazard=Traffic(a,b,rider);
+        float overlap=Mathf.Max(0,Mathf.Min(clock,hazard.end)-Mathf.Max(start,hazard.begin));
+        return Mathf.Clamp01((clock-start-overlap*(1-hazard.factor))*speed/roads[a,b]);
     }
-    internal float Arrival(int node,int target,float speed,float start)
+    internal float Arrival(int node,int target,float speed,float start,Rider rider=null)
     {
         while(node!=target)
         {
             int following=next[node,target];
-            start=EdgeArrival(node,following,speed,start);
+            start=EdgeArrival(node,following,speed,start,rider);
             node=following;
         }
         return start;
@@ -117,10 +138,22 @@ public sealed class DispatchSimulation
         if(both) roads[b,a]=cost;
     }
     internal void Setup(int index,bool special=false)
+        => Setup(index,special,Resources.Load<ShiftData>("ShiftData"));
+
+    void Setup(int index,bool special,ShiftData data)
     {
         southRoad=false; receipts.Clear(); challenge=special; focusActive=false; focusLeft=FocusBudget;
         contractEarned=false; contractOrders.Clear(); level=index; firstDispatchDone=false;
-        clock=income=0; running=finished=reversed=false; selected.Clear(); riderIndex=0;
+        endless=null; streak=0; clock=baseRevenue=comboTips=0;
+        specialName=special?ChallengeNames[index]:null;
+        specialStars=new[]{30,37,44};
+        limits[index]=index==0?86:index==1?88:135;
+        if(!special)
+        {
+            titles[index]=DefaultTitles[index];
+            for(int i=0;i<3;i++) stars[index,i]=DefaultStars[index,i];
+        }
+        running=finished=reversed=false; selected.Clear(); riderIndex=0;
         if(index==0)
         {
             names=new[]{"D6 Dining","Junction","D1 Hostel","D5 Hostel"};
@@ -133,7 +166,7 @@ public sealed class DispatchSimulation
         {
             names=new[]{"Academic Conference Centre","A1 Block","A2 Block","A3 Block"};
             roads=new float[4,4]; Road(0,1,6); Road(0,2,9); Road(1,2,9,false);
-            Road(2,1,12,false); Road(0,3,24);
+            Road(2,1,12,false); Road(0,3,24); Road(2,3,16);
             orders=new[]{new Order(0,1,0,26,10),new Order(0,1,0,26,10),new Order(0,3,0,23,18),
                 new Order(0,1,23,55,5),new Order(0,2,23,41,5),
                 new Order(0,1,49,82,10),new Order(0,3,49,71,18)};
@@ -149,7 +182,7 @@ public sealed class DispatchSimulation
                 new Order(2,3,78,123,8)};
         }
         if(challenge) orders=ChallengeManifest(index);
-        waveTimes=orders.Select(o=>o.release).Distinct().OrderBy(t=>t).ToArray();
+
         AlignCampus();
         int count=names.Length;
         // Retain the scenario's timed core roads. Price added campus links by their drawn length.
@@ -173,17 +206,48 @@ public sealed class DispatchSimulation
         canteens=Enumerable.Range(0,count).Where(node=>
             names[node].EndsWith("Dining") || names[node].EndsWith("Canteen")
             || names[node]=="Academic Conference Centre").ToArray();
+        ShiftData.Definition definition=null; Order[] manifest=null;
+        externalSchedule=data && data.TryLoad(index,special,names,canteens,out definition,out manifest);
+        if(externalSchedule)
+        {
+            orders=manifest;
+            limits[index]=definition.limit;
+            if(special) { specialName=definition.name; specialStars=definition.stars; }
+            else
+            {
+                titles[index]=definition.name;
+                for(int i=0;i<3;i++) stars[index,i]=definition.stars[i];
+            }
+        }
+        waveTimes=orders.Select(o=>o.release).Distinct().OrderBy(t=>t).ToArray();
         riders=index==2
             ? new[]{new Rider("swift",1,1.8f,0),new Rider("cargo",2,1,0),new Rider("cruise",2,1.25f,2)}
             : new[]{new Rider("swift",1,1.8f,0),new Rider("cargo",2,1,0)};
     }
+    internal void StartEndless(int seed)
+    {
+        endless=new EndlessController(seed);
+        NextEndlessWave();
+    }
+
+    void NextEndlessWave()
+    {
+        clock=0; reversed=southRoad=contractEarned=false; selected.Clear(); receipts.Clear(); contractOrders.Clear();
+        foreach(var rider in riders) { rider.route.Clear(); rider.repositioning=false; }
+        orders=endless.Generate(canteens,names.Length);
+        waveTimes=orders.Select(o=>o.release).Distinct().OrderBy(t=>t).ToArray();
+        limits[level]=orders.Max(o=>o.due)+8;
+        running=true;
+    }
+
     internal void StageRider(Rider rider,int target)
     {
         if(!running || level!=2 || rider.route.Count!=0 || rider.node==target) return;
         rider.repositioning=true;
         rider.route.Add(new Stop{waypoint=target});
         rider.departure=clock;
-        rider.arrival=Arrival(rider.node,target,rider.speed,clock);
+        rider.legSpeed=rider.EmptySpeed;
+        rider.arrival=Arrival(rider.node,target,rider.legSpeed,clock,rider);
         Sound?.Invoke("send",.55f);
     }
 
@@ -202,33 +266,60 @@ public sealed class DispatchSimulation
         float lastDelivery=0;
         float beforeAdvance=clock;
         clock=Mathf.Min(time,limits[level]);
-        foreach(var rider in riders)
+        while(true)
         {
-            while(rider.route.Count>0 && rider.arrival<=clock)
+            Rider rider=null;
+            foreach(var candidate in riders)
+                if(candidate.route.Count>0 && candidate.arrival<=clock && (rider==null || candidate.arrival<rider.arrival))
+                    rider=candidate;
+            if(endless!=null)
             {
-                Stop stop=rider.route[0];
-                rider.node=stop.Node;
-                if(stop.order!=null && !stop.pickup)
+                // Process deadlines in time order. A delivery exactly at its deadline wins the tie.
+                float until=rider==null?clock:rider.arrival;
+                Order expired=null;
+                foreach(var order in orders)
+                    if(order.state<2 && !order.strike && order.due<until && (expired==null || order.due<expired.due))
+                        expired=order;
+                if(expired!=null)
                 {
-                    stop.order.deliveredAt=rider.arrival;
-                    stop.order.state=2;
-                    stop.order.payout=Fee(stop.order,rider.arrival);
-                    income+=stop.order.payout;
-                    if(contractOrders.Contains(stop.order) && contractOrders.All(o=>o.state==2 && o.payout==o.fee))
-                        contractEarned=true;
-                    lastDelivery=Mathf.Max(lastDelivery,rider.arrival);
-                    RecordReceipt(stop.order);
-                    Delivered?.Invoke(stop.order);
+                    expired.strike=true; streak=0;
+                    if(expired.state==0) { expired.state=3; selected.Remove(expired); }
+                    if(++endless.Strikes>=3) { clock=expired.due; break; }
+                    continue;
                 }
-                if(stop.pickup) stop.order.pickedAt=rider.arrival;
-                rider.route.RemoveAt(0);
-                if(rider.route.Count==0 && stop.order!=null && !stop.pickup)
-                    rider.route.Add(new Stop{waypoint=NearestCanteen(rider.node)});
-                if(rider.route.Count>0)
+            }
+            if(rider==null) break;
+            Stop stop=rider.route[0];
+            rider.node=stop.Node;
+            if(stop.order!=null && !stop.pickup)
+            {
+                stop.order.deliveredAt=rider.arrival;
+                stop.order.state=2;
+                stop.order.payout=Fee(stop.order,rider.arrival);
+                baseRevenue+=stop.order.payout;
+                if(stop.order.payout==stop.order.fee)
                 {
-                    rider.departure=rider.arrival;
-                    rider.arrival=Arrival(rider.node,rider.route[0].Node,rider.speed,rider.departure);
+                    if(++streak>=2) stop.order.tips++;
+                    var mate=stop.order.batchMate;
+                    if(mate!=null && mate.state==2 && mate.payout==mate.fee) stop.order.tips+=2;
+                    comboTips+=stop.order.tips;
                 }
+                else streak=0;
+                if(contractOrders.Contains(stop.order) && contractOrders.All(o=>o.state==2 && o.payout==o.fee))
+                    contractEarned=true;
+                lastDelivery=Mathf.Max(lastDelivery,rider.arrival);
+                RecordReceipt(stop.order);
+                Delivered?.Invoke(stop.order);
+            }
+            if(stop.pickup) stop.order.pickedAt=rider.arrival;
+            rider.route.RemoveAt(0);
+            if(rider.route.Count==0 && stop.order!=null && !stop.pickup)
+                rider.route.Add(new Stop{waypoint=NearestCanteen(rider.node)});
+            if(rider.route.Count>0)
+            {
+                rider.departure=rider.arrival;
+                rider.legSpeed=rider.Returning?rider.EmptySpeed:rider.speed;
+                rider.arrival=Arrival(rider.node,rider.route[0].Node,rider.legSpeed,rider.departure,rider);
             }
         }
         if(clock<limits[level])
@@ -240,8 +331,11 @@ public sealed class DispatchSimulation
         if(EarnedStars()>previousStars) { StarEarned?.Invoke(); Sound?.Invoke("star",.7f); }
         bool allDelivered=orders.All(order=>order.state==2);
         if(allDelivered) clock=lastDelivery;
-        if(allDelivered || clock>=limits[level])
+        if(allDelivered || clock>=limits[level] || endless!=null && (endless.Strikes>=3 || orders.All(o=>o.state>=2)))
         {
+            int missed=orders.Count(o=>o.state!=2);
+            if(missed>0 && endless==null) streak=0;
+            if(endless!=null && endless.Strikes<3) { NextEndlessWave(); return; }
             running=false; finished=true;
             Settled?.Invoke();
             Sound?.Invoke(EarnedStars()>0?"win":"late",.8f);
@@ -256,7 +350,7 @@ public sealed class DispatchSimulation
         {
             int following=next[node,goal];
             float departure=eta;
-            eta=EdgeArrival(node,following,rider.speed,eta);
+            eta=EdgeArrival(node,following,rider.legSpeed,eta,rider);
             if(eta>=clock) return (following,eta,node,departure);
             node=following;
         }
@@ -301,7 +395,7 @@ public sealed class DispatchSimulation
             if(i==0 && rider.route.Count>0)
                 time=stop==rider.route[0]?rider.arrival:NextRoadNode(rider).eta;
             else
-                time=Arrival(node,stop.Node,rider.speed,time);
+                time=Arrival(node,stop.Node,rider.speed,time,rider);
             node=stop.Node;
             if(stop.order!=null && !stop.pickup) yield return (stop.order,time);
         }
@@ -329,7 +423,7 @@ public sealed class DispatchSimulation
 
     internal void Confirm(Rider rider,List<Stop> route)
     {
-        if(!running || selected.Count==0 || rider.Load+selected.Count>rider.capacity
+        if(!running || selected.Count==0 || selected.Any(o=>o.state!=0 || o.release>clock || Array.IndexOf(orders,o)<0) || rider.Load+selected.Count>rider.capacity
             || !CanAssign(rider)) return;
         if(!contractEarned && (contractOrders.Count==0 || contractOrders.All(o=>o.state==2)))
         {
@@ -339,12 +433,15 @@ public sealed class DispatchSimulation
             if(level==2 && selected.Any(o=>o.drop==22))
             { contractOrders.Clear(); contractOrders.Add(selected.First(o=>o.drop==22)); }
         }
+        if(rider.art=="cargo" && selected.Count==2 && selected[0].drop==selected[1].drop)
+        { selected[0].batchMate=selected[1]; selected[1].batchMate=selected[0]; }
         foreach(var order in selected)
         { order.state=1; order.sentAt=clock; order.courier=rider.name; }
         if(rider.route.Count==0)
         {
             rider.departure=clock;
-            rider.arrival=Arrival(rider.node,route[0].Node,rider.speed,clock);
+            rider.legSpeed=rider.speed;
+            rider.arrival=Arrival(rider.node,route[0].Node,rider.legSpeed,clock,rider);
         }
         else if(route[0]!=rider.route[0])
         {
@@ -401,7 +498,7 @@ public sealed class DispatchSimulation
         if(!DispatchTiming(riders[1]).StartsWith("Late") || DispatchTiming(riders[0])!="Over capacity")
             throw new InvalidOperationException("Lunch Rush should flag the late sequence and naiwa’s capacity.");
         reversed=true;
-        if(!DispatchTiming(riders[1]).StartsWith("On time"))
+        if(Estimates(riders[1],Plan(riders[1])).Any(e=>e.eta>e.order.due))
             throw new InvalidOperationException("Lunch Rush should flag the reversed sequence as on time.");
         selected.Clear();
         ReferenceDispatch(28,1,true,4,5);
@@ -460,7 +557,7 @@ public sealed class DispatchSimulation
         Advance(stageEta-.01f);
         if(!scout.Returning || scout.Load!=0) throw new InvalidOperationException("Staging lost its route.");
         Advance(stageEta+.01f);
-        if(scout.node!=2 || scout.route.Count!=0 || orders.Any(o=>o.state!=0) || income!=0)
+        if(scout.node!=2 || scout.route.Count!=0 || orders.Any(o=>o.state!=0) || baseRevenue!=0)
             throw new InvalidOperationException("Staging changed orders or failed to park at LY3.");
         Setup(2); running=true;
         ToggleFocus();
@@ -484,8 +581,63 @@ public sealed class DispatchSimulation
         ReferenceDispatch(70,0,false,9); ReferenceDispatch(91,2,false,10);
         VerifyResult();
     }
+    public void VerifyMilestoneTwo()
+    {
+        Setup(1);
+        var bundled=orders.Select(Signature).ToArray();
+        Setup(1,false,null);
+        if(externalSchedule || !orders.Select(Signature).SequenceEqual(bundled) || StarTarget(2)!=76)
+            throw new InvalidOperationException("Lunch fallback differs from the reference manifest.");
+        foreach(var rider in riders)
+        foreach(float start in new[]{12f,24f,26f,39f,46f})
+        {
+            float speed=rider.speed;
+            float factor=rider.art=="swift"?.725f:.45f;
+            float eta=EdgeArrival(1,2,speed,start,rider);
+            clock=(start+eta)*.5f;
+            float overlap=Mathf.Max(0,Mathf.Min(clock,46)-Mathf.Max(start,26));
+            float expected=((clock-start)-overlap*(1-factor))*speed/9;
+            if(Mathf.Abs(EdgeProgress(1,2,speed,start,rider)-expected)>.0001f)
+                throw new InvalidOperationException("Class dismissal movement differs from integrated distance.");
+            clock=eta;
+            if(Mathf.Abs((eta-start-(1-factor)*Mathf.Max(0,Mathf.Min(eta,46)-Mathf.Max(start,26)))*speed-9)>.001f)
+                throw new InvalidOperationException("Class dismissal ETA is incorrect.");
+        }
+        Setup(0); running=true;
+        ReferenceDispatch(5,1,false,1,2); Advance(14);
+        if(baseRevenue!=10 || comboTips!=3 || streak!=2) throw new InvalidOperationException("Lulu batch and streak tips.");
+        ReferenceDispatch(30,0,false,3); Advance(45);
+        if(streak!=0 || comboTips!=3 || baseRevenue!=15) throw new InvalidOperationException("Late delivery should break combo.");
+        Setup(2); running=true;
+        var relief=riders[2];
+        StageRider(relief,0);
+        if(Mathf.Abs(relief.arrival-distance[2,0]/(1.25f*relief.speed))>.0001f ||
+            EdgeArrival(2,22,1,55,relief)>=EdgeArrival(2,22,1,55))
+            throw new InvalidOperationException("Feidudu staging or bridge stability.");
+        const int seed=305;
+        var replay=new EndlessController(seed);
+        StartEndless(seed);
+        for(int wave=1;wave<=3;wave++)
+        {
+            var expected=replay.Generate(canteens,names.Length);
+            if(endless.Wave!=wave || orders.Length!=wave+2 || !orders.Select(Signature).SequenceEqual(expected.Select(Signature)))
+                throw new InvalidOperationException("Seeded wave mismatch.");
+            if(wave<3)
+            {
+                foreach(var o in orders) o.state=2;
+                Advance(1);
+            }
+        }
+        Advance(limits[level]);
+        if(!finished || endless.Strikes!=3 || endless.Wave!=3) throw new InvalidOperationException("Endless strike settlement.");
+        Debug.Log("M2 crowd ETA, passive traits, combo accounting and three seeded Endless waves verified.");
+    }
+
+    static (int,int,int,int,int) Signature(Order o) => (o.pickup,o.drop,o.release,o.due,o.fee);
+
     internal void VerifyResult()
     {
+        if(!externalSchedule) throw new InvalidOperationException("External shift data rejected: "+ShiftName);
         float finalArrival=riders.SelectMany(rider=>Estimates(rider,rider.route)).Max(item=>item.eta);
         Advance(finalArrival-.01f);
         if(finished) throw new InvalidOperationException("Shift ended before the final delivery.");
@@ -493,13 +645,13 @@ public sealed class DispatchSimulation
         if(orders.Any(o=>string.IsNullOrEmpty(o.courier) || o.sentAt<o.release || o.pickedAt<o.sentAt || o.deliveredAt<o.pickedAt))
             throw new InvalidOperationException("Dispatch history has a missing rider or invalid timestamps.");
         if(receipts.Count!=orders.Length || receipts.Distinct().Count()!=orders.Length ||
-            !receipts.SequenceEqual(receipts.OrderByDescending(o=>o.deliveredAt)) || receipts.Sum(o=>o.payout)!=income)
+            !receipts.SequenceEqual(receipts.OrderByDescending(o=>o.deliveredAt)) || receipts.Sum(o=>o.payout)!=baseRevenue)
             throw new InvalidOperationException("Delivery receipts do not reconcile with the shift.");
         int expected=orders.Sum(o=>o.fee);
-        if(!contractEarned || orders.Any(o=>o.state!=2) || income!=expected || income<StarTarget(2)
+        if(!contractEarned || orders.Any(o=>o.state!=2) || baseRevenue!=expected || baseRevenue<StarTarget(2)
             || !finished || running || Mathf.Abs(clock-finalArrival)>.001f || clock>=limits[level])
-            throw new InvalidOperationException($"{titles[level]} expected full payout RM{expected} and immediate settlement; earned RM{income}.");
-        Debug.Log($"Campus Rush reference shift: {ShiftName} delivered all {orders.Length} orders on time, earned RM{income}, and settled immediately at {clock:0.0}s.");
+            throw new InvalidOperationException($"{titles[level]} expected full payout RM{expected} and immediate settlement; earned RM{baseRevenue}.");
+        Debug.Log($"Campus Rush reference shift: {ShiftName} delivered all {orders.Length} orders on time, earned RM{baseRevenue}, and settled immediately at {clock:0.0}s.");
     }
 #endif
     internal static float RoadLength(Vector2[] points)
@@ -525,7 +677,7 @@ public sealed class DispatchSimulation
         if(rider.route.Count==0) return positions[rider.node];
         var edge=NextRoadNode(rider);
         if(edge.from==edge.node) return positions[edge.node];
-        return RoadPosition(campusRoutes[edge.from*100+edge.node],EdgeProgress(edge.from,edge.node,rider.speed,edge.departure),out _);
+        return RoadPosition(campusRoutes[edge.from*100+edge.node],EdgeProgress(edge.from,edge.node,rider.legSpeed,edge.departure,rider),out _);
     }
     internal static readonly Rect CampusRect=new Rect(20,94,660,495);
     internal readonly Dictionary<int,Vector2[]> campusRoutes=new Dictionary<int,Vector2[]>();
@@ -558,6 +710,7 @@ public sealed class DispatchSimulation
             Path(0,1,198,877,307,920,345,899);
             Path(0,2,198,877,307,920,392,873,455,849);
             Path(1,2,455,849);
+            Path(2,3,587,824);
             var direct=campusRoutes[102];
             Path(2,1,526,860,460,878,409,906,392,895);
             campusRoutes[102]=direct;
@@ -616,7 +769,7 @@ public sealed class DispatchSimulation
             760,321,631,323);
 
     }
-    internal int EarnedStars() => Enumerable.Range(0,3).Count(i=>income>=StarTarget(i));
+    internal int EarnedStars() => Enumerable.Range(0,3).Count(i=>baseRevenue>=StarTarget(i));
     internal readonly List<Order> contractOrders=new List<Order>();
     internal bool contractEarned;
     internal const float FocusBudget=8f;
@@ -626,8 +779,8 @@ public sealed class DispatchSimulation
     internal int[] waveTimes;
     internal bool challenge;
     internal static readonly string[] ChallengeNames={"Hostel move-in","Exam lunch"};
-    internal string ShiftName => challenge?ChallengeNames[level]:titles[level];
-    internal int StarTarget(int tier) => challenge?(tier==0?30:tier==1?37:44):stars[level,tier];
+    internal string ShiftName => endless!=null?$"Endless · Wave {endless.Wave}":challenge?specialName:titles[level];
+    internal int StarTarget(int tier) => challenge?specialStars[tier]:stars[level,tier];
     internal bool southRoad;
     internal const float RushStart=55, RushEnd=75, BridgeSpeed=.35f;
     internal bool firstDispatchDone;

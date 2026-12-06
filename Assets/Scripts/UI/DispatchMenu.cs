@@ -37,7 +37,8 @@ public partial class Dispatch
     {
         replacementShift=-1; returnToTitle=false;
         if(paused) SetPaused(false);
-        Setup(destination,simulation.challenge && !title);
+        if(simulation.endless!=null && !title) BeginEndless(simulation.endless.Seed);
+        else Setup(destination,simulation.challenge && !title);
         screen=title?View.Title:View.Game;
         if(start) StartShift();
     }
@@ -86,7 +87,7 @@ public partial class Dispatch
         MenuBackground();
         GUI.Box(new Rect(258,130,604,550), GUIContent.none);
         SectionBanner(new Rect(261,133,598,108),autoPaused?"Paused while you were away":"Shift paused");
-        GUI.Label(new Rect(302,260,510,44), simulation.ShiftName + "   /   RM" + simulation.income.ToString("0.##") + " earned",sectionLabel);
+        GUI.Label(new Rect(302,260,510,44), simulation.ShiftName + "   /   RM" + simulation.TotalRevenue.ToString("0.##") + " earned",sectionLabel);
         if (GUI.Button(new Rect(302,320,510,48), "Resume shift")) SetPaused(false);
         if (GUI.Button(new Rect(302,379,510,48), "Restart this shift"))
         {

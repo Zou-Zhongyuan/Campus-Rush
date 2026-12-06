@@ -12,7 +12,42 @@ public static class CreateScenes
     [MenuItem("Campus Rush/Verify reference shifts")]
     public static void Verify()
     {
-        new DispatchSimulation().VerifyReferenceShifts();
+        var simulation=new DispatchSimulation();
+        simulation.VerifyReferenceShifts();
+        simulation.VerifyMilestoneTwo();
+        VerifyCamera();
+    }
+
+    static void VerifyCamera()
+    {
+        var scene=EditorSceneManager.NewPreviewScene();
+        try
+        {
+            var owner=new GameObject("Framing verification");
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(owner,scene);
+            var camera=owner.AddComponent<Camera>();
+            camera.orthographic=true;
+            var world=owner.AddComponent<CampusWorld>();
+            float scale=Mathf.Min(Screen.width/1120f,Screen.height/810f);
+            Vector2 point=new Vector2(386,506);
+            for(int level=0;level<3;level++)
+            {
+                world.BeginFrame(level,true,true);
+                float full=camera.orthographicSize;
+                if(Vector2.Distance(world.Project(point),point)>.05f)
+                    throw new InvalidOperationException("Overview does not align with the letterboxed HUD.");
+                world.BeginFrame(level,false,true);
+                if(level<2 && camera.orthographicSize>=full)
+                    throw new InvalidOperationException("Missing sector zoom.");
+                Vector2 gui=world.Project(point);
+                var pixel=new Vector3(Screen.width*.5f+(gui.x-560)*scale,
+                    Screen.height*.5f-(gui.y-405)*scale,-camera.transform.position.z);
+                if(Vector3.Distance(camera.ScreenToWorldPoint(pixel),CampusWorld.Position(point))>.0001f)
+                    throw new InvalidOperationException("Projected HUD anchor differs from its world position.");
+            }
+            Debug.Log("Campus overview and sector HUD projection verified.");
+        }
+        finally { EditorSceneManager.ClosePreviewScene(scene); }
     }
 
     static GameObject SpritePrefab(string name, string art, int order, bool collider = false)

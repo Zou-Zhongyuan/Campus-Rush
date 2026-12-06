@@ -24,3 +24,15 @@ Level,Order,Release (s),Pickup,Drop-off,Fee (RM),Deadline (s)
 3,8,52,LY3 Dining,Academic Conference Centre,4,90
 3,9,65,B1 Canteen,LY5 Hostel,10,99
 3,10,78,LY3 Dining,LY2 Hostel,8,123
+S1,1,0,D6 Dining,D5 Hostel,9,16
+S1,2,0,D6 Dining,D1 Hostel,6,16
+S1,3,0,D6 Dining,D1 Hostel,6,16
+S1,4,44,D6 Dining,D5 Hostel,9,62
+S1,5,44,D6 Dining,D1 Hostel,7,60
+S1,6,44,D6 Dining,D5 Hostel,7,81
+S2,1,0,Academic Conference Centre,A3 Block,10,21
+S2,2,0,Academic Conference Centre,A1 Block,6,28
+S2,3,0,Academic Conference Centre,A2 Block,6,16
+S2,4,48,Academic Conference Centre,A3 Block,10,69
+S2,5,48,Academic Conference Centre,A2 Block,6,70
+S2,6,48,Academic Conference Centre,A1 Block,6,61

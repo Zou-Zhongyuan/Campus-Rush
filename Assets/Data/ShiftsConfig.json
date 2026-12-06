@@ -1,0 +1,59 @@
+{
+  "shifts": [
+    {
+      "id": "1",
+      "name": "Dormitory Run",
+      "limit": 86,
+      "stars": [
+        43,
+        47,
+        50
+      ],
+      "count": 8
+    },
+    {
+      "id": "2",
+      "name": "Lunch Rush",
+      "limit": 88,
+      "stars": [
+        61,
+        69,
+        76
+      ],
+      "count": 7
+    },
+    {
+      "id": "3",
+      "name": "Dinner Peak",
+      "limit": 135,
+      "stars": [
+        65,
+        73,
+        80
+      ],
+      "count": 10
+    },
+    {
+      "id": "S1",
+      "name": "Hostel move-in",
+      "limit": 86,
+      "stars": [
+        30,
+        37,
+        44
+      ],
+      "count": 6
+    },
+    {
+      "id": "S2",
+      "name": "Exam lunch",
+      "limit": 88,
+      "stars": [
+        30,
+        37,
+        44
+      ],
+      "count": 6
+    }
+  ]
+}

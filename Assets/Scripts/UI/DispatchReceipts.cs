@@ -25,9 +25,10 @@ public partial class Dispatch
             }
             Paint(new Rect(row.x,y+3,3,34),late?WaitingColor:Moss);
             GUI.Label(new Rect(831,y,190,20),$"#{Array.IndexOf(simulation.orders,order)+1}   {BuildingCode(order.drop)}   ·   {order.courier}",orderTitle);
-            GUI.Label(new Rect(1020,y,75,20),$"+RM{order.payout:0.##}",orderTitle);
+            GUI.Label(new Rect(1020,y,75,20),$"+RM{order.payout+order.tips:0.##}",orderTitle);
             float margin=Mathf.Abs(order.due-order.deliveredAt);
-            GUI.Label(new Rect(831,y+20,250,19),$"{order.deliveredAt:0.0}s   ·   {margin:0.0}s {(late?"late":"to spare")}",orderDetails);
+            string tip=order.tips>0?$" · tip RM{order.tips}":"";
+            GUI.Label(new Rect(831,y+20,250,19),$"{order.deliveredAt:0.0}s   ·   {margin:0.0}s {(late?"late":"to spare")}{tip}",orderDetails);
         }
     }
 
@@ -47,7 +48,7 @@ public partial class Dispatch
             for(int j=i;j<simulation.receipts.Count && simulation.clock-simulation.receipts[j].deliveredAt<=2;j++)
             {
                 if(simulation.receipts[j].drop!=order.drop) continue;
-                payout+=simulation.receipts[j].payout; count++;
+                payout+=simulation.receipts[j].payout+simulation.receipts[j].tips; count++;
             }
             var point=MapToScreen(simulation.positions[order.drop]);
             var box=new Rect(Mathf.Clamp(point.x-69,8,974),Mathf.Max(8,point.y-71-(reducedMotion?0:elapsed*7)),138,25);

@@ -7,6 +7,8 @@ public partial class Dispatch
         "Families at D1 need two parcels together. Save your express rider for the longer hostel run, then split up the second wave.",
         "Two exam sittings release orders across A1, A2 and A3. The urgent block changes between waves. Compare both stop orders before sending."
     };
+    readonly string[] challengeTitles=new string[2];
+    readonly int[] challengeCounts=new int[2];
     string ChallengeKey(int index) => careerPrefix+"challenge."+index;
 
     void ChallengeBoard()
@@ -19,9 +21,9 @@ public partial class Dispatch
             float x=159+i*412;
             GUI.Box(new Rect(x,258,390,254),GUIContent.none);
             Paint(new Rect(x,258,390,6),RiderColors[i]);
-            GUI.Label(new Rect(x+17,279,350,32),ChallengeNames[i],sectionLabel);
+            GUI.Label(new Rect(x+17,279,350,32),challengeTitles[i],sectionLabel);
             GUI.Label(new Rect(x+17,322,354,84),ChallengeBriefs[i],orderDetails);
-            GUI.Label(new Rect(x+17,410,354,25),$"6 orders    ·    Best RM{PlayerPrefs.GetFloat(ChallengeKey(i)):0.##}",orderTitle);
+            GUI.Label(new Rect(x+17,410,354,25),$"{challengeCounts[i]} orders    ·    Best RM{PlayerPrefs.GetFloat(ChallengeKey(i)):0.##}",orderTitle);
             if(GUI.Button(new Rect(x+17,453,356,40),"Open dispatch"))
             { Setup(i,true); screen=View.Game; Play("click"); }
         }
