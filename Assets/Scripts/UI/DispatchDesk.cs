@@ -49,7 +49,7 @@ public partial class Dispatch
             var rider=simulation.riders[index];
             if(!simulation.CanAssign(rider) || rider.Load+simulation.selected.Count>rider.capacity)
             {
-                dropMessage=!simulation.CanAssign(rider)?rider.name+" is busy":rider.name+" has too few slots";
+                dropMessage=!simulation.CanAssign(rider)?T(rider.name)+T(" is busy"):T(rider.name)+T(" has too few slots");
                 dropMessageUntil=Time.unscaledTime+2;
                 EndDrag(false);
             }
@@ -74,7 +74,7 @@ public partial class Dispatch
     void DrawDrag()
     {
         var e=Event.current;
-        if(dragging) GUI.Box(new Rect(e.mousePosition.x+12,e.mousePosition.y-29,155,25),"Drop on a rider",mapLabel);
+        if(dragging) GUI.Box(new Rect(e.mousePosition.x+12,e.mousePosition.y-29,155,25),T("Drop on a rider"),mapLabel);
         if(dropMessage!=null && Time.unscaledTime<dropMessageUntil)
             GUI.Box(new Rect(390,567,290,29),dropMessage,mapLabel);
         if(e.rawType==EventType.MouseUp) EndDrag(false);
@@ -85,10 +85,10 @@ public partial class Dispatch
         Paint(new Rect(panel.x+6,panel.y+8,panel.width,panel.height),new Color32(16,30,25,112));
         GUI.Box(panel,GUIContent.none);
         Paint(new Rect(panel.x+1,panel.y+1,panel.width-2,7),Moss);
-        GUI.Label(new Rect(739,236,249,30),"Dispatch crew",sectionLabel);
+        GUI.Label(new Rect(739,236,249,30),T("Dispatch crew"),sectionLabel);
         string[] arts={"swift","cargo","cruise"};
-        string[] crew={"Naiwa","Lulu","Feidudu"};
-        string[] roles={"Express   /   1 parcel","Cargo   /   2 parcels","Dinner relief   /   2 parcels"};
+        string[] crew={T("Naiwa"),T("Lulu"),T("Feidudu")};
+        string[] roles={T("Express   /   1 parcel"),T("Cargo   /   2 parcels"),T("Dinner relief   /   2 parcels")};
         for(int i=0;i<3;i++)
         {
             float y=280+85*i;
@@ -107,8 +107,8 @@ public partial class Dispatch
         var focus=pressedOrder??hoverOrder;
         if(focus!=null && simulation.running && !simulation.finished)
         {
-            Pin(focus.pickup,"PICK UP",Moss);
-            Pin(focus.drop,"DELIVER",new Color32(161,73,42,255));
+            Pin(focus.pickup,T("PICK UP"),Moss);
+            Pin(focus.drop,T("DELIVER"),new Color32(161,73,42,255));
         }
         if(Event.current.type==EventType.Repaint) hoverOrder=null;
         if(Event.current.type==EventType.Repaint && simulation.running)
@@ -122,7 +122,7 @@ public partial class Dispatch
                     if(o.pickup!=node || o.pickedAt<0 || simulation.clock-o.pickedAt>1) continue;
                     count++; latest=Mathf.Max(latest,o.pickedAt);
                 }
-                if(count>0) Pin(node,count==1?"COLLECTED":$"PICKED UP ×{count}",Moss,reducedMotion?0:(simulation.clock-latest)*16);
+                if(count>0) Pin(node,count==1?T("COLLECTED"):F($"PICKED UP ×{count}"),Moss,reducedMotion?0:(simulation.clock-latest)*16);
             }
         }
         if(simulation.level==1 && !simulation.challenge && simulation.clock>=CrowdStart && simulation.clock<CrowdEnd)
@@ -132,7 +132,7 @@ public partial class Dispatch
                 var path=simulation.campusRoutes[edge];
                 for(int i=1;i<path.Length;i++) Line(MapToScreen(path[i-1]),MapToScreen(path[i]),new Color32(200,90,42,220),5);
             }
-            Pin(2,$"Crowd · {Mathf.CeilToInt(CrowdEnd-simulation.clock)}s",Ink);
+            Pin(2,F($"Crowd · {Mathf.CeilToInt(CrowdEnd-simulation.clock)}s"),Ink);
         }
         if(simulation.level==2)
         {
@@ -141,8 +141,8 @@ public partial class Dispatch
             if(active) for(int i=1;i<pts.Length;i++)
                 Line(MapToScreen(pts[i-1]),MapToScreen(pts[i]),new Color32(193,95,49,175),4);
             var p=MapToScreen(pts[5]);
-            string status=active?$"BRIDGE  ·  slow for {Mathf.CeilToInt(RushEnd-simulation.clock)}s":
-                simulation.clock<RushStart?$"BRIDGE  ·  rush in {Mathf.CeilToInt(RushStart-simulation.clock)}s":"BRIDGE  ·  clear";
+            string status=active?F($"BRIDGE  ·  slow for {Mathf.CeilToInt(RushEnd-simulation.clock)}s"):
+                simulation.clock<RushStart?F($"BRIDGE  ·  rush in {Mathf.CeilToInt(RushStart-simulation.clock)}s"):T("BRIDGE  ·  clear");
             GUI.Box(new Rect(p.x-76,p.y-27,152,24),status,mapLabel);
         }
     }

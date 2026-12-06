@@ -15,18 +15,18 @@ public partial class Dispatch
     {
         MenuBackground();
         GUI.Box(new Rect(130,166,860,464),GUIContent.none);
-        SectionBanner(new Rect(133,169,854,76),"Special dispatches");
+        SectionBanner(new Rect(133,169,854,76),T("Special dispatches"));
         for(int i=0;i<2;i++)
         {
             float x=159+i*412;
             GUI.Box(new Rect(x,258,390,254),GUIContent.none);
             Paint(new Rect(x,258,390,6),RiderColors[i]);
-            GUI.Label(new Rect(x+17,279,350,32),challengeTitles[i],sectionLabel);
-            GUI.Label(new Rect(x+17,322,354,84),ChallengeBriefs[i],orderDetails);
-            GUI.Label(new Rect(x+17,410,354,25),$"{challengeCounts[i]} orders    ·    Best RM{PlayerPrefs.GetFloat(ChallengeKey(i)):0.##}",orderTitle);
-            if(GUI.Button(new Rect(x+17,453,356,40),"Open dispatch"))
+            GUI.Label(new Rect(x+17,279,350,32),T(challengeTitles[i]),sectionLabel);
+            GUI.Label(new Rect(x+17,322,354,84),T(ChallengeBriefs[i]),orderDetails);
+            GUI.Label(new Rect(x+17,410,354,25),F($"{challengeCounts[i]} orders    ·    Best RM{PlayerPrefs.GetFloat(ChallengeKey(i)):0.##}"),orderTitle);
+            if(GUI.Button(new Rect(x+17,453,356,40),T("Open dispatch")))
             { Setup(i,true); screen=View.Game; Play("click"); }
         }
-        if(GUI.Button(new Rect(160,549,190,45),"Back to title")) screen=View.Title;
+        if(GUI.Button(new Rect(160,549,190,45),T("Back to title"))) screen=View.Title;
     }
 }

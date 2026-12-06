@@ -11,7 +11,7 @@ public partial class Dispatch
     void ReceiptPanel()
     {
         GUI.Box(ReceiptRect,GUIContent.none);
-        DeskHeader(new Rect(809,613,296,33),"RECENT DELIVERIES");
+        DeskHeader(new Rect(809,613,296,33),T("RECENT DELIVERIES"));
         for(int i=0;i<Math.Min(3,simulation.receipts.Count);i++)
         {
             var order=simulation.receipts[i];
@@ -24,11 +24,11 @@ public partial class Dispatch
                 Play("click",.55f);
             }
             Paint(new Rect(row.x,y+3,3,34),late?WaitingColor:Moss);
-            GUI.Label(new Rect(831,y,190,20),$"#{Array.IndexOf(simulation.orders,order)+1}   {BuildingCode(order.drop)}   ·   {order.courier}",orderTitle);
-            GUI.Label(new Rect(1020,y,75,20),$"+RM{order.payout+order.tips:0.##}",orderTitle);
+            GUI.Label(new Rect(831,y,190,20),F($"#{Array.IndexOf(simulation.orders,order)+1}   {BuildingCode(order.drop)}   ·   {order.courier}"),orderTitle);
+            GUI.Label(new Rect(1020,y,75,20),F($"+RM{order.payout+order.tips:0.##}"),orderTitle);
             float margin=Mathf.Abs(order.due-order.deliveredAt);
-            string tip=order.tips>0?$" · tip RM{order.tips}":"";
-            GUI.Label(new Rect(831,y+20,250,19),$"{order.deliveredAt:0.0}s   ·   {margin:0.0}s {(late?"late":"to spare")}{tip}",orderDetails);
+            string tip=order.tips>0?F($" · tip RM{order.tips}"):"";
+            GUI.Label(new Rect(831,y+20,250,19),F($"{order.deliveredAt:0.0}s   ·   {margin:0.0}s {(late?"late":"to spare")}{tip}"),orderDetails);
         }
     }
 
@@ -54,7 +54,7 @@ public partial class Dispatch
             var box=new Rect(Mathf.Clamp(point.x-69,8,974),Mathf.Max(8,point.y-71-(reducedMotion?0:elapsed*7)),138,25);
             var previous=GUI.color;
             GUI.color=new Color(1,1,1,Mathf.Clamp01((2-elapsed)*3));
-            GUI.Box(box,count==1?$"+RM{payout:0.##}":$"{count} parcels  +RM{payout:0.##}",mapLabel);
+            GUI.Box(box,count==1?F($"+RM{payout:0.##}"):F($"{count} parcels  +RM{payout:0.##}"),mapLabel);
             GUI.color=previous;
         }
     }

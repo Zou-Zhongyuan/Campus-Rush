@@ -403,12 +403,14 @@ public sealed class DispatchSimulation
             if(stop.order!=null && !stop.pickup) yield return (stop.order,time);
         }
     }
-    internal string DispatchTiming(Rider rider)
+    internal string DispatchTiming(Rider rider) => TimingMessage(rider).ToString();
+
+    internal FormattableString TimingMessage(Rider rider)
     {
-        if(!CanAssign(rider)) return "Unavailable · busy";
-        if(rider.Load+selected.Count>rider.capacity) return "Over capacity";
+        if(!CanAssign(rider)) return $"Unavailable · busy";
+        if(rider.Load+selected.Count>rider.capacity) return $"Over capacity";
         float slack=Estimates(rider,Plan(rider)).Min(item=>item.order.due-item.eta);
-        if(slack<0) return "Late · at least one order";
+        if(slack<0) return $"Late · at least one order";
         if(rider.Returning)
         {
             float untilTurn=Mathf.Max(0,NextRoadNode(rider).eta-clock);

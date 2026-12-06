@@ -46,8 +46,8 @@ public partial class Dispatch
             }
             else GUI.Box(rect,GUIContent.none);
             GUI.Label(new Rect(rect.x+8,rect.y+1,rect.width-12,22),
-                $"{rank}   {BuildingCode(node)}   ·   {first.eta:0.0}s",orderTitle);
-            string detail=canSwap?"Click to deliver first":parcels>1?$"{parcels} parcels together":$"Order #{System.Array.IndexOf(simulation.orders,first.order)+1}";
+                F($"{rank}   {BuildingCode(node)}   ·   {first.eta:0.0}s"),orderTitle);
+            string detail=canSwap?T("Click to deliver first"):parcels>1?F($"{parcels} parcels together"):F($"Order #{System.Array.IndexOf(simulation.orders,first.order)+1}");
             GUI.Label(new Rect(rect.x+8,rect.y+22,rect.width-12,19),detail,orderDetails);
             i=end; rank++;
         }

@@ -16,6 +16,14 @@ public static class CreateScenes
         simulation.VerifyReferenceShifts();
         simulation.VerifyMilestoneTwo();
         VerifyCamera();
+        Localization.Load();
+        if(Resources.Load<TextAsset>(Localization.ResourceName).text!=System.IO.File.ReadAllText(LocalizationBake.Source))
+            throw new InvalidOperationException("Runtime localization mirror is stale.");
+        var testOwner=new GameObject("Isolated demo verification");
+        testOwner.SetActive(false);
+        try { testOwner.AddComponent<Dispatch>().VerifyDemoAndReset(); }
+        finally { Object.DestroyImmediate(testOwner); }
+        Debug.Log("M4 verified runtime localization, bilingual key parity, demo records and guided career reset.");
         foreach(string name in new[]{"MorningDormLoop","LunchRushLoop","GrimyLuxuryBoomBap","click","send",
             "late","select","star","incoming","deliver","win","focus_on","focus_off","hazard_alert","contract_earned","countdown_tick"})
         {

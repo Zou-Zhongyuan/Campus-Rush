@@ -22,11 +22,11 @@ public partial class Dispatch
             }
         }
         GUI.Box(new Rect(522,162,494,483),GUIContent.none);
-        GUI.Label(new Rect(540,174,454,30),"Delivery review",sectionLabel);
-        ReviewLegend(543,"Waiting",WaitingColor);
-        ReviewLegend(645,"To pickup",PickupColor);
-        ReviewLegend(761,"To drop-off",DeliveryColor);
-        ReviewLegend(894,"Deadline",Ink);
+        GUI.Label(new Rect(540,174,454,30),T("Delivery review"),sectionLabel);
+        ReviewLegend(543,T("Waiting"),WaitingColor);
+        ReviewLegend(645,T("To pickup"),PickupColor);
+        ReviewLegend(761,T("To drop-off"),DeliveryColor);
+        ReviewLegend(894,T("Deadline"),Ink);
         for(int i=0;i<simulation.orders.Length;i++)
         {
             var o=simulation.orders[i];
@@ -34,7 +34,7 @@ public partial class Dispatch
             Rect row=new Rect(538,y,460,26);
             if(i==reviewOrder) Paint(row,new Color32(223,231,201,255));
             if(GUI.Button(row,GUIContent.none,GUIStyle.none)) reviewOrder=i;
-            GUI.Label(new Rect(544,y,127,24),$"#{i+1}  {BuildingCode(o.drop)}",orderDetails);
+            GUI.Label(new Rect(544,y,127,24),F($"#{i+1}  {BuildingCode(o.drop)}"),orderDetails);
             float end=o.state==2?o.deliveredAt:simulation.clock;
             float sent=o.sentAt<0?end:o.sentAt;
             float picked=o.pickedAt<0?end:o.pickedAt;
@@ -45,23 +45,23 @@ public partial class Dispatch
             Paint(new Rect(669+315f*o.due/simulation.limits[simulation.level],y+4,2,18),Ink);
         }
         float axisY=238+simulation.orders.Length*28;
-        GUI.Label(new Rect(665,axisY,48,19),"0s",orderDetails);
-        GUI.Label(new Rect(953,axisY,45,19),simulation.limits[simulation.level]+"s",orderDetails);
+        GUI.Label(new Rect(665,axisY,48,19),T("0s"),orderDetails);
+        GUI.Label(new Rect(953,axisY,45,19),simulation.limits[simulation.level]+T("s"),orderDetails);
         var item=simulation.orders[reviewOrder];
-        string status=item.state==2?(item.deliveredAt<=item.due?"On time":"Late"):item.sentAt<0?"Unassigned":"In transit";
+        string status=item.state==2?(item.deliveredAt<=item.due?T("On time"):T("Late")):item.sentAt<0?T("Unassigned"):T("In transit");
         float until=item.state==2?item.deliveredAt:simulation.clock;
-        string details=$"Waiting  {(item.sentAt<0?until:item.sentAt)-item.release:0.0}s";
-        if(item.sentAt>=0) details+=$"   ·   To pickup  {(item.pickedAt<0?until:item.pickedAt)-item.sentAt:0.0}s";
-        if(item.pickedAt>=0) details+=$"   ·   To drop-off  {until-item.pickedAt:0.0}s";
-        GUI.Label(new Rect(542,534,453,27),$"#{reviewOrder+1}  {BuildingCode(item.pickup)} → {BuildingCode(item.drop)}   ·   {status}",orderTitle);
+        string details=F($"Waiting  {(item.sentAt<0?until:item.sentAt)-item.release:0.0}s");
+        if(item.sentAt>=0) details+=F($"   ·   To pickup  {(item.pickedAt<0?until:item.pickedAt)-item.sentAt:0.0}s");
+        if(item.pickedAt>=0) details+=F($"   ·   To drop-off  {until-item.pickedAt:0.0}s");
+        GUI.Label(new Rect(542,534,453,27),F($"#{reviewOrder+1}  {BuildingCode(item.pickup)} → {BuildingCode(item.drop)}   ·   {status}"),orderTitle);
         GUI.Label(new Rect(542,567,453,25),details,orderDetails);
         string comparison="";
         if(item.state==2 && previousFinish[reviewOrder]>=0)
         {
             float gain=previousFinish[reviewOrder]-item.deliveredAt;
-            comparison=Mathf.Abs(gain)<.05f?"   ·   Matched best run":$"   ·   {Mathf.Abs(gain):0.0}s {(gain>0?"ahead of":"behind")} best run";
+            comparison=Mathf.Abs(gain)<.05f?T("   ·   Matched best run"):F($"   ·   {Mathf.Abs(gain):0.0}s {(gain>0?"ahead of":"behind")} best run");
         }
-        GUI.Label(new Rect(542,600,453,25),$"{item.courier??"No rider"}   ·   RM{item.payout:0.##} / RM{item.fee}   ·   Due {item.due}s{comparison}",orderDetails);
+        GUI.Label(new Rect(542,600,453,25),F($"{item.courier??"No rider"}   ·   RM{item.payout:0.##} / RM{item.fee}   ·   Due {item.due}s{comparison}"),orderDetails);
     }
 
     void ReviewLegend(float x,string name,Color color)
