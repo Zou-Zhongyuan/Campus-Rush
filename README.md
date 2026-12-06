@@ -1,7 +1,7 @@
 # Campus Rush Enhanced
 
-Open the Campus Rush Enhanced folder in Unity Hub with Unity 2022.3.62f3. Open
-Assets/CampusRush.unity, enter Play Mode, choose Start campaign on the title screen, then click Start shift on the board. Select orders
+Open the CampusRush_v2 folder in Unity Hub with Unity 2022.3.62f3. Open
+Assets/Scenes/MainMenu.unity, enter Play Mode, choose Start campaign on the title screen, then click Start shift on the board. Select orders
 and a rider (or drag an order onto a rider card), compare the preview, and confirm. Click Swap stops to compare
 delivery sequences or insertion alternatives. An earned star unlocks the next
 shift across play sessions. On a running board, Q cycles pending pickups, 1–9 select orders by number (0 selects #10), Tab cycles riders, R changes stop order, and Space confirms the dispatch. The campaign logbook lets you open any unlocked shift and inspect contracts and personal bests.
@@ -16,7 +16,7 @@ Each shift has eight real seconds of Focus. Click Focus or press F to slow the s
 Use the Pause button or Escape to freeze the board, resume, restart or return to the title. Audio & display is available from the title and pause menus. It includes separate music and effects levels, a delivery sound preview, fullscreen and reduced motion. The shift ends when the last order is delivered or the timer expires.
 The results panel shows on-time, late and undelivered counts, lost revenue
 by order, and the amount needed for the next star. Click an order to inspect time spent waiting, collecting and delivering. Later runs compare arrival times against the best saved run.
-OrderSchedule.csv lists the release times, deadlines and fees. Shift lengths are
+Assets/Data/OrderSchedule.csv lists the release times, deadlines and fees. Shift lengths are
 86, 88 and 135 seconds. All three shifts show the whole campus at a fixed scale.
 
 Open Special dispatches from the title screen for Hostel move-in or Exam lunch. Each has six orders in two waves and its own best run. Full payout earns RM44.
@@ -42,7 +42,7 @@ and RM65/73/80. Full payout is required for three stars.
 
 The live game uses the illustrated campus map, an optional guided first dispatch, event sounds and the looping Suno instrumental “Grimy Luxury Boom Bap” (88 BPM). The campaign restores stars and shift access from personal best revenue. Each shift also has an optional dispatch contract. In Dinner Peak, select an idle rider to see the next pickup forecast and stage that rider at the other dining hub. Personal best revenue is saved between sessions.
 
-The project opens in Unity 2022.3.62f3. To create a Windows build, install Windows Build Support (Mono), select Windows x86-64 in Build Settings and build the enabled CampusRush scene. Keep the executable beside CampusRush_Data, UnityPlayer.dll and MonoBleedingEdge. Assets/Editor/BuildGame.cs also provides a command-line build entry point which verifies all reference shifts first. A macOS review build can use the capture-only define in that script; the Windows release excludes the replay driver.
+The project opens in Unity 2022.3.62f3. To create a Windows build, install Windows Build Support (Mono), select Windows x86-64 in Build Settings and build all five enabled scenes, with MainMenu first. Keep the executable beside CampusRush_Data, UnityPlayer.dll and MonoBleedingEdge. Assets/Scripts/Editor/BuildGame.cs also provides a command-line build entry point which verifies all reference shifts first. A macOS review build can use the capture-only define in that script; the Windows release excludes the replay driver.
 
 ## Campus art and references
 

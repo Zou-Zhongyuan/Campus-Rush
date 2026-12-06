@@ -1,0 +1,106 @@
+using System;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+public static class CreateScenes
+{
+    public static string[] ScenePaths => GameSession.Scenes.Select(name => "Assets/Scenes/" + name + ".unity").ToArray();
+
+    [MenuItem("Campus Rush/Verify reference shifts")]
+    public static void Verify()
+    {
+        new DispatchSimulation().VerifyReferenceShifts();
+    }
+
+    static GameObject SpritePrefab(string name, string art, int order, bool collider = false)
+    {
+        var source = new GameObject(name);
+        var renderer = source.AddComponent<SpriteRenderer>();
+        renderer.sprite = Art(art);
+        renderer.sortingOrder = order;
+        if (collider) source.AddComponent<BoxCollider2D>();
+        return SavePrefab(source);
+    }
+
+    static Sprite Art(string name)
+    {
+        var sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Resources/CampusArt/" + name + ".png");
+        if (!sprite) throw new InvalidOperationException("Missing sprite: " + name);
+        return sprite;
+    }
+
+    static GameObject SavePrefab(GameObject source)
+    {
+        var prefab = PrefabUtility.SaveAsPrefabAsset(source, "Assets/Prefabs/" + source.name + ".prefab");
+        Object.DestroyImmediate(source);
+        return prefab;
+    }
+
+    static void Place(GameObject prefab, string name, string art, Vector2 center, Vector2 size, Transform parent = null)
+    {
+        var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab,parent);
+        instance.name = name;
+        var renderer = instance.GetComponent<SpriteRenderer>();
+        renderer.sprite = Art(art);
+        var bounds = renderer.sprite.bounds.size;
+        instance.transform.position = CampusWorld.Position(center);
+        instance.transform.localScale = new Vector3(size.x / (100 * bounds.x), size.y / (100 * bounds.y), 1);
+        var collider = instance.GetComponent<BoxCollider2D>();
+        if (collider) {
+            collider.size = bounds;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(collider);
+        }
+        PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(instance.transform);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(instance);
+    }
+
+    [MenuItem("Campus Rush/Create playable scenes")]
+    public static void Run()
+    {
+        if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        var map = SpritePrefab("CampusMap", "full-campus", 0);
+        var building = SpritePrefab("BuildingNode", "dining", 1, true);
+        var rider = SpritePrefab("RiderUnit", "swift", 5);
+        var source = new GameObject("RouteLine");
+        var line = source.AddComponent<LineRenderer>();
+        line.sharedMaterial = AssetDatabase.GetBuiltinExtraResource<Material>("Sprites-Default.mat");
+        line.positionCount = 2;
+        line.startWidth = line.endWidth = .04f;
+        line.sortingOrder = 3;
+        var route = SavePrefab(source);
+
+        foreach (var path in ScenePaths)
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            var camera = new GameObject("Main Camera").AddComponent<Camera>();
+            camera.tag = "MainCamera";
+            camera.transform.position = Vector3.back * 10;
+            camera.orthographic = true;
+            camera.orthographicSize = 4.05f;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color32(236,229,203,255);
+            camera.gameObject.AddComponent<AudioListener>();
+            var world = camera.gameObject.AddComponent<CampusWorld>();
+            world.riderPrefab = rider.GetComponent<SpriteRenderer>();
+            world.routePrefab = route.GetComponent<LineRenderer>();
+            var buildings = new GameObject("Building Nodes").transform;
+            world.ridersRoot = new GameObject("Riders").transform;
+            world.routesRoot = new GameObject("Route Lines").transform;
+            Place(map, "Campus Map", "full-campus", new Vector2(560,405), new Vector2(1120,810));
+            Place(building,"D6 Dining","dining",new Vector2(858,151),new Vector2(36,34),buildings);
+            Place(building,"D5 Hostel","dorm",new Vector2(766,107),new Vector2(36,34),buildings);
+            Place(building,"A2 Lecture Hall","lecture",new Vector2(386,506),new Vector2(38,36),buildings);
+            Place(building,"Campus Shop","shop",new Vector2(756,380),new Vector2(35,34),buildings);
+            Place(building,"Lakeside Garden","garden",new Vector2(254,356),new Vector2(43,21),buildings);
+            Place(building,"Campus Tree","tree",new Vector2(310,385),new Vector2(32,32),buildings);
+            new GameObject("Game Session").AddComponent<GameSession>();
+            if (!EditorSceneManager.SaveScene(scene,path)) throw new InvalidOperationException("Cannot save " + path);
+        }
+        EditorBuildSettings.scenes = ScenePaths.Select(path => new EditorBuildSettingsScene(path,true)).ToArray();
+        EditorSceneManager.OpenScene(ScenePaths[0]);
+    }
+}

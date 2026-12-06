@@ -6,6 +6,18 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/CampusRush.unity
+    path: Assets/Scenes/MainMenu.unity
     guid: 01e6a9299761047b9afb86bd0ac43020
+  - enabled: 1
+    path: Assets/Scenes/Level1_DormitoryRun.unity
+    guid: 722b26b912c5e4b2aa5907d42b9c31dd
+  - enabled: 1
+    path: Assets/Scenes/Level2_LunchRush.unity
+    guid: 413f612bd6dcb4c6e8e7ac4d73c56a39
+  - enabled: 1
+    path: Assets/Scenes/Level3_DinnerPeak.unity
+    guid: 9e13cb15be9414bb18964250e9ed1b40
+  - enabled: 1
+    path: Assets/Scenes/EndlessRush.unity
+    guid: 4992e2712660441bda20a16d449eef70
   m_configObjects: {}
