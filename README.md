@@ -1,4 +1,4 @@
-# Campus Rush Enhanced
+# Campus Rush v2
 
 Open the CampusRush_v2 folder in Unity Hub with Unity 2022.3.62f3. Open
 Assets/Scenes/MainMenu.unity, enter Play Mode, choose Start campaign on the title screen, then click Start shift on the board. Select orders
@@ -17,7 +17,7 @@ Use the Pause button or Escape to freeze the board, resume, restart or return to
 The results panel shows on-time, late and undelivered counts, lost revenue
 by order, and the amount needed for the next star. Click an order to inspect time spent waiting, collecting and delivering. Later runs compare arrival times against the best saved run.
 Assets/Data/OrderSchedule.csv lists the release times, deadlines and fees. Shift lengths are
-86, 88 and 135 seconds. All three shifts show the whole campus at a fixed scale.
+86, 88 and 135 seconds. Press **M** in Dormitory Run or Lunch Rush to switch between the sector view and campus overview. Dinner Peak uses the full campus.
 
 Open Special dispatches from the title screen for Hostel move-in or Exam lunch. Each has six orders in two waves and its own best run. Full payout earns RM44.
 
@@ -42,7 +42,46 @@ and RM65/73/80. Full payout is required for three stars.
 
 The live game uses the illustrated campus map, an optional guided first dispatch, event sounds and three shift soundtracks. “Morning Dorm Loop” and “Lunch Rush Loop” accompany the first two shifts. The Suno instrumental “Grimy Luxury Boom Bap” (88 BPM) plays during Dinner Peak and Endless. See [asset credits](Assets/ASSET_CREDITS.md) for sources and licences. The campaign restores stars and shift access from personal best revenue. Each shift also has an optional dispatch contract. In Dinner Peak, select an idle rider to see the next pickup forecast and stage that rider at the other dining hub. Personal best revenue is saved between sessions.
 
-The project opens in Unity 2022.3.62f3. To create a Windows build, install Windows Build Support (Mono), select Windows x86-64 in Build Settings and build all five enabled scenes, with MainMenu first. Keep the executable beside CampusRush_Data, UnityPlayer.dll and MonoBleedingEdge. Assets/Scripts/Editor/BuildGame.cs also provides a command-line build entry point which verifies all reference shifts first. A macOS review build can use the capture-only define in that script; the Windows release excludes the replay driver.
+## Scenes and modes
+
+MainMenu, the three campaign shifts and EndlessRush are separate Unity 2D scenes. A persistent GameSession owns the dispatch controller and simulation. Each playable scene uses an orthographic camera and CampusWorld to draw sprite prefabs, riders, routes and delivery effects beneath the HUD.
+
+Choose **Endless Rush** on the title screen and enter a seed to replay the same sequence of waves. Three late or missed orders end the run. **Settings** switches the interface between English and 简体中文. Under **Demo & Save Tools**, Demo Mode opens all shifts for a presentation and protects career records during demo runs. **Reset Career & Tutorial** asks for confirmation, clears saved runs and restarts the guided first shift.
+
+## Verify, build and capture
+
+Run the following from the project root with the project closed in Unity. Adjust the editor path for your installation.
+
+```sh
+UNITY=/Applications/Unity/Hub/Editor/2022.3.62f3/Unity.app/Contents/MacOS/Unity
+"$UNITY" -batchmode -quit -projectPath "$PWD" -executeMethod CreateScenes.Verify -logFile -
+```
+
+The verifier checks scene and prefab hierarchies, five reference payouts, crowd and bridge timing, passive abilities, combos, three seeded waves, camera projection, audio and effects, localization, demo records and tutorial reset. Every build runs it before packaging the enabled scenes in build order.
+
+Install the destination playback engine through Unity Hub → Installs → 2022.3.62f3 → Add modules. For Windows x64 choose **Windows Build Support (Mono)**. For a browser build choose **WebGL Build Support**.
+
+```sh
+build_campus() {
+  "$UNITY" -batchmode -quit -projectPath "$PWD" -executeMethod BuildGame.Build "$@" -logFile -
+}
+build_campus -campusTarget mac       # Builds/Mac/CampusRush_v2.app
+build_campus -campusTarget windows   # Builds/Windows/CampusRush.exe
+build_campus -campusTarget webgl     # Builds/WebGL/index.html
+```
+
+You can also set `CAMPUS_TARGET` to `mac`, `windows` or `webgl`. With neither option the build uses the editor’s active target. Set `CAMPUS_BUILD_OUTPUT` to change the output root. Distribute the entire Windows output folder and serve the WebGL output through an HTTP server.
+
+To generate the 14 Assignment 2 report figures, build a capture-enabled player and launch it with a graphical display. Run these commands from the project root on macOS.
+
+```sh
+build_campus -campusTarget mac -campusCaptureBuild
+CAMPUS_SHOTS="Builds/ReportScreenshots" \
+  Builds/Mac/CampusRush_v2.app/Contents/MacOS/* -campusCapture \
+  -screen-fullscreen 0 -screen-width 1120 -screen-height 810 -logFile "$PWD/Builds/report-player.log"
+```
+
+The player writes English and Chinese title screens, Credits, Settings, three frames for each campaign shift and a seeded Endless frame. It uses a temporary QA career, cleans up after capture and exits with `CAMPUS_CAPTURE_COMPLETE` in the player log on success. Omit `-campusCaptureBuild` to produce a release. Both variants use the same destination unless you select another output root.
 
 ## Campus art and references
 

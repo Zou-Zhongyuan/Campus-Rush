@@ -39,10 +39,11 @@ public static class Localization
 
     public static bool Chinese { get { if(english==null) Load(); return useChinese; } }
 
-    public static void SetChinese(bool enabled)
+    public static void SetChinese(bool enabled, bool persist=true)
     {
         if(english==null) Load();
         useChinese=enabled;
+        if(!persist) return;
         PlayerPrefs.SetString(Preference,enabled?"zh":"en");
         PlayerPrefs.Save();
     }

@@ -12,10 +12,126 @@ public partial class Dispatch
     IEnumerator Frame(string name)
     {
         yield return null;
+        yield return null; // Allow LateUpdate to bind the newly loaded scene.
         yield return new WaitForEndOfFrame();
         var frame = ScreenCapture.CaptureScreenshotAsTexture();
         File.WriteAllBytes(System.IO.Path.Combine(captureFolder, name + ".png"), frame.EncodeToPNG());
         Destroy(frame);
+    }
+
+    // Drive nested frame waits here so I/O or simulation failures terminate the CLI with a failure code.
+    IEnumerator RunReport()
+    {
+        var pending = new System.Collections.Generic.Stack<IEnumerator>();
+        pending.Push(ReportScreens());
+        bool success = true;
+        while (pending.Count > 0)
+        {
+            object wait;
+            try
+            {
+                var step = pending.Peek();
+                if (!step.MoveNext()) { pending.Pop(); continue; }
+                wait = step.Current;
+                if (wait is IEnumerator nested) { pending.Push(nested); continue; }
+            }
+            catch (System.Exception error)
+            {
+                Debug.LogException(error);
+                success = false;
+                break;
+            }
+            yield return wait;
+        }
+        ResetCareer();
+        foreach (string key in new[] { "mix.music", "mix.effects", "mix.mute", "display.reduceMotion" })
+            PlayerPrefs.DeleteKey(SettingKey(key));
+        PlayerPrefs.Save();
+        if (success) Debug.Log("CAMPUS_CAPTURE_COMPLETE");
+        Application.Quit(success ? 0 : 1);
+    }
+
+    IEnumerator ReportScreens()
+    {
+        while (!UnityEngine.Rendering.SplashScreen.isFinished) yield return null;
+        Localization.SetChinese(false, false);
+        yield return Frame("title");
+        Localization.SetChinese(true, false);
+        yield return Frame("title-zh");
+        Localization.SetChinese(false, false);
+        screen = View.Credits;
+        yield return Frame("credits");
+        screen = View.Title;
+        OpenSettings();
+        yield return Frame("settings");
+        CloseSettings();
+
+        screen = View.Game;
+        Setup(0);
+        guideEnabled = true;
+        yield return Frame("level1-guide");
+        guideEnabled = false;
+        StartShift();
+        startBannerUntil = 0;
+        simulation.ReferenceDispatch(5,0,false,3);
+        PreviewBatch(1,0,1);
+        yield return Frame("level1-dispatch");
+        simulation.selected.Clear();
+        simulation.ReferenceDispatch(6,1,false,1,2);
+        simulation.ReferenceDispatch(27,1,false,4,5);
+        simulation.ReferenceDispatch(48,0,false,6);
+        simulation.ReferenceDispatch(49,1,false,7,8);
+        simulation.VerifyResult();
+        yield return Frame("level1-result");
+
+        Setup(1);
+        StartShift();
+        startBannerUntil = 0;
+        simulation.ReferenceDispatch(5,0,false,3);
+        simulation.ReferenceDispatch(6,1,false,1,2);
+        simulation.Advance(28);
+        yield return Frame("level2-crowd");
+        PreviewBatch(1,3,4);
+        simulation.reversed = true;
+        yield return Frame("level2-dispatch");
+        simulation.selected.Clear();
+        simulation.ReferenceDispatch(28,1,true,4,5);
+        simulation.ReferenceDispatch(54,0,false,7);
+        simulation.ReferenceDispatch(56,1,false,6);
+        simulation.VerifyResult();
+        yield return Frame("level2-result");
+
+        Setup(2);
+        StartShift();
+        startBannerUntil = 0;
+        inspectedRider = 0;
+        yield return Frame("level3-forecast");
+        simulation.ReferenceDispatch(5,2,false,1);
+        simulation.ReferenceDispatch(15,0,false,2);
+        simulation.ReferenceDispatch(25,2,false,3);
+        simulation.ReferenceDispatch(37,1,false,4);
+        simulation.ReferenceDispatch(41,2,false,5);
+        simulation.ReferenceDispatch(49,0,false,6);
+        simulation.Advance(55);
+        inspectedRider = -1;
+        PreviewBatch(2,7);
+        yield return Frame("level3-bridge");
+        simulation.selected.Clear();
+        simulation.ReferenceDispatch(57,2,false,8);
+        simulation.ReferenceDispatch(60,1,false,7);
+        simulation.ReferenceDispatch(70,0,false,9);
+        simulation.ReferenceDispatch(91,2,false,10);
+        simulation.VerifyResult();
+        yield return Frame("level3-result");
+
+        BeginEndless(305);
+        yield return Frame("endless-rush");
+    }
+
+    void PreviewBatch(int rider, params int[] indices)
+    {
+        simulation.riderIndex = rider;
+        foreach (int index in indices) simulation.selected.Add(simulation.orders[index]);
     }
 
     IEnumerator CaptureReview()
@@ -24,7 +140,22 @@ public partial class Dispatch
         captureActive = true;
         reviewing = true;
         captureFolder = System.Environment.GetEnvironmentVariable("CAMPUS_SHOTS");
-        Directory.CreateDirectory(captureFolder);
+        if (string.IsNullOrWhiteSpace(captureFolder)) captureFolder = "Builds/ReportScreenshots";
+        // The macOS player changes its working directory to the folder containing the app.
+        var launchFolder = System.Environment.GetEnvironmentVariable("PWD");
+        if (!Path.IsPathRooted(captureFolder) && !string.IsNullOrEmpty(launchFolder) && Path.IsPathRooted(launchFolder))
+            captureFolder = Path.Combine(launchFolder, captureFolder);
+        try { Directory.CreateDirectory(captureFolder); }
+        catch (System.Exception error) { Debug.LogException(error); Application.Quit(1); yield break; }
+        var args = System.Environment.GetCommandLineArgs();
+        bool legacy = System.Array.Exists(args, arg => arg.StartsWith("-campus") && arg.EndsWith("Review"))
+            || !string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("CAMPUS_SETTINGS_REVIEW"))
+            || !string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("CAMPUS_CAREER_REVIEW"));
+        if (!legacy)
+        {
+            yield return RunReport();
+            yield break;
+        }
         muted = true;
         music.mute = audioSource.mute = true;
         float deadline=Time.realtimeSinceStartup+5;

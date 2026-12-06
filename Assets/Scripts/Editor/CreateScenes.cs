@@ -12,6 +12,7 @@ public static class CreateScenes
     [MenuItem("Campus Rush/Verify reference shifts")]
     public static void Verify()
     {
+        VerifySceneAssets();
         var simulation=new DispatchSimulation();
         simulation.VerifyReferenceShifts();
         simulation.VerifyMilestoneTwo();
@@ -39,6 +40,44 @@ public static class CreateScenes
             if(!AssetDatabase.GetDependencies(scene).Contains(BurstPath))
                 throw new InvalidOperationException("Unbound delivery burst in "+scene);
         Debug.Log("M3 verified all 16 audio resources, route shader, delivery burst and asset credits.");
+    }
+
+    static void VerifySceneAssets()
+    {
+        var paths = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
+        if (!paths.SequenceEqual(ScenePaths))
+            throw new InvalidOperationException("Enable the five Campus Rush scenes in campaign order, with MainMenu first.");
+
+        foreach (var path in paths)
+        {
+            var scene = UnityEngine.SceneManagement.SceneManager.GetSceneByPath(path);
+            bool alreadyOpen = scene.isLoaded;
+            if (!alreadyOpen) scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+            try
+            {
+                var roots = scene.GetRootGameObjects();
+                if (!scene.isLoaded || roots.SelectMany(root => root.GetComponentsInChildren<GameSession>(true)).Count() != 1 ||
+                    roots.SelectMany(root => root.GetComponentsInChildren<CampusWorld>(true)).Count() != 1)
+                    throw new InvalidOperationException("Missing or duplicate scene controllers in " + path);
+                foreach (var root in roots) VerifyHierarchy(root, path);
+            }
+            finally { if (!alreadyOpen) EditorSceneManager.CloseScene(scene, true); }
+        }
+        var prefabs = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs" });
+        foreach (var guid in prefabs)
+        {
+            var path = AssetDatabase.GUIDToAssetPath(guid);
+            VerifyHierarchy(AssetDatabase.LoadAssetAtPath<GameObject>(path), path);
+        }
+        Debug.Log($"M5 verified {paths.Length} enabled scenes and {prefabs.Length} prefabs: zero missing scripts.");
+    }
+
+    static void VerifyHierarchy(GameObject root, string path)
+    {
+        if (!root) throw new InvalidOperationException("Cannot load " + path);
+        foreach (var child in root.GetComponentsInChildren<Transform>(true))
+            if (GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(child.gameObject) != 0)
+                throw new InvalidOperationException($"Missing script in {path} on {child.name}");
     }
 
     const string BurstPath="Assets/Prefabs/DeliveryBurstFX.prefab";

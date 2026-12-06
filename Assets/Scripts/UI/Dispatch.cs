@@ -165,8 +165,11 @@ public partial class Dispatch : MonoBehaviour
         audioSource.volume=.55f;
 #if CAMPUS_CAPTURE
         var qaSlot=System.Environment.GetEnvironmentVariable("CAMPUS_QA_SLOT");
-        if(Array.IndexOf(Environment.GetCommandLineArgs(),"-campusCapture")>=0 && Guid.TryParse(qaSlot,out var slot))
+        if(Array.IndexOf(Environment.GetCommandLineArgs(),"-campusCapture")>=0)
+        {
+            if (!Guid.TryParse(qaSlot, out var slot)) slot = Guid.NewGuid();
             careerPrefix="qa."+slot.ToString("N")+".";
+        }
 #endif
         simulation.Sound=Play;
         simulation.StarEarned=()=>{

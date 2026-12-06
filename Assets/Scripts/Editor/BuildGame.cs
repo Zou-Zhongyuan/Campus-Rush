@@ -1,25 +1,51 @@
 using System;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
+using UnityEngine;
 
 public static class BuildGame
 {
     public static void Build()
     {
-        CreateScenes.Verify();
+        var args = Environment.GetCommandLineArgs();
+        var index = Array.IndexOf(args, "-campusTarget");
+        var requested = index < 0 ? Environment.GetEnvironmentVariable("CAMPUS_TARGET") : args.ElementAtOrDefault(index + 1);
         var target = EditorUserBuildSettings.activeBuildTarget;
-        var windows = target == BuildTarget.StandaloneWindows64;
-        var output = Environment.GetEnvironmentVariable("CAMPUS_BUILD_OUTPUT");
-        if (string.IsNullOrEmpty(output)) output = "Builds";
+        switch (requested?.ToLowerInvariant())
+        {
+            case null when index < 0: break;
+            case "mac": target = BuildTarget.StandaloneOSX; break;
+            case "windows": target = BuildTarget.StandaloneWindows64; break;
+            case "webgl": target = BuildTarget.WebGL; break;
+            default: throw new ArgumentException("Choose mac, windows or webgl for the Campus Rush build target.");
+        }
+        string relativePath, module;
+        switch (target)
+        {
+            case BuildTarget.StandaloneOSX: relativePath = "Mac/CampusRush_v2.app"; module = "Mac Build Support"; break;
+            case BuildTarget.StandaloneWindows64: relativePath = "Windows/CampusRush.exe"; module = "Windows Build Support (Mono)"; break;
+            case BuildTarget.WebGL: relativePath = "WebGL"; module = "WebGL Build Support"; break;
+            default: throw new ArgumentException("Unsupported Campus Rush target: " + target);
+        }
+        var group = BuildPipeline.GetBuildTargetGroup(target);
+        if (!BuildPipeline.IsBuildTargetSupported(group, target))
+            throw new InvalidOperationException($"Install {module} via Unity Hub > Installs > Add modules for Unity {Application.unityVersion}.");
+        bool capture = args.Contains("-campusCaptureBuild");
+        if (PlayerSettings.GetScriptingDefineSymbolsForGroup(group).Split(';').Contains("CAMPUS_CAPTURE"))
+            throw new InvalidOperationException("Remove CAMPUS_CAPTURE from Player Settings. Use -campusCaptureBuild for a capture player.");
+        CreateScenes.Verify();
+        var root = Environment.GetEnvironmentVariable("CAMPUS_BUILD_OUTPUT") ?? "Builds";
         var options = new BuildPlayerOptions {
-            scenes = CreateScenes.ScenePaths,
-            locationPathName = Path.Combine(output, windows ? "Windows/CampusRush.exe" : "Mac/Campus Rush Enhanced.app"),
+            scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray(),
+            locationPathName = Path.Combine(root, relativePath),
             target = target,
-            extraScriptingDefines = windows ? new string[0] : new[] {"CAMPUS_CAPTURE"}
+            extraScriptingDefines = capture ? new[] { "CAMPUS_CAPTURE" } : Array.Empty<string>()
         };
         var report = BuildPipeline.BuildPlayer(options);
         if (report.summary.result != BuildResult.Succeeded)
             throw new InvalidOperationException("Campus Rush build failed: " + report.summary.result);
+        Debug.Log($"Campus Rush {(capture ? "capture" : "release")} build succeeded: {options.locationPathName}");
     }
 }
