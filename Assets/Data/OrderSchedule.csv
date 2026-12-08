@@ -1,29 +1,29 @@
 Level,Order,Release (s),Pickup,Drop-off,Fee (RM),Deadline (s)
-1,1,0,D6 Dining,D1 Hostel,5,23
-1,2,0,D6 Dining,D1 Hostel,5,23
-1,3,0,D6 Dining,D5 Hostel,10,17
-1,4,22,D6 Dining,D1 Hostel,4,39
-1,5,22,D6 Dining,D1 Hostel,4,39
-1,6,43,D6 Dining,D1 Hostel,8,77
-1,7,43,D6 Dining,D5 Hostel,7,73
-1,8,43,D6 Dining,D5 Hostel,7,73
-2,1,0,Academic Conference Centre,A1 Block,10,26
-2,2,0,Academic Conference Centre,A1 Block,10,26
-2,3,0,Academic Conference Centre,A3 Block,18,23
-2,4,23,Academic Conference Centre,A1 Block,5,55
-2,5,23,Academic Conference Centre,A2 Block,5,41
-2,6,49,Academic Conference Centre,A1 Block,10,82
-2,7,49,Academic Conference Centre,A3 Block,18,71
-3,1,0,LY3 Dining,LY2 Hostel,8,35
-3,2,10,B1 Canteen,LY5 Hostel,10,30
-3,3,20,LY3 Dining,LY5 Hostel,6,56
-3,4,32,B1 Canteen,A1 Block,8,71
-3,5,36,LY3 Dining,LY2 Hostel,7,71
-3,6,44,B1 Canteen,A1 Block,10,67
-3,7,46,B1 Canteen,A2 Block,9,109
-3,8,52,LY3 Dining,Academic Conference Centre,4,90
-3,9,65,B1 Canteen,LY5 Hostel,10,99
-3,10,78,LY3 Dining,LY2 Hostel,8,123
+1,1,0,D6 Dining,D1 Hostel,5,28
+1,2,0,D6 Dining,D1 Hostel,5,28
+1,3,0,D6 Dining,D5 Hostel,10,21
+1,4,22,D6 Dining,D1 Hostel,4,44
+1,5,22,D6 Dining,D1 Hostel,4,44
+1,6,44,D6 Dining,D1 Hostel,8,82
+1,7,44,D6 Dining,D5 Hostel,7,78
+1,8,44,D6 Dining,D5 Hostel,7,78
+2,1,0,Academic Conference Centre,A1 Block,10,30
+2,2,0,Academic Conference Centre,A1 Block,10,30
+2,3,0,Academic Conference Centre,A3 Block,18,27
+2,4,24,Academic Conference Centre,A1 Block,5,58
+2,5,24,Academic Conference Centre,A2 Block,5,43
+2,6,52,Academic Conference Centre,A1 Block,10,88
+2,7,52,Academic Conference Centre,A3 Block,18,78
+3,1,0,LY3 Dining,LY2 Hostel,8,42
+3,2,12,B1 Canteen,LY5 Hostel,10,44
+3,3,26,LY3 Dining,LY5 Hostel,6,66
+3,4,34,B1 Canteen,A1 Block,8,78
+3,5,42,LY3 Dining,LY2 Hostel,7,82
+3,6,52,B1 Canteen,A1 Block,10,86
+3,7,56,B1 Canteen,A2 Block,9,116
+3,8,60,LY3 Dining,Academic Conference Centre,4,106
+3,9,78,B1 Canteen,LY5 Hostel,10,118
+3,10,90,LY3 Dining,LY2 Hostel,8,140
 S1,1,0,D6 Dining,D5 Hostel,9,16
 S1,2,0,D6 Dining,D1 Hostel,6,16
 S1,3,0,D6 Dining,D1 Hostel,6,16

@@ -3,10 +3,10 @@
     {
       "id": "1",
       "name": "Dormitory Run",
-      "limit": 86,
+      "limit": 92,
       "stars": [
-        43,
-        47,
+        30,
+        42,
         50
       ],
       "count": 8
@@ -14,22 +14,22 @@
     {
       "id": "2",
       "name": "Lunch Rush",
-      "limit": 88,
+      "limit": 96,
       "stars": [
-        61,
-        69,
-        76
+        46,
+        62,
+        74
       ],
       "count": 7
     },
     {
       "id": "3",
       "name": "Dinner Peak",
-      "limit": 135,
+      "limit": 150,
       "stars": [
-        65,
-        73,
-        80
+        48,
+        64,
+        76
       ],
       "count": 10
     },
@@ -38,8 +38,8 @@
       "name": "Hostel move-in",
       "limit": 86,
       "stars": [
-        30,
-        37,
+        26,
+        35,
         44
       ],
       "count": 6
@@ -49,8 +49,8 @@
       "name": "Exam lunch",
       "limit": 88,
       "stars": [
-        30,
-        37,
+        26,
+        35,
         44
       ],
       "count": 6

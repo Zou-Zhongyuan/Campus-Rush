@@ -47,8 +47,8 @@ public sealed class DispatchSimulation
     internal readonly List<Order> selected = new List<Order>();
     static readonly string[] DefaultTitles={"Dormitory Run","Lunch Rush","Dinner Peak"};
     internal readonly string[] titles=(string[])DefaultTitles.Clone();
-    internal readonly int[] limits={86,88,135};
-    static readonly int[,] DefaultStars={{43,47,50},{61,69,76},{65,73,80}};
+    internal readonly int[] limits={92,96,150};
+    static readonly int[,] DefaultStars={{30,42,50},{46,62,74},{48,64,76}};
     internal readonly int[,] stars=(int[,])DefaultStars.Clone();
     internal int level, riderIndex;
     internal float clock, baseRevenue, comboTips;
@@ -61,13 +61,13 @@ public sealed class DispatchSimulation
     internal bool running, finished, reversed;
     internal bool IsBridge(int a,int b) => level==2 && ((a==2 && b==22)||(a==22 && b==2));
 
-    internal const float CrowdStart=26, CrowdEnd=46;
+    internal const float CrowdStart=28, CrowdEnd=48;
     internal bool CrowdRoad(int a,int b) => level==1 && !challenge && Mathf.Abs(a-b)==1 && a>0 && b>0;
 
     (float begin,float end,float factor) Traffic(int a,int b,Rider rider)
     {
-        if(CrowdRoad(a,b)) return (CrowdStart,CrowdEnd,rider?.art=="swift" ? .725f : .45f);
-        if(IsBridge(a,b)) return (RushStart,RushEnd,rider?.art=="cruise" ? .42f : BridgeSpeed);
+        if(CrowdRoad(a,b)) return (CrowdStart,CrowdEnd,rider?.art=="swift" ? .78f : .55f);
+        if(IsBridge(a,b)) return (RushStart,RushEnd,rider?.art=="cruise" ? .45f : BridgeSpeed);
         return (0,0,1);
     }
 
@@ -115,7 +115,11 @@ public sealed class DispatchSimulation
 
     internal float ShiftDelta(float realSeconds)
     {
-        if(!focusActive) return realSeconds;
+        if(!focusActive)
+        {
+            if(running && !finished) focusLeft=Mathf.Min(FocusBudget,focusLeft+.15f*realSeconds);
+            return realSeconds;
+        }
         float slowed=Mathf.Min(realSeconds,focusLeft);
         focusLeft-=slowed;
         if(focusLeft<=0) focusActive=false;
@@ -146,8 +150,8 @@ public sealed class DispatchSimulation
         contractEarned=false; contractOrders.Clear(); level=index; firstDispatchDone=false;
         endless=null; streak=0; clock=baseRevenue=comboTips=0;
         specialName=special?ChallengeNames[index]:null;
-        specialStars=new[]{30,37,44};
-        limits[index]=index==0?86:index==1?88:135;
+        specialStars=new[]{26,35,44};
+        limits[index]=special?(index==0?86:88):index==0?92:index==1?96:150;
         if(!special)
         {
             titles[index]=DefaultTitles[index];
@@ -158,28 +162,28 @@ public sealed class DispatchSimulation
         {
             names=new[]{"D6 Dining","Junction","D1 Hostel","D5 Hostel"};
             roads=new float[4,4]; Road(0,1,3); Road(1,2,6); Road(1,3,15);
-            orders=new[]{new Order(0,2,0,23,5),new Order(0,2,0,23,5),new Order(0,3,0,17,10),
-                new Order(0,2,22,39,4),new Order(0,2,22,39,4),
-                new Order(0,2,43,77,8),new Order(0,3,43,73,7),new Order(0,3,43,73,7)};
+            orders=new[]{new Order(0,2,0,28,5),new Order(0,2,0,28,5),new Order(0,3,0,21,10),
+                new Order(0,2,22,44,4),new Order(0,2,22,44,4),
+                new Order(0,2,44,82,8),new Order(0,3,44,78,7),new Order(0,3,44,78,7)};
         }
         else if(index==1)
         {
             names=new[]{"Academic Conference Centre","A1 Block","A2 Block","A3 Block"};
             roads=new float[4,4]; Road(0,1,6); Road(0,2,9); Road(1,2,9,false);
             Road(2,1,12,false); Road(0,3,24); Road(2,3,16);
-            orders=new[]{new Order(0,1,0,26,10),new Order(0,1,0,26,10),new Order(0,3,0,23,18),
-                new Order(0,1,23,55,5),new Order(0,2,23,41,5),
-                new Order(0,1,49,82,10),new Order(0,3,49,71,18)};
+            orders=new[]{new Order(0,1,0,30,10),new Order(0,1,0,30,10),new Order(0,3,0,27,18),
+                new Order(0,1,24,58,5),new Order(0,2,24,43,5),
+                new Order(0,1,52,88,10),new Order(0,3,52,78,18)};
         }
         else
         {
             names=new[]{"B1 Canteen","Junction","LY3 Dining","LY2 Hostel","LY4 Hostel","A1 Block","A2 Block"};
             roads=new float[7,7]; Road(0,1,4); Road(1,2,4); Road(2,3,4);
             Road(2,4,8); Road(0,6,8); Road(5,6,6);
-            orders=new[]{new Order(2,3,0,35,8),new Order(0,4,10,30,10),new Order(2,4,20,56,6),
-                new Order(0,5,32,71,8),new Order(2,3,36,71,7),new Order(0,5,44,67,10),
-                new Order(0,6,46,109,9),new Order(2,22,52,90,4),new Order(0,4,65,99,10),
-                new Order(2,3,78,123,8)};
+            orders=new[]{new Order(2,3,0,42,8),new Order(0,4,12,44,10),new Order(2,4,26,66,6),
+                new Order(0,5,34,78,8),new Order(2,3,42,82,7),new Order(0,5,52,86,10),
+                new Order(0,6,56,116,9),new Order(2,22,60,106,4),new Order(0,4,78,118,10),
+                new Order(2,3,90,140,8)};
         }
         if(challenge) orders=ChallengeManifest(index);
 
@@ -189,7 +193,7 @@ public sealed class DispatchSimulation
         if(index==2)
             for(int a=0;a<count;a++)
             for(int b=0;b<count;b++)
-                if((a>=7 || b>=7) && roads[a,b]>0 && !((a==22 && b==2) || (a==2 && b==22)))
+                if((a>=7 || b>=7) && roads[a,b]>0 && !IsBridge(a,b) && !(a==22 && b==5 || a==5 && b==22))
                     roads[a,b]=Mathf.Max(1f,RoadLength(campusRoutes[a*100+b])/12f);
         distance=new float[count,count]; next=new int[count,count];
         for(int i=0;i<count;i++)
@@ -299,6 +303,7 @@ public sealed class DispatchSimulation
                 baseRevenue+=stop.order.payout;
                 if(stop.order.payout==stop.order.fee)
                 {
+                    focusLeft=Mathf.Min(FocusBudget,focusLeft+2f);
                     if(++streak>=2) stop.order.tips++;
                     var mate=stop.order.batchMate;
                     if(mate!=null && mate.state==2 && mate.payout==mate.fee) stop.order.tips+=2;
@@ -361,17 +366,19 @@ public sealed class DispatchSimulation
     }
     internal List<Stop> Plan(Rider rider) => Plan(rider,southRoad);
 
-    internal List<Stop> Plan(Rider rider,bool takeSouthRoad)
+    internal List<Stop> Plan(Rider rider,bool takeSouthRoad) => Plan(rider,takeSouthRoad,reversed);
+
+    List<Stop> Plan(Rider rider,bool takeSouthRoad,bool reverseStops)
     {
         var route=new List<Stop>(rider.route);
         var batch=selected.ToList();
-        if(reversed) batch.Reverse();
+        if(reverseStops) batch.Reverse();
         if(rider.Returning)
         {
             route.Clear();
             route.Add(new Stop{waypoint=NextRoadNode(rider).node});
         }
-        if(rider.Load>0 && batch.Count==1 && !reversed && level==2)
+        if(rider.Load>0 && batch.Count==1 && !reverseStops && level==2)
         {
             var anchor=NextRoadNode(rider);
             if(route[0].Node!=anchor.node) route.Insert(0,new Stop{waypoint=anchor.node});
@@ -403,6 +410,29 @@ public sealed class DispatchSimulation
             if(stop.order!=null && !stop.pickup) yield return (stop.order,time);
         }
     }
+    internal void AutoSelectBestRider()
+    {
+        if(selected.Count==0) return;
+        bool pair=selected.Count==2;
+        var best=riders.Where(r=>CanAssign(r) && r.Load+selected.Count<=r.capacity)
+            .Select(r=>{
+                bool reverse=false;
+                var eta=Estimates(r,Plan(r,southRoad,false)).ToArray();
+                float slack=eta.Min(e=>e.order.due-e.eta);
+                if(pair && r.Load==0 && slack<0)
+                {
+                    var other=Estimates(r,Plan(r,southRoad,true)).ToArray();
+                    float otherSlack=other.Min(e=>e.order.due-e.eta);
+                    if(otherSlack>=0) { eta=other; slack=otherSlack; reverse=true; }
+                }
+                return new { r, slack, reverse, final=eta.Last().eta,
+                    cargo=slack>=0 && pair && selected[0].drop==selected[1].drop && r.art=="cargo" };
+            }).OrderByDescending(c=>c.slack>=0).ThenByDescending(c=>c.cargo)
+            .ThenByDescending(c=>c.slack).ThenBy(c=>c.final).ThenBy(c=>c.r.Returning).FirstOrDefault();
+        reversed=best?.reverse??false;
+        if(best!=null) riderIndex=Array.IndexOf(riders,best.r);
+    }
+
     internal string DispatchTiming(Rider rider) => TimingMessage(rider).ToString();
 
     internal FormattableString TimingMessage(Rider rider)
@@ -464,7 +494,7 @@ public sealed class DispatchSimulation
     {
         Advance(time);
         selected.AddRange(orderIndices.Select(i=>orders[i-1]));
-        if(selected.Any(o=>o.state!=0 || o.release+5>clock))
+        if(selected.Any(o=>o.state!=0 || o.release>clock))
             throw new InvalidOperationException("Invalid reference order selection.");
         reversed=reverse;
         var rider=riders[riderIndex];
@@ -493,7 +523,7 @@ public sealed class DispatchSimulation
         Setup(0); running=true;
         ReferenceDispatch(5,0,false,3); ReferenceDispatch(6,1,false,1,2);
         ReferenceDispatch(27,1,false,4,5);
-        ReferenceDispatch(48,0,false,6); ReferenceDispatch(49,1,false,7,8);
+        ReferenceDispatch(49,0,false,6); ReferenceDispatch(49,1,false,7,8);
         VerifyResult();
 
         Setup(1); running=true;
@@ -502,12 +532,15 @@ public sealed class DispatchSimulation
         selected.AddRange(new[]{orders[3],orders[4]});
         if(!DispatchTiming(riders[1]).StartsWith("Late") || DispatchTiming(riders[0])!="Over capacity")
             throw new InvalidOperationException("Lunch Rush should flag the late sequence and naiwa’s capacity.");
-        reversed=true;
-        if(Estimates(riders[1],Plan(riders[1])).Any(e=>e.eta>e.order.due))
+        AutoSelectBestRider();
+        if(riderIndex!=1 || !reversed) throw new InvalidOperationException("Expected Lulu with A2 first.");
+        var sequence=Estimates(riders[1],Plan(riders[1])).ToArray();
+        if(sequence[0].order!=orders[4] || !Mathf.Approximately(sequence[0].eta,37f) ||
+            !Mathf.Approximately(sequence[1].eta,53.95f))
             throw new InvalidOperationException("Lunch Rush should flag the reversed sequence as on time.");
         selected.Clear();
         ReferenceDispatch(28,1,true,4,5);
-        ReferenceDispatch(54,0,false,7); ReferenceDispatch(56,1,false,6);
+        ReferenceDispatch(55,0,false,7); ReferenceDispatch(56,1,false,6);
         VerifyResult();
 
         for(int variant=0;variant<2;variant++)
@@ -521,7 +554,7 @@ public sealed class DispatchSimulation
             VerifyResult();
         }
         Setup(2); running=true;
-        foreach(float start in new[]{30f,50f,55f,68f,75f,82f})
+        foreach(float start in new[]{30f,50f,56f,68f,78f,82f})
         {
             float eta=EdgeArrival(22,2,1,start);
             clock=eta-.01f;
@@ -531,14 +564,14 @@ public sealed class DispatchSimulation
         }
         clock=0;
         // Compare both choices from the same dispatch, then drive the detour to its predicted arrival.
-        Advance(55); selected.Add(orders[7]);
+        Advance(60); selected.Add(orders[7]);
         var crossRider=riders[2];
         float bridgeEta=Estimates(crossRider,Plan(crossRider,false)).Single().eta;
         var bypass=Plan(crossRider,true);
         float bypassEta=Estimates(crossRider,bypass).Single().eta;
-        Debug.Log($"Lake crossing at 55s: bridge {bridgeEta:0.00}s, south road {bypassEta:0.00}s.");
-        if(bypassEta>=bridgeEta || Arrival(2,22,crossRider.speed,75)>=
-            Arrival(5,22,crossRider.speed,Arrival(0,5,crossRider.speed,Arrival(2,0,crossRider.speed,75))))
+        Debug.Log($"Lake crossing at 60s: bridge {bridgeEta:0.00}s, south road {bypassEta:0.00}s.");
+        if(bypassEta>=bridgeEta || Arrival(2,22,crossRider.speed,78)>=
+            Arrival(5,22,crossRider.speed,Arrival(0,5,crossRider.speed,Arrival(2,0,crossRider.speed,78))))
             throw new InvalidOperationException("Crossing choices should favor different roads during and after rush.");
         int roadNode=2;
         foreach(var stop in bypass)
@@ -566,13 +599,15 @@ public sealed class DispatchSimulation
             throw new InvalidOperationException("Staging changed orders or failed to park at LY3.");
         Setup(2); running=true;
         ToggleFocus();
-        if(!Mathf.Approximately(ShiftDelta(2),.7f) || focusLeft!=6)
+        if(!Mathf.Approximately(ShiftDelta(2),.7f) || focusLeft!=10 || FocusBudget!=12f)
             throw new InvalidOperationException("Focus rate or consumption is incorrect.");
         ToggleFocus();
-        if(ShiftDelta(1)!=1 || focusLeft!=6) throw new InvalidOperationException("Focus consumed while off.");
+        if(ShiftDelta(1)!=1 || !Mathf.Approximately(focusLeft,10.15f)) throw new InvalidOperationException("Focus consumed while off.");
         ToggleFocus();
-        if(!Mathf.Approximately(ShiftDelta(8),4.1f) || focusActive || focusLeft!=0)
+        if(!Mathf.Approximately(ShiftDelta(12),12-10.15f*.65f) || focusActive || focusLeft!=0)
             throw new InvalidOperationException("Focus failed to return to real time.");
+        ReferenceDispatch(5,2,false,1); Advance(10);
+        if(focusLeft!=2) throw new InvalidOperationException("On-time Focus recharge failed.");
         Setup(2); running=true;
         if(next[0,5]!=6 || next[0,6]!=6 || next[22,2]!=2 || next[22,3]!=2)
             throw new InvalidOperationException("B1 should use the south road and Conference should use the lake bridge to LY.");
@@ -580,32 +615,42 @@ public sealed class DispatchSimulation
         Advance(25);
         if(!riders[0].Returning || riders[0].route[0].Node!=2)
             throw new InvalidOperationException("naiwa should return from LY5 to LY3 after collecting at B1.");
-        ReferenceDispatch(25,2,false,3); ReferenceDispatch(37,1,false,4);
-        ReferenceDispatch(41,2,false,5); ReferenceDispatch(49,0,false,6);
-        ReferenceDispatch(57,2,false,8); ReferenceDispatch(60,1,false,7);
-        ReferenceDispatch(70,0,false,9); ReferenceDispatch(91,2,false,10);
+        ReferenceDispatch(26,2,false,3); ReferenceDispatch(37,1,false,4);
+        ReferenceDispatch(42,2,false,5); ReferenceDispatch(52,0,false,6);
+        ReferenceDispatch(60,2,false,8); ReferenceDispatch(60,1,false,7);
+        ReferenceDispatch(78,0,false,9); ReferenceDispatch(91,2,false,10);
         VerifyResult();
     }
     public void VerifyMilestoneTwo()
     {
+        for(int i=0;i<5;i++)
+        {
+            bool special=i>=3;
+            int index=i%3;
+            Setup(index,special);
+            if(!externalSchedule) throw new InvalidOperationException("Missing bundled manifest.");
+            var bundled=orders.Select(Signature).ToArray();
+            var targets=Enumerable.Range(0,3).Select(StarTarget).ToArray();
+            int limit=limits[index];
+            Setup(index,special,null);
+            if(!orders.Select(Signature).SequenceEqual(bundled) || limits[index]!=limit ||
+                !Enumerable.Range(0,3).Select(StarTarget).SequenceEqual(targets))
+                throw new InvalidOperationException("Fallback differs from bundled shift: "+ShiftName);
+        }
         Setup(1);
-        var bundled=orders.Select(Signature).ToArray();
-        Setup(1,false,null);
-        if(externalSchedule || !orders.Select(Signature).SequenceEqual(bundled) || StarTarget(2)!=76)
-            throw new InvalidOperationException("Lunch fallback differs from the reference manifest.");
         foreach(var rider in riders)
-        foreach(float start in new[]{12f,24f,26f,39f,46f})
+        foreach(float start in new[]{12f,24f,28f,39f,48f})
         {
             float speed=rider.speed;
-            float factor=rider.art=="swift"?.725f:.45f;
+            float factor=rider.art=="swift"?.78f:.55f;
             float eta=EdgeArrival(1,2,speed,start,rider);
             clock=(start+eta)*.5f;
-            float overlap=Mathf.Max(0,Mathf.Min(clock,46)-Mathf.Max(start,26));
+            float overlap=Mathf.Max(0,Mathf.Min(clock,48)-Mathf.Max(start,28));
             float expected=((clock-start)-overlap*(1-factor))*speed/9;
             if(Mathf.Abs(EdgeProgress(1,2,speed,start,rider)-expected)>.0001f)
                 throw new InvalidOperationException("Class dismissal movement differs from integrated distance.");
             clock=eta;
-            if(Mathf.Abs((eta-start-(1-factor)*Mathf.Max(0,Mathf.Min(eta,46)-Mathf.Max(start,26)))*speed-9)>.001f)
+            if(Mathf.Abs((eta-start-(1-factor)*Mathf.Max(0,Mathf.Min(eta,48)-Mathf.Max(start,28)))*speed-9)>.001f)
                 throw new InvalidOperationException("Class dismissal ETA is incorrect.");
         }
         Setup(0); running=true;
@@ -777,7 +822,7 @@ public sealed class DispatchSimulation
     internal int EarnedStars() => Enumerable.Range(0,3).Count(i=>baseRevenue>=StarTarget(i));
     internal readonly List<Order> contractOrders=new List<Order>();
     internal bool contractEarned;
-    internal const float FocusBudget=8f;
+    internal const float FocusBudget=12f;
     internal float focusLeft;
     internal bool focusActive;
     internal readonly List<Order> receipts=new List<Order>();
@@ -787,7 +832,7 @@ public sealed class DispatchSimulation
     internal string ShiftName => endless!=null?$"Endless · Wave {endless.Wave}":challenge?specialName:titles[level];
     internal int StarTarget(int tier) => challenge?specialStars[tier]:stars[level,tier];
     internal bool southRoad;
-    internal const float RushStart=55, RushEnd=75, BridgeSpeed=.35f;
+    internal const float RushStart=56, RushEnd=78, BridgeSpeed=.35f;
     internal bool firstDispatchDone;
     public Action<string,float> Sound;
     internal Action<Order> Delivered;

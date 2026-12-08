@@ -16,6 +16,7 @@ public partial class Dispatch
             simulation.selected.Add(order);
         }
         simulation.reversed=false; guideRiderPicked=false;
+        if(simulation.selected.Count>0) simulation.AutoSelectBestRider();
         Play("select",.7f);
     }
 

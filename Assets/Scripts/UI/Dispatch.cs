@@ -370,6 +370,30 @@ public partial class Dispatch : MonoBehaviour
     static readonly Rect UrgentOrdersRect=new Rect(813,53,295,95);
     bool ShowUrgentOrders => simulation.running && !simulation.finished;
 
+    static readonly Rect StageStrip=new Rect(240,734,558,68);
+    bool ShowStageStrip => simulation.level==2 && simulation.running && !simulation.finished && simulation.selected.Count==0;
+
+    void QuickStage()
+    {
+        GUI.Box(StageStrip,GUIContent.none);
+        for(int i=0;i<simulation.riders.Length;i++)
+        {
+            var rider=simulation.riders[i];
+            float x=StageStrip.x+5+184*i;
+            GUI.Label(new Rect(x,738,180,24),T(rider.name)+" · "+BuildingCode(rider.node),orderTitle);
+            var action=new Rect(x,766,176,28);
+            if(rider.route.Count>0) GUI.Label(action,RiderStatus(rider),orderDetails);
+            else
+            {
+                int target=rider.node==0?2:0;
+                float eta=simulation.Arrival(rider.node,target,rider.EmptySpeed,simulation.clock,rider)-simulation.clock;
+                string stage=T(target==2?"Stage → LY3":"Stage → B1");
+                if(GUI.Button(action,F($"{stage}   ·   ETA {eta:0.0}s"),compactButton))
+                    simulation.StageRider(rider,target);
+            }
+        }
+    }
+
     void UrgentOrders()
     {
         var pending=simulation.orders.Where(order=>order.state==0 && order.release<=simulation.clock)
@@ -388,6 +412,15 @@ public partial class Dispatch : MonoBehaviour
             if(GUI.Button(new Rect(826,81+21*i,269,20),label,compactButton))
             {
                 openStop=order.pickup;
+                if(!simulation.selected.Contains(order))
+                {
+                    if(simulation.selected.Count!=1 || simulation.selected[0].pickup!=order.pickup)
+                        simulation.selected.Clear();
+                    simulation.selected.Add(order);
+                }
+                guideRiderPicked=false;
+                simulation.AutoSelectBestRider();
+                Play("select",.7f);
                 orderScroll=Vector2.zero;
             }
         }
@@ -455,7 +488,7 @@ public partial class Dispatch : MonoBehaviour
             overItinerary=DrawItinerary(rider,plan);
         }
         Vector2 mouse=Event.current.mousePosition;
-        bool covered=(simulation.level<2 && OverviewRect.Contains(mouse)) || (simulation.CrossingChoice(rider) && CrossingRect.Contains(mouse)) || overItinerary || (ShowReceipts && ReceiptRect.Contains(mouse)) || (FocusAvailable && FocusRect.Contains(mouse)) || (ForecastVisible && ForecastRect.Contains(mouse)) || (ShowUrgentOrders && UrgentOrdersRect.Contains(mouse)) || (ShowDispatchHint && HintRect.Contains(mouse)) || new Rect(12,12,590,82).Contains(mouse)
+        bool covered=(ShowStageStrip && StageStrip.Contains(mouse)) || (simulation.level<2 && OverviewRect.Contains(mouse)) || (simulation.CrossingChoice(rider) && CrossingRect.Contains(mouse)) || overItinerary || (ShowReceipts && ReceiptRect.Contains(mouse)) || (FocusAvailable && FocusRect.Contains(mouse)) || (ForecastVisible && ForecastRect.Contains(mouse)) || (ShowUrgentOrders && UrgentOrdersRect.Contains(mouse)) || (ShowDispatchHint && HintRect.Contains(mouse)) || new Rect(12,12,590,82).Contains(mouse)
             || (openStop>=0 && StopPanelRect.Contains(mouse))
             || (inspectedRider>=0 && RiderPanelRect.Contains(mouse))
             || simulation.finished
@@ -684,7 +717,7 @@ public partial class Dispatch : MonoBehaviour
         string[] bodies={
             T("Open a gold pickup badge. Hover over an order to locate both stops. Drag it onto a rider, or click the order and then a rider. Click a selected order again to remove it."),
             T("Naiwa carries one parcel and handles crowds faster. Lulu carries two and earns RM2 for paired on-time drops at one stop. Feidudu carries two, rides faster empty and handles crossings better."),
-            T("Compare stop order and check the seconds to spare before sending. Gold shows deliveries and purple dashes show the return. From 55s to 75s the lake bridge slows to 35% speed. On a solo Conference order, compare its ETA with the south road.")
+            T("Compare stop order and check the seconds to spare before sending. Gold shows deliveries and purple dashes show the return. From 56s to 78s the lake bridge slows to 35% speed. On a solo Conference order, compare its ETA with the south road.")
         };
         for(int i=0;i<3;i++)
         {
@@ -853,6 +886,7 @@ public partial class Dispatch : MonoBehaviour
             GUI.Box(new Rect(12,101,325,36),F($"{guidedRider.name} → {BuildingCode(guidedOrder.drop)}   ·   Due at {guidedOrder.due}s"),mapLabel);
         else if(simulation.running && guidedOrder!=null && simulation.clock<guidedReceiptUntil)
             GUI.Box(new Rect(12,101,325,36),F($"First delivery   ·   {BuildingCode(guidedOrder.drop)}   ·   +RM{guidedOrder.payout:0.##}"),mapLabel);
+        if(ShowStageStrip) QuickStage();
         if(ShowUrgentOrders) UrgentOrders();
         if(FocusAvailable) FocusControl();
         CrossingPanel();

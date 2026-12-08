@@ -79,7 +79,7 @@ public partial class Dispatch
         simulation.selected.Clear();
         simulation.ReferenceDispatch(6,1,false,1,2);
         simulation.ReferenceDispatch(27,1,false,4,5);
-        simulation.ReferenceDispatch(48,0,false,6);
+        simulation.ReferenceDispatch(49,0,false,6);
         simulation.ReferenceDispatch(49,1,false,7,8);
         simulation.VerifyResult();
         yield return Frame("level1-result");
@@ -96,7 +96,7 @@ public partial class Dispatch
         yield return Frame("level2-dispatch");
         simulation.selected.Clear();
         simulation.ReferenceDispatch(28,1,true,4,5);
-        simulation.ReferenceDispatch(54,0,false,7);
+        simulation.ReferenceDispatch(55,0,false,7);
         simulation.ReferenceDispatch(56,1,false,6);
         simulation.VerifyResult();
         yield return Frame("level2-result");
@@ -108,18 +108,18 @@ public partial class Dispatch
         yield return Frame("level3-forecast");
         simulation.ReferenceDispatch(5,2,false,1);
         simulation.ReferenceDispatch(15,0,false,2);
-        simulation.ReferenceDispatch(25,2,false,3);
+        simulation.ReferenceDispatch(26,2,false,3);
         simulation.ReferenceDispatch(37,1,false,4);
-        simulation.ReferenceDispatch(41,2,false,5);
-        simulation.ReferenceDispatch(49,0,false,6);
-        simulation.Advance(55);
+        simulation.ReferenceDispatch(42,2,false,5);
+        simulation.ReferenceDispatch(52,0,false,6);
+        simulation.Advance(60);
         inspectedRider = -1;
         PreviewBatch(2,7);
         yield return Frame("level3-bridge");
         simulation.selected.Clear();
-        simulation.ReferenceDispatch(57,2,false,8);
+        simulation.ReferenceDispatch(60,2,false,8);
         simulation.ReferenceDispatch(60,1,false,7);
-        simulation.ReferenceDispatch(70,0,false,9);
+        simulation.ReferenceDispatch(78,0,false,9);
         simulation.ReferenceDispatch(91,2,false,10);
         simulation.VerifyResult();
         yield return Frame("level3-result");
@@ -252,7 +252,7 @@ public partial class Dispatch
                     Setup(0); StartShift();
                     simulation.ReferenceDispatch(5,0,false,3); simulation.ReferenceDispatch(6,1,false,1,2);
                     simulation.ReferenceDispatch(27,1,false,4,5);
-                    simulation.ReferenceDispatch(48,0,false,6); simulation.ReferenceDispatch(49,1,false,7,8);
+                    simulation.ReferenceDispatch(49,0,false,6); simulation.ReferenceDispatch(49,1,false,7,8);
                     simulation.VerifyResult();
                     System.IO.File.WriteAllLines(System.IO.Path.Combine(captureFolder,"splits.txt"),
                         System.Array.ConvertAll(simulation.orders,o=>o.deliveredAt.ToString("R",System.Globalization.CultureInfo.InvariantCulture)));
@@ -297,14 +297,14 @@ public partial class Dispatch
         if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-campusCrossingReview")>=0)
         {
             screen=View.Game; Setup(2); StartShift(); startBannerUntil=0;
-            simulation.Advance(55); simulation.selected.Add(simulation.orders[7]); simulation.riderIndex=2;
+            simulation.Advance(60); simulation.selected.Add(simulation.orders[7]); simulation.riderIndex=2;
             yield return Frame("bridge-preview"); Debug.Log("CROSSING_POINTER_READY");
             float timeout=Time.realtimeSinceStartup+60;
             while(!simulation.southRoad && Time.realtimeSinceStartup<timeout) yield return null;
             if(!simulation.southRoad) { Debug.LogError("Detour selection timed out."); Application.Quit(1); yield break; }
             yield return Frame("south-preview");
             while(simulation.selected.Count>0 && Time.realtimeSinceStartup<timeout) yield return null;
-            simulation.Advance(80);
+            simulation.Advance(90);
             bool passed=simulation.orders[7].state==2 && simulation.orders[7].courier==simulation.riders[2].name && simulation.receipts.Count==1;
             Debug.Log("CROSSING_POINTER_PASS "+passed); Application.Quit(passed?0:1); yield break;
         }

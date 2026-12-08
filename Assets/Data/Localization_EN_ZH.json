@@ -1,5 +1,8 @@
 {
   "en": [
+    {"key": "{0}   ·   {1}/{2:0}s", "value": "{0}   ·   {1}/{2:0}s"},
+    {"key": "Stage → B1", "value": "Stage → B1"},
+    {"key": "Stage → LY3", "value": "Stage → LY3"},
     {"key": "On time", "value": "On time"},
     {"key": "Redirect", "value": "Redirect"},
     {"key": "Late", "value": "Late"},
@@ -66,7 +69,7 @@
     {"key": "3  Send, then adjust", "value": "3  Send, then adjust"},
     {"key": "Open a gold pickup badge. Hover over an order to locate both stops. Drag it onto a rider, or click the order and then a rider. Click a selected order again to remove it.", "value": "Open a gold pickup badge. Hover over an order to locate both stops. Drag it onto a rider, or click the order and then a rider. Click a selected order again to remove it."},
     {"key": "Naiwa carries one parcel and handles crowds faster. Lulu carries two and earns RM2 for paired on-time drops at one stop. Feidudu carries two, rides faster empty and handles crossings better.", "value": "Naiwa carries one parcel and handles crowds faster. Lulu carries two and earns RM2 for paired on-time drops at one stop. Feidudu carries two, rides faster empty and handles crossings better."},
-    {"key": "Compare stop order and check the seconds to spare before sending. Gold shows deliveries and purple dashes show the return. From 55s to 75s the lake bridge slows to 35% speed. On a solo Conference order, compare its ETA with the south road.", "value": "Compare stop order and check the seconds to spare before sending. Gold shows deliveries and purple dashes show the return. From 55s to 75s the lake bridge slows to 35% speed. On a solo Conference order, compare its ETA with the south road."},
+    {"key": "Compare stop order and check the seconds to spare before sending. Gold shows deliveries and purple dashes show the return. From 56s to 78s the lake bridge slows to 35% speed. On a solo Conference order, compare its ETA with the south road.", "value": "Compare stop order and check the seconds to spare before sending. Gold shows deliveries and purple dashes show the return. From 56s to 78s the lake bridge slows to 35% speed. On a solo Conference order, compare its ETA with the south road."},
     {"key": "PAYOUT RULES", "value": "PAYOUT RULES"},
     {"key": "On time: full fee.   Late: half fee.   Undelivered: RM0.\nOne star clears the shift. From the second consecutive on-time drop, earn RM1 extra each time. Late or missed orders break the streak.", "value": "On time: full fee.   Late: half fee.   Undelivered: RM0.\nOne star clears the shift. From the second consecutive on-time drop, earn RM1 extra each time. Late or missed orders break the streak."},
     {"key": "Q Pickup    1–9 / 0 Order    Tab Rider    R Swap stops    Space Send    F Focus    Esc Pause    M Overview", "value": "Q Pickup    1–9 / 0 Order    Tab Rider    R Swap stops    Space Send    F Focus    Esc Pause    M Overview"},
@@ -294,6 +297,9 @@
     {"key": "Clear {0} first", "value": "Clear {0} first"}
   ],
   "zh": [
+    {"key": "{0}   ·   {1}/{2:0}s", "value": "{0}   ·   {1}/{2:0}秒"},
+    {"key": "Stage → B1", "value": "调度 → B1"},
+    {"key": "Stage → LY3", "value": "调度 → LY3"},
     {"key": "On time", "value": "准时"},
     {"key": "Redirect", "value": "改派"},
     {"key": "Late", "value": "超时"},
@@ -360,7 +366,7 @@
     {"key": "3  Send, then adjust", "value": "3  派送与调整"},
     {"key": "Open a gold pickup badge. Hover over an order to locate both stops. Drag it onto a rider, or click the order and then a rider. Click a selected order again to remove it.", "value": "点击金色取件标记。指向订单可查看起点与终点。将订单拖到骑手上，或依次点击订单和骑手。再次点击已选订单即可移除。"},
     {"key": "Naiwa carries one parcel and handles crowds faster. Lulu carries two and earns RM2 for paired on-time drops at one stop. Feidudu carries two, rides faster empty and handles crossings better.", "value": "奶娃载一件，穿过人潮更快。噜噜载两件，同站双单准时送达可得 RM2。肥嘟嘟载两件，空载时更快，过桥更稳。"},
-    {"key": "Compare stop order and check the seconds to spare before sending. Gold shows deliveries and purple dashes show the return. From 55s to 75s the lake bridge slows to 35% speed. On a solo Conference order, compare its ETA with the south road.", "value": "派送前核对站点顺序和时间余量。金线表示派送，紫色虚线表示返程。第 55 至 75 秒，湖桥速度降至 35%。会议中心单件派送可比较南路用时。"},
+    {"key": "Compare stop order and check the seconds to spare before sending. Gold shows deliveries and purple dashes show the return. From 56s to 78s the lake bridge slows to 35% speed. On a solo Conference order, compare its ETA with the south road.", "value": "派送前核对站点顺序和时间余量。金线表示派送，紫色虚线表示返程。第 56 至 78 秒，湖桥速度降至 35%。会议中心单件派送可比较南路用时。"},
     {"key": "PAYOUT RULES", "value": "结算规则"},
     {"key": "On time: full fee.   Late: half fee.   Undelivered: RM0.\nOne star clears the shift. From the second consecutive on-time drop, earn RM1 extra each time. Late or missed orders break the streak.", "value": "准时得全额，迟到得一半，未送达得 RM0。\n一星即可过关。连续准时送达从第二单起每单加 RM1。迟到或漏单会中断连击。"},
     {"key": "Q Pickup    1–9 / 0 Order    Tab Rider    R Swap stops    Space Send    F Focus    Esc Pause    M Overview", "value": "Q 取件    1–9 / 0 选单    Tab 切换骑手    R 交换站点    空格 派送    F 专注    Esc 暂停    M 总览"},
