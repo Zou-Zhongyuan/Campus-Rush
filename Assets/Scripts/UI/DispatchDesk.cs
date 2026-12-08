@@ -137,13 +137,18 @@ public partial class Dispatch
             var p=MapToScreen(pts[5]);
             string status=active?F($"BRIDGE  ·  slow for {Mathf.CeilToInt(RushEnd-simulation.clock)}s"):
                 simulation.clock<RushStart?F($"BRIDGE  ·  rush in {Mathf.CeilToInt(RushStart-simulation.clock)}s"):T("BRIDGE  ·  clear");
-            GUI.Box(new Rect(p.x-76,p.y-27,152,24),status,mapLabel);
+            float w=Mathf.Max(192f,mapLabel.CalcSize(new GUIContent(status)).x+24f);
+            var rect=new Rect(Mathf.Clamp(p.x-w/2,8,1120-w-8),p.y-27,w,24);
+            occupiedMapRects.Add(rect);
+            GUI.Box(rect,status,mapLabel);
         }
     }
     void Pin(int node,string text,Color color,float rise=0)
     {
         var p=MapToScreen(simulation.positions[node]);
-        var rect=new Rect(p.x-53,p.y-38-rise,106,23);
+        float w=Mathf.Max(112f,mapLabel.CalcSize(new GUIContent(text)).x+20f);
+        var rect=new Rect(Mathf.Clamp(p.x-w/2,8,1120-w-8),p.y-38-rise,w,23);
+        occupiedMapRects.Add(rect);
         GUI.Box(rect,text,mapLabel);
         Paint(new Rect(rect.x,rect.yMax-3,rect.width,3),color);
         Line(new Vector2(p.x,rect.yMax),p,color,2);

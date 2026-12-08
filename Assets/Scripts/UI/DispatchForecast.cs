@@ -4,7 +4,7 @@ using UnityEngine;
 
 public partial class Dispatch
 {
-    static readonly Rect ForecastRect=new Rect(12,604,210,201);
+    static readonly Rect ForecastRect=new Rect(12,596,220,206);
     int forecastOffset;
     int forecastBase=-1;
     bool ForecastVisible => simulation.running && !simulation.finished && !FirstDispatchPractice;
@@ -12,7 +12,7 @@ public partial class Dispatch
     void Forecast()
     {
         GUI.Box(ForecastRect,GUIContent.none);
-        DeskHeader(new Rect(15,607,204,33),T("PICKUP FORECAST"));
+        DeskHeader(new Rect(15,599,214,33),T("PICKUP FORECAST"));
         int first=System.Array.FindIndex(simulation.waveTimes,t=>t>simulation.clock);
         if(first!=forecastBase) { forecastOffset=0; forecastBase=first; }
         if(first<0)
@@ -28,12 +28,12 @@ public partial class Dispatch
         GUI.Label(new Rect(24,677,184,22),F($"{batch.Length} {(batch.Length==1?"order":"orders")}   ·   RM{batch.Sum(o=>o.fee)}"),orderDetails);
         GUI.Label(new Rect(24,702,184,32),T("To ")+string.Join(", ",batch.Select(o=>T(BuildingCode(o.drop))).Distinct()),orderDetails);
         GUI.enabled=index>first;
-        if(GUI.Button(new Rect(24,747,38,38),"‹")) forecastOffset--;
+        if(GUI.Button(new Rect(22,750,30,36),"‹")) forecastOffset--;
         GUI.enabled=true;
-        if(GUI.Button(new Rect(65,747,98,38),T("Locate pickup")))
+        if(GUI.Button(new Rect(56,750,130,36),T("Locate pickup")))
         { openStop=batch[0].pickup; orderScroll=Vector2.zero; Play("click",.55f); }
         GUI.enabled=index+1<simulation.waveTimes.Length;
-        if(GUI.Button(new Rect(166,747,38,38),"›")) forecastOffset++;
+        if(GUI.Button(new Rect(190,750,30,36),"›")) forecastOffset++;
         GUI.enabled=true;
     }
 }

@@ -5,13 +5,13 @@ using UnityEngine;
 
 public partial class Dispatch
 {
-    static readonly Rect ReceiptRect=new Rect(806,610,302,188);
+    static readonly Rect ReceiptRect=new Rect(806,596,302,206);
     bool ShowReceipts => simulation.running && !simulation.finished && inspectedRider<0 && simulation.receipts.Count>0;
 
     void ReceiptPanel()
     {
         GUI.Box(ReceiptRect,GUIContent.none);
-        DeskHeader(new Rect(809,613,296,33),T("RECENT DELIVERIES"));
+        DeskHeader(new Rect(809,599,296,33),T("RECENT DELIVERIES"));
         for(int i=0;i<Math.Min(3,simulation.receipts.Count);i++)
         {
             var order=simulation.receipts[i];

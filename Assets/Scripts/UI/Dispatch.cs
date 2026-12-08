@@ -90,7 +90,7 @@ public partial class Dispatch : MonoBehaviour
         texture.Apply();
         return texture;
     }
-    GUIStyle smallDetails, guideKicker, guideIntro, guideHeading, guideBody, guideLegend, authorStyle, universityStyle;
+    GUIStyle riderStatusStyle, payoutStyle, guideKicker, guideIntro, guideHeading, guideBody, guideLegend, authorStyle, universityStyle;
 
     void Theme()
     {
@@ -126,11 +126,12 @@ public partial class Dispatch : MonoBehaviour
         menuButton=new GUIStyle(campusSkin.button){fontSize=19,fontStyle=FontStyle.Bold,
             alignment=TextAnchor.MiddleCenter};
         InitPosterStyles();
-        timerStyle=new GUIStyle(campusSkin.label){fontSize=22,fontStyle=FontStyle.Bold};
+        timerStyle=new GUIStyle(campusSkin.label){alignment=TextAnchor.MiddleRight,fontSize=22,fontStyle=FontStyle.Bold};
         stopTitle=new GUIStyle(sectionLabel){fontSize=15};
         normalCard=Panel(new Color32(255,246,222,255),rim);
         selectedCard=Panel(new Color32(224,242,201,255),Moss);
-        smallDetails=new GUIStyle(orderDetails){fontSize=12};
+        riderStatusStyle=new GUIStyle(orderDetails){fontSize=11,wordWrap=false,clipping=TextClipping.Clip,alignment=TextAnchor.MiddleLeft};
+        payoutStyle=new GUIStyle(lightDetails){fontSize=11,alignment=TextAnchor.MiddleLeft};
         guideKicker=new GUIStyle(orderDetails){fontSize=13,fontStyle=FontStyle.Bold};
         guideKicker.normal.textColor=Moss;
         guideIntro=new GUIStyle(orderDetails){fontSize=16};
@@ -315,10 +316,10 @@ public partial class Dispatch : MonoBehaviour
         Sprite(rider.art,new Rect(rect.x+8,rect.y+6,42,44));
         GUI.Label(new Rect(rect.x+52,rect.y+3,rect.width-58,22),
             F($"{rider.name} · {rider.Load}/{rider.capacity}"),orderTitle);
-        GUI.Label(new Rect(rect.x+52,rect.y+24,rect.width-58,18),RiderStatus(rider),
-            smallDetails);
-        GUI.Label(new Rect(rect.x+52,rect.y+40,44,16),F($"{rider.speed:0.##}×"),orderDetails);
-        Paint(new Rect(rect.x+52,rect.y+55,30,2),RiderColors[index]);
+        GUI.Label(new Rect(rect.x+52,rect.y+23,rect.width-56,18),RiderStatus(rider),
+            riderStatusStyle);
+        GUI.Label(new Rect(rect.x+88,rect.y+40,44,16),F($"{rider.speed:0.##}×"),orderDetails);
+        Paint(new Rect(rect.x+52,rect.y+48,30,2),RiderColors[index]);
 
         var message=simulation.TimingMessage(rider);
         string timing=message.Format;
@@ -331,7 +332,7 @@ public partial class Dispatch : MonoBehaviour
 
     int openStop=-1;
     bool FirstDispatchPractice => !simulation.challenge && simulation.level==0 && simulation.running && !simulation.firstDispatchDone;
-    static readonly Rect HintRect=new Rect(12,101,220,83);
+    static readonly Rect HintRect=new Rect(12,112,240,108);
 
     static readonly string[] GuideTitles={"Start the shift","Open D6 orders","Pick the urgent D5 order","Choose a rider","Send the rider"};
     static readonly string[] GuideDetails={
@@ -348,11 +349,11 @@ public partial class Dispatch : MonoBehaviour
         int step=GuideStep;
         if(step<0) return;
         GUI.Box(HintRect,GUIContent.none);
-        GUI.Label(new Rect(23,105,190,19),F($"FIRST SHIFT   {step+1}/5"),orderDetails);
-        GUI.Label(new Rect(23,122,198,23),T(GuideTitles[step]),orderTitle);
+        GUI.Label(new Rect(23,116,218,19),F($"FIRST SHIFT   {step+1}/5"),orderDetails);
+        GUI.Label(new Rect(23,136,218,23),T(GuideTitles[step]),orderTitle);
         string detail=step==3?(simulation.selected.Count>1?T("Lulu has two parcel slots. Choose her card."):T("Naiwa is fastest. Choose the express rider.")):
             step==4?F($"Check the stop and ETA, then send {simulation.riders[simulation.riderIndex].name}."):T(GuideDetails[step]);
-        GUI.Label(new Rect(23,147,198,32),detail,orderDetails);
+        GUI.Label(new Rect(23,160,218,52),detail,orderDetails);
     }
 
     static readonly Rect MapView=new Rect(0,0,1120,810);
@@ -426,7 +427,7 @@ public partial class Dispatch : MonoBehaviour
         }
     }
 
-    static readonly Rect DispatchPanelRect=new Rect(230,604,570,201);
+    static readonly Rect DispatchPanelRect=new Rect(240,596,558,206);
 
     static readonly (string label,int x,int y)[] RoofLabels={
         ("B1",1187,501),("LY3",573,207),("LY2",463,254),("LY5",816,252),
@@ -463,9 +464,12 @@ public partial class Dispatch : MonoBehaviour
 
     static readonly Color ReturnPreviewColor=new Color32(129,93,162,255);
 
+    readonly List<Rect> occupiedMapRects=new List<Rect>();
+
     void Map()
     {
         var view=MapView;
+        occupiedMapRects.Clear();
         DrawAtmosphere();
         foreach(var roof in RoofLabels)
         {
@@ -480,15 +484,8 @@ public partial class Dispatch : MonoBehaviour
         }
         bool overItinerary=false; reorderPin=default;
         var rider=simulation.riders[simulation.riderIndex];
-        if(simulation.running && simulation.selected.Count>0 && rider.Load+simulation.selected.Count<=rider.capacity && simulation.CanAssign(rider))
-        {
-            var plan=simulation.Plan(rider);
-            var returnPreview=new Stop{waypoint=simulation.NearestCanteen(plan.Last().Node)};
-            plan.Add(returnPreview);
-            overItinerary=DrawItinerary(rider,plan);
-        }
         Vector2 mouse=Event.current.mousePosition;
-        bool covered=(ShowStageStrip && StageStrip.Contains(mouse)) || (simulation.level<2 && OverviewRect.Contains(mouse)) || (simulation.CrossingChoice(rider) && CrossingRect.Contains(mouse)) || overItinerary || (ShowReceipts && ReceiptRect.Contains(mouse)) || (FocusAvailable && FocusRect.Contains(mouse)) || (ForecastVisible && ForecastRect.Contains(mouse)) || (ShowUrgentOrders && UrgentOrdersRect.Contains(mouse)) || (ShowDispatchHint && HintRect.Contains(mouse)) || new Rect(12,12,590,82).Contains(mouse)
+        bool covered=(ShowStageStrip && StageStrip.Contains(mouse)) || (simulation.level<2 && OverviewRect.Contains(mouse)) || (simulation.CrossingChoice(rider) && CrossingRect.Contains(mouse)) ||  (ShowReceipts && ReceiptRect.Contains(mouse)) || (FocusAvailable && FocusRect.Contains(mouse)) || (ForecastVisible && ForecastRect.Contains(mouse)) || (ShowUrgentOrders && UrgentOrdersRect.Contains(mouse)) || (ShowDispatchHint && HintRect.Contains(mouse)) || new Rect(12,12,590,92).Contains(mouse)
             || (openStop>=0 && StopPanelRect.Contains(mouse))
             || (inspectedRider>=0 && RiderPanelRect.Contains(mouse))
             || simulation.finished
@@ -511,14 +508,17 @@ public partial class Dispatch : MonoBehaviour
                 hit=new Rect(center.x+code.Length*4+5,center.y-12,25,24);
                 if(pending>0)
                 {
-                    hit=new Rect(center.x-46,center.y-13,92,26);
-                    GUI.DrawTexture(new Rect(hit.x-4,hit.y-4,hit.width+8,hit.height+8),pickupHalo);
                     marker=F($"{code} · {pending}");
+                    float w=Mathf.Max(96f,pickupBadge.CalcSize(new GUIContent(marker)).x+22f);
+                    hit=new Rect(Mathf.Clamp(center.x-w/2,8,1120-w-8),center.y-13,w,26);
+                    occupiedMapRects.Add(hit);
+                    GUI.DrawTexture(new Rect(hit.x-4,hit.y-4,hit.width+8,hit.height+8),pickupHalo);
                     int fresh=simulation.orders.Count(o=>o.pickup==i && o.state==0 && o.release>0 &&
                         o.release<=simulation.clock && simulation.clock-o.release<3);
                     if(fresh>0)
                     {
                         var flag=new Rect(hit.xMax-42,hit.y-20,76,20);
+                        occupiedMapRects.Add(flag);
                         GUI.Box(flag,F($"{fresh} new"),mapLabel);
                     }
                     style=pickupBadge;
@@ -559,7 +559,10 @@ public partial class Dispatch : MonoBehaviour
             Rect hit=world.RiderHitbox(i);
             Vector2 point=hit.center;
             int carried=item.route.Count(stop=>stop.order!=null && !stop.pickup && stop.order.pickedAt>=0);
-            GUI.Box(new Rect(hit.xMax-3,hit.yMax-7,37,19),F($"{carried}/{item.capacity}"),riderTag);
+            var loadRect=new Rect(hit.xMax-3,hit.yMax-7,37,19);
+            occupiedMapRects.Add(hit);
+            occupiedMapRects.Add(loadRect);
+            GUI.Box(loadRect,F($"{carried}/{item.capacity}"),riderTag);
             bool focused=i==inspectedRider || (simulation.selected.Count>0 && i==simulation.riderIndex);
             if(GUI.Button(hit,GUIContent.none,GUIStyle.none))
             {
@@ -569,6 +572,7 @@ public partial class Dispatch : MonoBehaviour
             if(focused)
             {
                 var tag=new Rect(point.x-35,hit.y-19,70,19);
+                occupiedMapRects.Add(tag);
                 GUI.Box(tag,T(item.name),riderTag);
                 Paint(new Rect(tag.x+12,tag.yMax-2,46,2),RiderColors[i]);
             }
@@ -576,13 +580,20 @@ public partial class Dispatch : MonoBehaviour
             hovered=F($"{item.name} · {RiderStatus(item)}");
         }
         GUI.enabled=true;
+        if(simulation.running && simulation.selected.Count>0 && rider.Load+simulation.selected.Count<=rider.capacity && simulation.CanAssign(rider))
+        {
+            var plan=simulation.Plan(rider);
+            var returnPreview=new Stop{waypoint=simulation.NearestCanteen(plan.Last().Node)};
+            plan.Add(returnPreview);
+            overItinerary=DrawItinerary(rider,plan);
+        }
         DeliveryMarkers();
-        if(hovered!=null)
+        if(!overItinerary && hovered!=null)
             GUI.Box(new Rect(12,482,227,26),hovered,mapLabel);
     }
     static readonly Color[] RiderColors={new Color32(204,75,56,255),
         new Color32(32,126,98,255),new Color32(56,108,183,255)};
-    static readonly Rect RiderPanelRect=new Rect(806,610,302,188);
+    static readonly Rect RiderPanelRect=new Rect(806,596,302,206);
     int inspectedRider=-1;
     Vector2 lastDrop;
     float starBurstUntil, startBannerUntil;
@@ -715,9 +726,9 @@ public partial class Dispatch : MonoBehaviour
             T("You are the dispatcher, not a rider. Read the board, match orders to riders, and commit before the clock eats your margin."),guideIntro);
         string[] titles={T("1  Pick the orders"),T("2  Pick the rider"),T("3  Send, then adjust")};
         string[] bodies={
-            T("Open a gold pickup badge. Hover over an order to locate both stops. Drag it onto a rider, or click the order and then a rider. Click a selected order again to remove it."),
-            T("Naiwa carries one parcel and handles crowds faster. Lulu carries two and earns RM2 for paired on-time drops at one stop. Feidudu carries two, rides faster empty and handles crossings better."),
-            T("Compare stop order and check the seconds to spare before sending. Gold shows deliveries and purple dashes show the return. From 56s to 78s the lake bridge slows to 35% speed. On a solo Conference order, compare its ETA with the south road.")
+            T("Click an Urgent Orders row to select an order in one click, or open a gold pickup badge. In Level 3, use the quick-stage buttons to position idle riders before pickups."),
+            T("Smart selection suggests a rider. Click another card to change riders. Naiwa carries one parcel. Lulu and Feidudu carry two. Compare their timing before sending."),
+            T("Gold chevrons point toward deliveries. A parallel lavender dotted lane marks the return. Focus [F] slows time to plan. It recharges gradually and gains 2s per on-time drop.")
         };
         for(int i=0;i<3;i++)
         {
@@ -839,28 +850,28 @@ public partial class Dispatch : MonoBehaviour
             GUI.matrix=original;
             return;
         }
-        GUI.Box(new Rect(12,12,590,82),GUIContent.none);
-        GUI.Box(new Rect(13,12,588,41),GUIContent.none,inkPanel);
-        GUI.Label(new Rect(22,17,335,30),DisplayShiftName,lightHeading);
-        Paint(new Rect(22,50,568,3),new Color32(217,210,182,255));
-        Paint(new Rect(22,50,568*(1-simulation.clock/simulation.limits[simulation.level]),3),RiderColors[simulation.level]);
+        GUI.Box(new Rect(12,12,590,92),GUIContent.none);
+        GUI.Box(new Rect(13,12,588,49),GUIContent.none,inkPanel);
+        GUI.Label(new Rect(22,15,290,30),DisplayShiftName,lightHeading);
+        Paint(new Rect(22,58,568,3),new Color32(217,210,182,255));
+        Paint(new Rect(22,58,568*(1-simulation.clock/simulation.limits[simulation.level]),3),RiderColors[simulation.level]);
         float remaining=simulation.limits[simulation.level]-simulation.clock;
         timerStyle.normal.textColor=remaining<=5?new Color32(255,146,111,255):
             remaining<=15?Honey:Cream;
-        GUI.Label(new Rect(354,18,60,26),F($"{remaining:0}s"),timerStyle);
-        GUI.Label(new Rect(416,15,178,22),F($"RM{simulation.TotalRevenue:0.##}   ·   Combo ×{simulation.streak}"),lightDetails);
-        GUI.Label(new Rect(416,34,178,18),PayoutDetail,lightDetails);
-        if(simulation.endless!=null) GUI.Label(new Rect(22,54,410,27),F($"Seed {simulation.endless.Seed}   ·   Strikes {simulation.endless.Strikes}/3"),orderTitle);
-        else if(simulation.challenge) GUI.Label(new Rect(22,54,418,27),F($"Special dispatch   ·   {simulation.waveTimes.Length} waves   ·   Full payout RM{simulation.StarTarget(2)}"),orderDetails);
+        GUI.Label(new Rect(316,15,72,28),F($"{remaining:0}s"),timerStyle);
+        GUI.Label(new Rect(394,13,198,22),F($"RM{simulation.TotalRevenue:0.##}   ·   Combo ×{simulation.streak}"),lightDetails);
+        GUI.Label(new Rect(394,34,198,18),PayoutDetail,payoutStyle);
+        if(simulation.endless!=null) GUI.Label(new Rect(22,63,410,27),F($"Seed {simulation.endless.Seed}   ·   Strikes {simulation.endless.Strikes}/3"),orderTitle);
+        else if(simulation.challenge) GUI.Label(new Rect(22,63,418,27),F($"Special dispatch   ·   {simulation.waveTimes.Length} waves   ·   Full payout RM{simulation.StarTarget(2)}"),orderDetails);
         else for(int i=0;i<3;i++)
         {
             GUI.enabled=CanOpenShift(i);
-            if(GUI.Button(new Rect(22+i*141,53,134,30),T(simulation.titles[i]))) { Play("click"); RequestDeparture(i); }
+            if(GUI.Button(new Rect(22+i*141,63,134,27),T(simulation.titles[i]))) { Play("click"); RequestDeparture(i); }
         }
         GUI.enabled=true;
-        if(!simulation.running && GUI.Button(new Rect(449,53,143,30),T("Start shift"))) { Play("click"); StartShift(); }
-        if(simulation.running && GUI.Button(new Rect(449,53,143,30),T("Reset shift"))) { Play("click"); RequestDeparture(simulation.level); }
-        if(GuideStep==0) GuideArrow(new Rect(449,53,143,30));
+        if(!simulation.running && GUI.Button(new Rect(449,63,143,27),T("Start shift"))) { Play("click"); StartShift(); }
+        if(simulation.running && GUI.Button(new Rect(449,63,143,27),T("Reset shift"))) { Play("click"); RequestDeparture(simulation.level); }
+        if(GuideStep==0) GuideArrow(new Rect(449,63,143,27));
         if(!simulation.challenge && simulation.level==0 && !FocusAvailable && !simulation.firstDispatchDone &&
             GUI.Button(new Rect(610,15,118,32),guideEnabled?T("Skip guide"):T("How to play")))
         {
@@ -883,9 +894,9 @@ public partial class Dispatch : MonoBehaviour
         }
         DispatchHint();
         if(watchingFirst && simulation.running)
-            GUI.Box(new Rect(12,101,325,36),F($"{guidedRider.name} → {BuildingCode(guidedOrder.drop)}   ·   Due at {guidedOrder.due}s"),mapLabel);
+            GUI.Box(new Rect(12,112,325,36),F($"{guidedRider.name} → {BuildingCode(guidedOrder.drop)}   ·   Due at {guidedOrder.due}s"),mapLabel);
         else if(simulation.running && guidedOrder!=null && simulation.clock<guidedReceiptUntil)
-            GUI.Box(new Rect(12,101,325,36),F($"First delivery   ·   {BuildingCode(guidedOrder.drop)}   ·   +RM{guidedOrder.payout:0.##}"),mapLabel);
+            GUI.Box(new Rect(12,112,325,36),F($"First delivery   ·   {BuildingCode(guidedOrder.drop)}   ·   +RM{guidedOrder.payout:0.##}"),mapLabel);
         if(ShowStageStrip) QuickStage();
         if(ShowUrgentOrders) UrgentOrders();
         if(FocusAvailable) FocusControl();

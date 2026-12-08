@@ -1,5 +1,8 @@
 {
   "en": [
+    {"key": "Click an Urgent Orders row to select an order in one click, or open a gold pickup badge. In Level 3, use the quick-stage buttons to position idle riders before pickups.", "value": "Click an Urgent Orders row to select an order in one click, or open a gold pickup badge. In Level 3, use the quick-stage buttons to position idle riders before pickups."},
+    {"key": "Smart selection suggests a rider. Click another card to change riders. Naiwa carries one parcel. Lulu and Feidudu carry two. Compare their timing before sending.", "value": "Smart selection suggests a rider. Click another card to change riders. Naiwa carries one parcel. Lulu and Feidudu carry two. Compare their timing before sending."},
+    {"key": "Gold chevrons point toward deliveries. A parallel lavender dotted lane marks the return. Focus [F] slows time to plan. It recharges gradually and gains 2s per on-time drop.", "value": "Gold chevrons point toward deliveries. A parallel lavender dotted lane marks the return. Focus [F] slows time to plan. It recharges gradually and gains 2s per on-time drop."},
     {"key": "{0}   ·   {1}/{2:0}s", "value": "{0}   ·   {1}/{2:0}s"},
     {"key": "Stage → B1", "value": "Stage → B1"},
     {"key": "Stage → LY3", "value": "Stage → LY3"},
@@ -297,6 +300,9 @@
     {"key": "Clear {0} first", "value": "Clear {0} first"}
   ],
   "zh": [
+    {"key": "Click an Urgent Orders row to select an order in one click, or open a gold pickup badge. In Level 3, use the quick-stage buttons to position idle riders before pickups.", "value": "点击紧急订单栏即可选单，也可打开金色取件标记。在第三级，使用快速待命按钮让空闲骑手提前就位。"},
+    {"key": "Smart selection suggests a rider. Click another card to change riders. Naiwa carries one parcel. Lulu and Feidudu carry two. Compare their timing before sending.", "value": "系统会自动选择骑手。点击其他卡片可更换骑手。奈娃可携带一件包裹，露露和飞嘟嘟可携带两件。派单前请比较预计时间。"},
+    {"key": "Gold chevrons point toward deliveries. A parallel lavender dotted lane marks the return. Focus [F] slows time to plan. It recharges gradually and gains 2s per on-time drop.", "value": "金色箭头指示配送方向，平行的淡紫色点线标示返程。按 F 使用专注来减慢时间。专注会逐渐恢复，每次准时送达再补充 2 秒。"},
     {"key": "{0}   ·   {1}/{2:0}s", "value": "{0}   ·   {1}/{2:0}秒"},
     {"key": "Stage → B1", "value": "调度 → B1"},
     {"key": "Stage → LY3", "value": "调度 → LY3"},
