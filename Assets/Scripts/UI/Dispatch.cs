@@ -571,7 +571,14 @@ public partial class Dispatch : MonoBehaviour
             }
             if(focused)
             {
-                var tag=new Rect(point.x-35,hit.y-19,70,19);
+                var tag=new Rect(Mathf.Clamp(point.x-35,8,1120-78),Mathf.Max(108,hit.y-21),70,19);
+                if(occupiedMapRects.Any(r=>r!=hit && r.Overlaps(tag)))
+                {
+                    var below=new Rect(tag.x,Mathf.Min(DispatchPanelRect.y-22,hit.yMax+3),tag.width,tag.height);
+                    var higher=new Rect(tag.x,Mathf.Max(108,tag.y-24),tag.width,tag.height);
+                    if(!occupiedMapRects.Any(r=>r!=hit && r.Overlaps(higher))) tag=higher;
+                    else if(!occupiedMapRects.Any(r=>r!=hit && r.Overlaps(below))) tag=below;
+                }
                 occupiedMapRects.Add(tag);
                 GUI.Box(tag,T(item.name),riderTag);
                 Paint(new Rect(tag.x+12,tag.yMax-2,46,2),RiderColors[i]);
@@ -587,6 +594,8 @@ public partial class Dispatch : MonoBehaviour
             plan.Add(returnPreview);
             overItinerary=DrawItinerary(rider,plan);
         }
+        if(returnBadge>=0 && simulation.running && simulation.selected.Count>0)
+            Pin(returnBadge,"↩ "+BuildingCode(returnBadge),ReturnPreviewColor,14);
         DeliveryMarkers();
         if(!overItinerary && hovered!=null)
             GUI.Box(new Rect(12,482,227,26),hovered,mapLabel);

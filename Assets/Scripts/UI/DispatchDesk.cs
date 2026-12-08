@@ -125,7 +125,6 @@ public partial class Dispatch
                 if(count>0) Pin(node,count==1?T("COLLECTED"):F($"PICKED UP ×{count}"),Moss,reducedMotion?0:(simulation.clock-latest)*16);
             }
         }
-        if(returnBadge>=0 && simulation.selected.Count>0) Pin(returnBadge,"↩ "+BuildingCode(returnBadge),ReturnPreviewColor,14);
         if(simulation.level==1 && !simulation.challenge && simulation.clock>=CrowdStart && simulation.clock<CrowdEnd)
         {
             Pin(2,F($"Crowd · {Mathf.CeilToInt(CrowdEnd-simulation.clock)}s"),Ink);
@@ -147,10 +146,20 @@ public partial class Dispatch
     {
         var p=MapToScreen(simulation.positions[node]);
         float w=Mathf.Max(112f,mapLabel.CalcSize(new GUIContent(text)).x+20f);
-        var rect=new Rect(Mathf.Clamp(p.x-w/2,8,1120-w-8),p.y-38-rise,w,23);
+        float maxY=ForecastRect.y-28f;
+        float y=Mathf.Clamp(p.y-38-rise,108f,maxY);
+        var rect=new Rect(Mathf.Clamp(p.x-w/2,8,1120-w-8),y,w,23);
+        foreach(var other in occupiedMapRects)
+        {
+            if(rect.Overlaps(other))
+            {
+                var above=new Rect(rect.x,Mathf.Max(108f,other.y-27f),rect.width,rect.height);
+                if(!above.Overlaps(other)) { rect=above; break; }
+            }
+        }
         occupiedMapRects.Add(rect);
         GUI.Box(rect,text,mapLabel);
         Paint(new Rect(rect.x,rect.yMax-3,rect.width,3),color);
-        Line(new Vector2(p.x,rect.yMax),p,color,2);
+        Line(new Vector2(Mathf.Clamp(p.x,rect.x+8,rect.xMax-8),rect.yMax),p,color,2);
     }
 }
