@@ -98,7 +98,7 @@ public static class CreateScenes
         size.enabled=true;
         size.size=new ParticleSystem.MinMaxCurve(1,AnimationCurve.Linear(0,1,1,0));
         var renderer=fx.GetComponent<ParticleSystemRenderer>();
-        renderer.sharedMaterial=AssetDatabase.GetBuiltinExtraResource<Material>("Sprites-Default.mat");
+        renderer.sharedMaterial=Resources.Load<Material>("CampusArt/ParticleDot");
         renderer.sortingOrder=9;
         SavePrefab(owner);
     }
@@ -155,7 +155,7 @@ public static class CreateScenes
         var renderer = source.AddComponent<SpriteRenderer>();
         renderer.sprite = Art(art);
         renderer.sortingOrder = order;
-        if (collider) source.AddComponent<BoxCollider2D>();
+        if (collider) source.AddComponent<CircleCollider2D>().radius=.27f;
         return SavePrefab(source);
     }
 
@@ -198,7 +198,7 @@ public static class CreateScenes
         if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         if(!AssetDatabase.LoadAssetAtPath<GameObject>(BurstPath)) CreateBurstPrefab();
         var map = SpritePrefab("CampusMap", "full-campus", 0);
-        var building = SpritePrefab("BuildingNode", "dining", 1, true);
+        var building = SpritePrefab("BuildingNode", "node-pad", 1, true);
         var rider = SpritePrefab("RiderUnit", "swift", 5);
         var source = new GameObject("RouteLine");
         var line = source.AddComponent<LineRenderer>();
@@ -227,12 +227,34 @@ public static class CreateScenes
             world.ridersRoot = new GameObject("Riders").transform;
             world.routesRoot = new GameObject("Route Lines").transform;
             Place(map, "Campus Map", "full-campus", new Vector2(560,405), new Vector2(1120,810));
-            Place(building,"D6 Dining","dining",new Vector2(858,151),new Vector2(36,34),buildings);
-            Place(building,"D5 Hostel","dorm",new Vector2(766,107),new Vector2(36,34),buildings);
-            Place(building,"A2 Lecture Hall","lecture",new Vector2(386,506),new Vector2(38,36),buildings);
-            Place(building,"Campus Shop","shop",new Vector2(756,380),new Vector2(35,34),buildings);
-            Place(building,"Lakeside Garden","garden",new Vector2(254,356),new Vector2(43,21),buildings);
-            Place(building,"Campus Tree","tree",new Vector2(310,385),new Vector2(32,32),buildings);
+            void Node(string code,float x,float y)
+            {
+                var point=new Vector2(x*1120/1448,y*810/1086);
+                Place(building,code,"node-pad",point,new Vector2(22,22),buildings);
+            }
+            if(path==ScenePaths[1])
+            {
+                Node("D6",1114,278);
+                Node("D1",1188,259);
+                Node("D5",1000,139);
+            }
+            else if(path==ScenePaths[2])
+            {
+                Node("Conference",190,850);
+                Node("A1",392,873);
+                Node("A2",520,834);
+                Node("A3",650,820);
+            }
+            else
+            {
+                Node("B1",1190,550);
+                Node("LY3",577,323);
+                Node("LY2",418,212);
+                Node("LY5",865,324);
+                Node("A1",392,873);
+                Node("A2",520,834);
+                Node("Conference",190,850);
+            }
             new GameObject("Game Session").AddComponent<GameSession>();
             if (!EditorSceneManager.SaveScene(scene,path)) throw new InvalidOperationException("Cannot save " + path);
         }

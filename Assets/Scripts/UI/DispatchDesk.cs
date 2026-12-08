@@ -99,7 +99,7 @@ public partial class Dispatch
         }
     }
 
-    static readonly int[] CrowdEdges={102,201,203};
+    static readonly int[] CrowdEdges={102,203};
     void DrawAtmosphere()
     {
         Color sky=simulation.level==0?new Color32(255,225,156,27):simulation.level==1?new Color32(255,249,204,14):new Color32(104,71,119,48);
@@ -125,21 +125,15 @@ public partial class Dispatch
                 if(count>0) Pin(node,count==1?T("COLLECTED"):F($"PICKED UP ×{count}"),Moss,reducedMotion?0:(simulation.clock-latest)*16);
             }
         }
+        if(returnBadge>=0 && simulation.selected.Count>0) Pin(returnBadge,"↩ "+BuildingCode(returnBadge),ReturnPreviewColor,14);
         if(simulation.level==1 && !simulation.challenge && simulation.clock>=CrowdStart && simulation.clock<CrowdEnd)
         {
-            foreach(int edge in CrowdEdges)
-            {
-                var path=simulation.campusRoutes[edge];
-                for(int i=1;i<path.Length;i++) Line(MapToScreen(path[i-1]),MapToScreen(path[i]),new Color32(200,90,42,220),5);
-            }
             Pin(2,F($"Crowd · {Mathf.CeilToInt(CrowdEnd-simulation.clock)}s"),Ink);
         }
         if(simulation.level==2)
         {
             var pts=simulation.campusRoutes[2202];
             bool active=simulation.clock>=RushStart && simulation.clock<RushEnd;
-            if(active) for(int i=1;i<pts.Length;i++)
-                Line(MapToScreen(pts[i-1]),MapToScreen(pts[i]),new Color32(193,95,49,175),4);
             var p=MapToScreen(pts[5]);
             string status=active?F($"BRIDGE  ·  slow for {Mathf.CeilToInt(RushEnd-simulation.clock)}s"):
                 simulation.clock<RushStart?F($"BRIDGE  ·  rush in {Mathf.CeilToInt(RushStart-simulation.clock)}s"):T("BRIDGE  ·  clear");

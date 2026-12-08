@@ -14,8 +14,8 @@ public sealed class CampusWorld : MonoBehaviour
     ParticleSystem particles;
     readonly List<LineRenderer> rings = new List<LineRenderer>();
     int usedRings;
-    Texture2D dash;
-    Material flow;
+    Texture2D dash, dots;
+    Material flow, dotted;
     MaterialPropertyBlock uv;
     bool framed;
     Camera camera2D;
@@ -82,23 +82,60 @@ public sealed class CampusWorld : MonoBehaviour
 
     public void Segment(Vector2 start, Vector2 end, Color color, float width, int order, float? phase=null)
     {
-        if (usedLines == lines.Count) lines.Add(Instantiate(routePrefab,routesRoot));
-        var line = lines[usedLines++];
-        line.enabled = true;
+        Polyline(new[] {start,end},color,width,order,phase);
+    }
+
+    static Material Pattern(bool arrow,out Texture2D texture)
+    {
+        int height=arrow ? 16 : 8;
+        texture=new Texture2D(32,height,TextureFormat.RGBA32,false);
+        texture.wrapModeU=TextureWrapMode.Repeat;
+        texture.wrapModeV=TextureWrapMode.Clamp;
+        for(int y=0;y<height;y++)
+        for(int x=0;x<32;x++)
+        {
+            float edge=Mathf.Abs(y+.5f-height*.5f);
+            float tip=x+edge*1.25f;
+            float alpha=arrow ? Mathf.Clamp01(Mathf.Min(tip-9,27-tip)) :
+                Mathf.Clamp01(3.9f-new Vector2((x-15.5f)*.46f,edge).magnitude);
+            texture.SetPixel(x,y,new Color(1,1,1,alpha));
+        }
+        texture.Apply(false,true);
+        return new Material(Resources.Load<Shader>("RouteFlow")) {mainTexture=texture};
+    }
+
+    public void Polyline(IReadOnlyList<Vector2> points, Color color, float width, int order,
+        float? phase=null, float lateralOffset=0f, bool chevron=true)
+    {
+        if(points.Count<2) return;
+        if(usedLines==lines.Count) lines.Add(Instantiate(routePrefab,routesRoot));
+        var line=lines[usedLines++];
+        line.enabled=true;
+        line.numCornerVertices=line.numCapVertices=4;
+        line.textureMode=LineTextureMode.Tile;
+        line.positionCount=points.Count;
+        float length=0;
+        Vector3 previous=Vector3.zero;
+        for(int i=0;i<points.Count;i++)
+        {
+            Vector2 incoming=i==0 ? Vector2.zero : (points[i]-points[i-1]).normalized;
+            Vector2 outgoing=i+1==points.Count ? incoming : (points[i+1]-points[i]).normalized;
+            Vector2 tangent=(incoming+outgoing).normalized;
+            if(tangent==Vector2.zero) tangent=outgoing;
+            float miter=1f/Mathf.Max(1f/1.6f,Vector2.Dot(tangent,outgoing));
+            var position=Position(points[i]+new Vector2(-tangent.y,tangent.x)*lateralOffset*miter);
+            line.SetPosition(i,position);
+            if(i>0) length+=Vector3.Distance(position,previous);
+            previous=position;
+        }
         if(phase.HasValue)
         {
-            if(!flow)
-            {
-                uv=new MaterialPropertyBlock();
-                dash=new Texture2D(32,1,TextureFormat.RGBA32,false);
-                dash.wrapMode=TextureWrapMode.Repeat;
-                for(int x=0;x<32;x++) dash.SetPixel(x,0,new Color(1,1,1,x<21?1:0));
-                dash.Apply();
-                flow=new Material(Resources.Load<Shader>("RouteFlow")) {mainTexture=dash};
-            }
-            line.sharedMaterial=flow;
-            line.textureMode=LineTextureMode.Tile;
-            uv.SetVector("_MainTex_ST",new Vector4(7,1,phase.Value,0));
+            if(!flow) flow=Pattern(true,out dash);
+            if(!dotted) dotted=Pattern(false,out dots);
+            if(uv==null) uv=new MaterialPropertyBlock();
+            line.sharedMaterial=chevron ? flow : dotted;
+            uv.SetVector("_MainTex_ST",new Vector4(Mathf.Max(1,length*3.5f),1,phase.Value,0));
+            uv.SetFloat("_InvLength",1f/Mathf.Max(.0001f,length));
             line.SetPropertyBlock(uv);
         }
         else
@@ -109,8 +146,6 @@ public sealed class CampusWorld : MonoBehaviour
         line.startColor = line.endColor = color;
         line.startWidth = line.endWidth = width / 100;
         line.sortingOrder = order;
-        line.SetPosition(0, Position(start));
-        line.SetPosition(1, Position(end));
     }
 
     public void Ring(Vector2 center,float fraction,bool urgent)
@@ -153,7 +188,7 @@ public sealed class CampusWorld : MonoBehaviour
             var walker=new ParticleSystem.EmitParams {
                 position=Position(point+new Vector2(i*6,Mathf.Abs(i)*4)),
                 velocity=velocity,startLifetime=.68f,startSize=.056f,
-                startColor=new Color32(125,67,42,255)
+                startColor=new Color32(227,153,60,255)
             };
             particles.Emit(walker,1);
             walker.position+=Vector3.up*.042f;
@@ -183,11 +218,15 @@ public sealed class CampusWorld : MonoBehaviour
     {
         if(Application.isPlaying)
         {
+            if(dotted) Destroy(dotted);
+            if(dots) Destroy(dots);
             if(flow) Destroy(flow);
             if(dash) Destroy(dash);
         }
         else
         {
+            if(dotted) DestroyImmediate(dotted);
+            if(dots) DestroyImmediate(dots);
             if(flow) DestroyImmediate(flow);
             if(dash) DestroyImmediate(dash);
         }
