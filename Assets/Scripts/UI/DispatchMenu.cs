@@ -120,7 +120,7 @@ public partial class Dispatch
         GUI.Box(new Rect(258,36,604,744),GUIContent.none);
         SectionBanner(new Rect(261,39,598,68),T("Settings"));
         GUI.Label(new Rect(302,113,510,30),music.clip.name=="MorningDormLoop"?T("Morning Dorm Loop   ·   84 BPM"):
-            music.clip.name=="LunchRushLoop"?T("Lunch Rush Loop   ·   116 BPM"):"Grimy Luxury Boom Bap   ·   88 BPM",orderTitle);
+            music.clip.name=="LunchRushLoop"?T("Lunch Rush Loop   ·   116 BPM"):"Dinner Peak Loop   ·   128 BPM",orderTitle);
         MixSlider(T("Music"),music,"mix.music",154);
         MixSlider(T("Effects"),audioSource,"mix.effects",197);
         if(GUI.Button(new Rect(302,239,248,42),muted?T("Unmute audio"):T("Mute audio")))

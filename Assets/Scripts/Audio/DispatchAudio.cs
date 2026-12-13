@@ -2,8 +2,11 @@ using UnityEngine;
 
 public partial class Dispatch
 {
-    static readonly string[] ShiftTracks={"MorningDormLoop","LunchRushLoop","GrimyLuxuryBoomBap"};
-    AudioSource music,deliverySource;
+    static readonly string[] ShiftTracks={"MorningDormLoop","LunchRushLoop","DinnerPeakLoop"};
+    AudioSource music,deliverySource,feverMusic;
+    bool feverActive=false;
+    float feverMix;
+    static readonly int[] Pentatonic={0,2,4,7,9,12};
     AudioLowPassFilter focusFilter;
     bool heardFocus,heardHazard;
     int previousSecond=-1;
@@ -41,7 +44,12 @@ public partial class Dispatch
         deliverySource.volume=audioSource.volume;
         bool cueActive=!muted && audioSource.volume>0 && Time.unscaledTime<cueUntil;
         musicGain=Mathf.MoveTowards(musicGain,cueActive?.55f:1f,Time.unscaledDeltaTime*(cueActive?16f:1.2f));
-        music.volume=musicLevel*musicGain;
+        feverMix=Mathf.MoveTowards(feverMix,active && feverActive ? 1 : 0,Time.unscaledDeltaTime*3);
+        music.volume=musicLevel*musicGain*(1-feverMix);
+        feverMusic.volume=musicLevel*musicGain*feverMix;
+        feverMusic.mute=music.mute;
+        if(feverMix>0 && !feverMusic.isPlaying) feverMusic.Play();
+        if(feverMix==0 && feverMusic.isPlaying) feverMusic.Stop();
     }
 
     void InitialiseMusic()
@@ -50,6 +58,10 @@ public partial class Dispatch
         var player=new GameObject("Shift Music");
         player.transform.SetParent(transform,false);
         music=player.AddComponent<AudioSource>();
+        feverMusic=player.AddComponent<AudioSource>();
+        feverMusic.loop=true;
+        feverMusic.volume=0;
+        feverMusic.clip=Resources.Load<AudioClip>("Audio/FeverRushOverlay");
         focusFilter=player.AddComponent<AudioLowPassFilter>();
         focusFilter.cutoffFrequency=22000;
         deliverySource=gameObject.AddComponent<AudioSource>();
@@ -74,7 +86,7 @@ public partial class Dispatch
             cueUntil=Mathf.Max(cueUntil,Time.unscaledTime+Mathf.Clamp(clip.length,.18f,.7f));
         if(name=="deliver")
         {
-            deliverySource.pitch=1+.03f*Mathf.Clamp(simulation.streak-1,0,6);
+            deliverySource.pitch=Mathf.Pow(2,Pentatonic[Mathf.Clamp(simulation.streak-1,0,5)]/12f);
             deliverySource.volume=audioSource.volume;
             deliverySource.mute=audioSource.mute;
             deliverySource.PlayOneShot(clip,volume);

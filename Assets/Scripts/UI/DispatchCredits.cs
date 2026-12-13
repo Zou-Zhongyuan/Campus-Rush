@@ -20,10 +20,11 @@ public partial class Dispatch
         for(int i=0;i<CreditRows.Length;i++)
             GUI.Label(new Rect(129,237+i*32,860,30),T(CreditRows[i]),orderTitle);
         DeskHeader(new Rect(121,411,878,33),T("Art, audio and licences"));
-        GUI.Label(new Rect(129,454,856,52),T("Campus maps, buildings and rider sprites are original prototype art. UI graphics, routes and particles are project work. Unity supplies built-in materials and fonts under its licence."));
-        GUI.Label(new Rect(129,512,856,46),T("Morning Dorm Loop, Lunch Rush Loop and five M3 cues are original synthesized audio dedicated to CC0 1.0."));
-        GUI.Label(new Rect(129,560,856,64),T("Grimy Luxury Boom Bap is a Suno-generated prototype track with unverified redistribution rights. The eight baseline sound effects have no separate recorded licence or individual creator credit."));
-        GUI.Label(new Rect(129,627,856,30),T("Campus geography and building uses reference the XMUM accommodation guide."),orderDetails);
+        GUI.Label(new Rect(129,454,856,40),"Campus Rush  ·  Tools/generate_shift_audio.py  ·  CC0 1.0");
+        if(GUI.Button(new Rect(129,505,856,40),"Kenney  ·  Tiny City  ·  CC0 1.0")) Application.OpenURL(KenneyUrl);
+        if(GUI.Button(new Rect(129,555,856,40),"XMUM  ·  Campus guide")) Application.OpenURL(CampusUrl);
         if(GUI.Button(new Rect(121,677,206,42),T("Back to title"))) screen=View.Title;
     }
+    const string KenneyUrl="https://kenney.nl/assets/tiny-city";
+    const string CampusUrl="https://www.xmu.edu.my/campus-life/accommodation-services";
 }

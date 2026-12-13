@@ -26,7 +26,8 @@ public static class CreateScenes
         try { testOwner.AddComponent<Dispatch>().VerifyDemoAndReset(); }
         finally { Object.DestroyImmediate(testOwner); }
         Debug.Log("M4 verified runtime localization, bilingual key parity, demo records and guided career reset.");
-        foreach(string name in new[]{"MorningDormLoop","LunchRushLoop","GrimyLuxuryBoomBap","click","send",
+        foreach(string name in new[]{"MorningDormLoop","LunchRushLoop","DinnerPeakLoop","FeverRushOverlay",
+            "slingshot_send","coin_pop","dash_boost","bell_scatter","fever_trigger","clutch_save","perk_pick","click","send",
             "late","select","star","incoming","deliver","win","focus_on","focus_off","hazard_alert","contract_earned","countdown_tick"})
         {
             var clip=Resources.Load<AudioClip>("Audio/"+name);
@@ -40,7 +41,7 @@ public static class CreateScenes
         foreach(string scene in ScenePaths)
             if(!AssetDatabase.GetDependencies(scene).Contains(BurstPath))
                 throw new InvalidOperationException("Unbound delivery burst in "+scene);
-        Debug.Log("M3 verified all 16 audio resources, route shader, delivery burst and asset credits.");
+        Debug.Log("M3 verified all 24 audio resources, route shader, delivery burst and asset credits.");
     }
 
     static void VerifySceneAssets()
