@@ -24,7 +24,7 @@ public static class BuildGame
         string relativePath, module;
         switch (target)
         {
-            case BuildTarget.StandaloneOSX: relativePath = "Mac/CampusRush_v2.app"; module = "Mac Build Support"; break;
+            case BuildTarget.StandaloneOSX: relativePath = "Mac/CampusRush_v3.app"; module = "Mac Build Support"; break;
             case BuildTarget.StandaloneWindows64: relativePath = "Windows/CampusRush.exe"; module = "Windows Build Support (Mono)"; break;
             case BuildTarget.WebGL: relativePath = "WebGL"; module = "WebGL Build Support"; break;
             default: throw new ArgumentException("Unsupported Campus Rush target: " + target);
@@ -39,7 +39,7 @@ public static class BuildGame
         var root = Environment.GetEnvironmentVariable("CAMPUS_BUILD_OUTPUT") ?? "Builds";
         var options = new BuildPlayerOptions {
             scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray(),
-            locationPathName = Path.Combine(root, relativePath),
+            locationPathName = Path.Combine(root, capture ? "Capture" : "", relativePath),
             target = target,
             extraScriptingDefines = capture ? new[] { "CAMPUS_CAPTURE" } : Array.Empty<string>()
         };

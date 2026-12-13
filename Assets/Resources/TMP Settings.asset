@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2705215ac5b84b70bacc50632be6e391, type: 3}
+  m_Name: TMP Settings
+  m_EditorClassIdentifier: 
+  m_enableWordWrapping: 0
+  m_enableKerning: 0
+  m_enableExtraPadding: 0
+  m_enableTintAllSprites: 0
+  m_enableParseEscapeCharacters: 0
+  m_EnableRaycastTarget: 1
+  m_GetFontFeaturesAtRuntime: 1
+  m_missingGlyphCharacter: 0
+  m_warningsDisabled: 0
+  m_defaultFontAsset: {fileID: 0}
+  m_defaultFontAssetPath: 
+  m_defaultFontSize: 18
+  m_defaultAutoSizeMinRatio: 0.65
+  m_defaultAutoSizeMaxRatio: 1
+  m_defaultTextMeshProTextContainerSize: {x: 0, y: 0}
+  m_defaultTextMeshProUITextContainerSize: {x: 0, y: 0}
+  m_autoSizeTextContainer: 0
+  m_IsTextObjectScaleStatic: 0
+  m_fallbackFontAssets: []
+  m_matchMaterialPreset: 0
+  m_defaultSpriteAsset: {fileID: 0}
+  m_defaultSpriteAssetPath: 
+  m_enableEmojiSupport: 0
+  m_MissingCharacterSpriteUnicode: 0
+  m_defaultColorGradientPresetsPath: 
+  m_defaultStyleSheet: {fileID: 0}
+  m_StyleSheetsResourcePath: 
+  m_leadingCharacters: {fileID: 5420009973711754286}
+  m_followingCharacters: {fileID: 7661487853453587559}
+  m_UseModernHangulLineBreakingRules: 0
+--- !u!49 &5420009973711754286
+TextAsset:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: m_leadingCharacters
+  m_Script: "\u3002\uFF01\uFF1F\u3001\uFF0C\uFF1A\uFF09\u3011"
+--- !u!49 &7661487853453587559
+TextAsset:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: m_followingCharacters
+  m_Script: "\uFF08\u3010"

@@ -1,77 +1,84 @@
-using static DispatchSimulation;
+using System;
+using System.Linq;
 using UnityEngine;
 
 public partial class Dispatch
 {
-    int reviewOrder=-1;
-    static readonly Color WaitingColor=new Color32(215,166,66,255);
-    static readonly Color PickupColor=new Color32(87,139,166,255);
-    static readonly Color DeliveryColor=new Color32(65,126,92,255);
-
-    void DeliveryReview()
+    void Stars(RectTransform parent,float x,float y,int count,bool live)
     {
-        if(reviewOrder<0)
+        for(int i=0;i<3;i++)
         {
-            reviewOrder=0;
-            for(int i=1;i<simulation.orders.Length;i++)
-            {
-                var current=simulation.orders[i]; var chosen=simulation.orders[reviewOrder];
-                float loss=current.fee-current.payout, chosenLoss=chosen.fee-chosen.payout;
-                if(loss>chosenLoss || loss==chosenLoss && current.state==2 && chosen.state==2 &&
-                    current.due-current.deliveredAt<chosen.due-chosen.deliveredAt) reviewOrder=i;
-            }
+            int tier=i;
+            var star=ImageAt(parent,x+38*i,y,32,32,i<count?Gold:Fog,"star");
+            float start=Time.unscaledTime+i*.12f;
+            Bind(()=>{
+                bool earned=tier<(live?simulation.EarnedStars():count);
+                star.color=earned?Gold:new Color32(96,126,115,255);
+                if(!reducedMotion && earned && !live)
+                {
+                    float t=Mathf.Clamp01((Time.unscaledTime-start)*4);
+                    star.transform.localScale=Vector3.one*(t+.3f*Mathf.Sin(t*Mathf.PI));
+                }
+            });
         }
-        GUI.Box(new Rect(522,162,494,483),GUIContent.none);
-        GUI.Label(new Rect(540,174,454,30),T("Delivery review"),sectionLabel);
-        ReviewLegend(543,T("Waiting"),WaitingColor);
-        ReviewLegend(645,T("To pickup"),PickupColor);
-        ReviewLegend(761,T("To drop-off"),DeliveryColor);
-        ReviewLegend(894,T("Deadline"),Ink);
+    }
+
+    void Results()
+    {
+        var run=simulation.endless;
+        int stars=simulation.EarnedStars();
+        var p=Modal(DisplayShiftName+"     /     "+(run!=null?L("Run complete","本轮结束"):
+            stars>0?L("Shift cleared","班次完成"):L("Shift closed","班次结束")),1080,650);
+        if(run==null) Stars(p,35,113,stars,false);
+        else Label(p,35,110,325,40,L("Waves cleared   ","通过波次   ")+(run.Wave-1),23,Mint);
+        Label(p,32,159,312,80,$"RM {simulation.TotalRevenue:0.#}",52,Gold);
+        Label(p,35,251,315,36,L("Base fees    ","基础收入    ")+$"RM {simulation.baseRevenue:0.#}",22,Cream);
+        Label(p,35,297,315,36,L("Combo + arcade    ","连击和奖励    ")+$"RM {simulation.comboTips:0.#}",20,Mint);
+        int onTime=simulation.orders.Count(o=>o.state==2 && o.payout==o.fee);
+        int late=simulation.receipts.Count-onTime;
+        Label(p,35,365,315,128,L($"On time    {onTime}\nLate    {late}\nMissed    {simulation.orders.Length-onTime-late}",
+            $"准时    {onTime}\n迟到    {late}\n未送达    {simulation.orders.Length-onTime-late}"),21,Fog,false,true);
+        if(simulation.contractEarned) Label(p,35,494,316,30,L("Contract complete","合同达成"),19,Gold);
+        ButtonAt(p,32,562,198,56,T("Back to title"),Home);
+        ButtonAt(p,240,562,198,56,L("Replay","重玩"),Restart);
+        if(!simulation.challenge && run==null)
+            ButtonAt(p,765,562,282,56,stars>0 && simulation.level<2?L("Next shift","下一班次"):T("Campaign logbook"),
+                ()=>{ if(stars>0 && simulation.level<2) Setup(simulation.level+1); else screen=View.Logbook; },true);
+        Timeline(p);
+    }
+
+    void Timeline(RectTransform p)
+    {
+        Label(p,370,100,670,36,L("Review     /     Wait   ·   Pickup   ·   Delivery   |   Deadline","复盘     /     等待   ·   取餐   ·   配送   |   截止"),20,Fog);
+        float unit=500f/simulation.limits[simulation.level];
         for(int i=0;i<simulation.orders.Length;i++)
         {
-            var o=simulation.orders[i];
-            float y=239+i*28;
-            Rect row=new Rect(538,y,460,26);
-            if(i==reviewOrder) Paint(row,new Color32(223,231,201,255));
-            if(GUI.Button(row,GUIContent.none,GUIStyle.none)) reviewOrder=i;
-            GUI.Label(new Rect(544,y,127,24),F($"#{i+1}  {BuildingCode(o.drop)}"),orderDetails);
-            float end=o.state==2?o.deliveredAt:simulation.clock;
-            float sent=o.sentAt<0?end:o.sentAt;
-            float picked=o.pickedAt<0?end:o.pickedAt;
-            Paint(new Rect(669,y+11,315,3),new Color32(221,213,193,255));
-            ReviewBar(o.release,sent,y,WaitingColor);
-            ReviewBar(sent,picked,y,PickupColor);
-            ReviewBar(picked,end,y,DeliveryColor);
-            Paint(new Rect(669+315f*o.due/simulation.limits[simulation.level],y+4,2,18),Ink);
+            int number=i;
+            var order=simulation.orders[i];
+            var row=Panel(p,370,145+27*i,672,25,Slate);
+            Click(row,()=>reviewOrder=number);
+            Bind(()=>row.GetComponent<UnityEngine.UI.Image>().color=reviewOrder==number?Slate:Ink);
+            Label(row,12,0,132,25,$"#{i+1}    {Code(order.drop)}",16,Cream);
+            float end=order.state==2?order.deliveredAt:simulation.clock;
+            float sent=order.sentAt<0?end:order.sentAt;
+            float pickup=order.pickedAt<0?end:order.pickedAt;
+            void Bar(float a,float b,Color color)
+            {
+                if(b>a) Panel(row,149+a*unit,8,(b-a)*unit,9,color,"solid");
+            }
+            Bar(order.release,sent,Gold);
+            Bar(sent,pickup,Fog);
+            Bar(pickup,end,order.payout==order.fee?Mint:Coral);
+            Panel(row,149+order.due*unit,3,2,19,Cream,"solid");
         }
-        float axisY=238+simulation.orders.Length*28;
-        GUI.Label(new Rect(665,axisY,48,19),T("0s"),orderDetails);
-        GUI.Label(new Rect(953,axisY,45,19),simulation.limits[simulation.level]+T("s"),orderDetails);
-        var item=simulation.orders[reviewOrder];
-        string status=item.state==2?(item.deliveredAt<=item.due?T("On time"):T("Late")):item.sentAt<0?T("Unassigned"):T("In transit");
-        float until=item.state==2?item.deliveredAt:simulation.clock;
-        string details=F($"Waiting  {(item.sentAt<0?until:item.sentAt)-item.release:0.0}s");
-        if(item.sentAt>=0) details+=F($"   ·   To pickup  {(item.pickedAt<0?until:item.pickedAt)-item.sentAt:0.0}s");
-        if(item.pickedAt>=0) details+=F($"   ·   To drop-off  {until-item.pickedAt:0.0}s");
-        GUI.Label(new Rect(542,534,453,27),F($"#{reviewOrder+1}  {BuildingCode(item.pickup)} → {BuildingCode(item.drop)}   ·   {status}"),orderTitle);
-        GUI.Label(new Rect(542,567,453,25),details,orderDetails);
-        string comparison="";
-        if(item.state==2 && previousFinish[reviewOrder]>=0)
-        {
-            float gain=previousFinish[reviewOrder]-item.deliveredAt;
-            comparison=Mathf.Abs(gain)<.05f?T("   ·   Matched best run"):F($"   ·   {Mathf.Abs(gain):0.0}s {(gain>0?"ahead of":"behind")} best run");
-        }
-        GUI.Label(new Rect(542,600,453,25),F($"{item.courier??"No rider"}   ·   RM{item.payout:0.##} / RM{item.fee}   ·   Due {item.due}s{comparison}"),orderDetails);
-    }
-
-    void ReviewLegend(float x,string name,Color color)
-    {
-        Paint(new Rect(x,216,9,9),color);
-        GUI.Label(new Rect(x+13,208,91,24),name,orderDetails);
-    }
-
-    void ReviewBar(float start,float end,float y,Color color)
-    {
-        if(end>start) Paint(new Rect(669+315*start/simulation.limits[simulation.level],y+8,315*(end-start)/simulation.limits[simulation.level],10),color);
+        var detail=Label(p,370,474,678,68,"",17,Cream,false,true);
+        Bind(()=>{
+            var o=simulation.orders[reviewOrder];
+            string split=previousFinish.Length>reviewOrder && previousFinish[reviewOrder]>=0 && o.state==2 ?
+                L("   vs best  ","   对比最佳  ")+(o.deliveredAt-previousFinish[reviewOrder]).ToString("+0.0;-0.0;0")+"s":"";
+            string stamp=o.state==2?$"{o.deliveredAt:0.0}s":L("Missed","未送达");
+            detail.text=$"#{reviewOrder+1}    {Code(o.pickup)} > {Code(o.drop)}     {T(o.courier??"No rider")}     RM{o.payout:0.#} / {o.fee}     +RM{o.tips}\n"+
+                L("Delivered   ","送达   ")+stamp+L("    Due   ","    截止   ")+o.due+"s"+split;
+        });
     }
 }

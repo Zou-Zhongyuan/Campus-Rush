@@ -14,6 +14,7 @@ public static class CreateScenes
     public static void Verify()
     {
         VerifySceneAssets();
+        CampusTypography.Verify();
         var simulation=new DispatchSimulation();
         simulation.VerifyReferenceShifts();
         simulation.VerifyMilestoneTwo();
@@ -173,6 +174,7 @@ public static class CreateScenes
         if(!AssetDatabase.LoadAssetAtPath<GameObject>(BurstPath)) CreateBurstPrefab();
         var sheet=PixelAndUiAssetGenerator.Bake();
         CourierAnimations.Bake();
+        CampusTypography.Bake();
         var courier=new GameObject("RiderUnit");
         var sprite=courier.AddComponent<SpriteRenderer>();
         sprite.sortingOrder=12;

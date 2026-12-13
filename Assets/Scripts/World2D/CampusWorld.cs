@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(Camera))]
-public sealed class CampusWorld : MonoBehaviour
+public sealed partial class CampusWorld : MonoBehaviour
 {
     public SpriteRenderer riderPrefab;
     public LineRenderer routePrefab;
@@ -23,14 +23,6 @@ public sealed class CampusWorld : MonoBehaviour
     public CampusTerrain terrain;
     public RuntimeAnimatorController pedestrian;
     public static Vector3 Position(Vector2 point) => point;
-    public Vector2 Project(Vector2 logical) => ProjectWorld(logical);
-    Vector2 ProjectWorld(Vector3 position)
-    {
-        var pixel=camera2D.WorldToScreenPoint(position);
-        float scale=Mathf.Min(Screen.width/1120f,Screen.height/810f);
-        return new Vector2(560+(pixel.x-Screen.width*.5f)/scale,405+(Screen.height*.5f-pixel.y)/scale);
-    }
-
     public void BeginFrame(int level,bool overview,bool instant)
     {
         if(!camera2D) camera2D=GetComponent<Camera>();
@@ -84,15 +76,6 @@ public sealed class CampusWorld : MonoBehaviour
             front.localPosition=left ? Vector3.left : Vector3.right;
             front.GetComponent<SpriteRenderer>().flipX=left;
         }
-    }
-
-    public Rect RiderHitbox(int index)
-    {
-        if(index>=usedUnits) return Rect.zero;
-        var bounds=units[index].bounds;
-        var lower=ProjectWorld(bounds.min);
-        var upper=ProjectWorld(bounds.max);
-        return Rect.MinMaxRect(lower.x,upper.y,upper.x,lower.y);
     }
 
     public void Segment(Vector2 start, Vector2 end, Color color, float width, int order, float? phase=null)
@@ -192,25 +175,6 @@ public sealed class CampusWorld : MonoBehaviour
     {
         if(!particles) particles=Instantiate(burstPrefab,routesRoot);
         if(!particles.isPlaying) particles.Play();
-    }
-
-    public void CrowdPulse(Vector2 point,Vector2 direction)
-    {
-        PrepareParticles();
-        Vector3 velocity=new Vector3(direction.x,-direction.y,0)*.22f;
-        for(int i=-1;i<=1;i++)
-        {
-            var walker=new ParticleSystem.EmitParams {
-                position=Position(point+new Vector2(i*6,Mathf.Abs(i)*4)),
-                velocity=velocity,startLifetime=.68f,startSize=.056f,
-                startColor=new Color32(227,153,60,255)
-            };
-            particles.Emit(walker,1);
-            walker.position+=Vector3.up*.042f;
-            walker.startSize=.034f;
-            walker.startColor=new Color32(255,208,152,255);
-            particles.Emit(walker,1);
-        }
     }
 
     public void Burst(Vector2 point,int count,Color color,float speed)

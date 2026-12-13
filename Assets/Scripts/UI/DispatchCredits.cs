@@ -2,29 +2,17 @@ using UnityEngine;
 
 public partial class Dispatch
 {
-    static readonly string[] CreditRows={
-        "credits.member.1",
-        "credits.member.2",
-        "credits.member.3",
-        "credits.member.4",
-        "credits.member.5"
-    };
-
     void CreditsScreen()
     {
-        MenuBackground();
-        GUI.Box(new Rect(88,64,944,680),GUIContent.none);
-        SectionBanner(new Rect(91,67,938,74),T("Credits & Licences"));
-        GUI.Label(new Rect(121,151,880,35),T("SWE305 · Xiamen University Malaysia · 2026"),sectionLabel);
-        DeskHeader(new Rect(121,200,878,33),T("Campus Rush · Team contributions"));
-        for(int i=0;i<CreditRows.Length;i++)
-            GUI.Label(new Rect(129,237+i*32,860,30),T(CreditRows[i]),orderTitle);
-        DeskHeader(new Rect(121,411,878,33),T("Art, audio and licences"));
-        GUI.Label(new Rect(129,454,856,40),"Campus Rush  ·  Tools/generate_shift_audio.py  ·  CC0 1.0");
-        if(GUI.Button(new Rect(129,505,856,40),"Kenney  ·  Tiny City  ·  CC0 1.0")) Application.OpenURL(KenneyUrl);
-        if(GUI.Button(new Rect(129,555,856,40),"XMUM  ·  Campus guide")) Application.OpenURL(CampusUrl);
-        if(GUI.Button(new Rect(121,677,206,42),T("Back to title"))) screen=View.Title;
+        var p=Modal(T("Credits & Licences"),885,640);
+        Label(p,32,100,820,40,T("SWE305 · Xiamen University Malaysia · 2026"),23,Mint);
+        for(int i=0;i<5;i++)
+            Label(p,32,154+i*35,820,34,T("credits.member."+(i+1)),19,Cream);
+        Label(p,32,348,820,36,L("Original pixel terrain and UI   /   PixelAndUiAssetGenerator.cs","原创地形与界面   /   PixelAndUiAssetGenerator.cs"),18,Fog);
+        Label(p,32,388,820,36,L("4 tracks and 20 cues   /   Tools/generate_shift_audio.py   /   CC0 1.0","4 首配乐与 20 个音效   /   Tools/generate_shift_audio.py   /   CC0 1.0"),18,Fog);
+        ButtonAt(p,32,451,323,55,"Kenney   /   Tiny City",()=>Application.OpenURL("https://kenney.nl/assets/tiny-city"));
+        ButtonAt(p,367,451,170,55,"CC0 1.0",()=>Application.OpenURL("https://creativecommons.org/publicdomain/zero/1.0/"));
+        ButtonAt(p,549,451,304,55,L("XMUM campus guide","厦大校园指南"),()=>Application.OpenURL("https://www.xmu.edu.my/campus-life/accommodation-services"));
+        ButtonAt(p,32,550,234,52,T("Back to title"),Home,true);
     }
-    const string KenneyUrl="https://kenney.nl/assets/tiny-city";
-    const string CampusUrl="https://www.xmu.edu.my/campus-life/accommodation-services";
 }

@@ -30,7 +30,7 @@ public sealed class DispatchSimulation
         public bool facesLeft, repositioning;
         public float legSpeed;
         public float EmptySpeed => art=="cruise" ? speed*1.25f : speed;
-        public float speed, arrival, departure, displayOffset, previousMapX;
+        public float speed, arrival, departure, previousMapX;
         public bool Returning => route.Count>0 && Load==0;
         public List<Stop> route = new List<Stop>();
         public Rider(string n,int c,float s,int start)

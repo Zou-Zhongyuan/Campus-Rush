@@ -1,63 +1,39 @@
 using static DispatchSimulation;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
 public partial class Dispatch
 {
-    readonly HashSet<KeyCode> heldDispatchKeys=new HashSet<KeyCode>();
-
+    int pickupIndex=-1;
+    bool Pending(Order o) => o.release<=simulation.clock && o.state==0;
     void ToggleOrder(Order order)
     {
-        if(!simulation.selected.Remove(order))
-        {
-            if(simulation.selected.Count>=2) return;
-            simulation.selected.Add(order);
-        }
-        simulation.reversed=false; guideRiderPicked=false;
-        if(simulation.selected.Count>0) simulation.AutoSelectBestRider();
-        Play("select",.7f);
+        if(!simulation.selected.Remove(order) && simulation.selected.Count<2) simulation.selected.Add(order);
+        simulation.southRoad=simulation.reversed=false;
+        simulation.AutoSelectBestRider();
+        Play("select",.65f);
     }
-
-    bool CanReorder(Rider rider) => simulation.CanAssign(rider) && rider.Load+simulation.selected.Count<=rider.capacity &&
-        (simulation.selected.Count==2 || simulation.selected.Count==1 && rider.Load>0 && simulation.level==2);
-
+    void Send()
+    {
+        if(!CanSend) return;
+        simulation.Confirm(Current,simulation.Plan(Current));
+        Play("send",.8f);
+    }
     void DispatchKeys()
     {
-        var e=Event.current;
-        if(e.type!=EventType.KeyDown || !simulation.running || simulation.finished || dragging || e.alt || e.command || e.control) return;
-        var key=e.keyCode;
-        bool number=key>=KeyCode.Alpha0 && key<=KeyCode.Alpha9;
-        if(!number && key!=KeyCode.Q && key!=KeyCode.Tab && key!=KeyCode.R && key!=KeyCode.Space) return;
-        e.Use();
-        if(!heldDispatchKeys.Add(key)) return;
-        if(key==KeyCode.Q)
+        if(Input.GetKeyDown(KeyCode.M)) overview=!overview;
+        if(Input.GetKeyDown(KeyCode.F)) simulation.ToggleFocus();
+        if(Input.GetKeyDown(KeyCode.Tab)) simulation.riderIndex=(simulation.riderIndex+1)%simulation.riders.Length;
+        if(Input.GetKeyDown(KeyCode.Q))
         {
-            var stops=simulation.orders.Where(o=>o.state==0 && o.release<=simulation.clock).Select(o=>o.pickup).Distinct().ToArray();
-            if(stops.Length==0) return;
-            openStop=stops[(Array.IndexOf(stops,openStop)+1)%stops.Length];
-            orderScroll=Vector2.zero;
+            var stops=simulation.orders.Where(Pending).Select(o=>o.pickup).Distinct().ToArray();
+            if(stops.Length>0) pickupIndex=stops[(Array.IndexOf(stops,pickupIndex)+1)%stops.Length];
         }
-        else if(number)
-        {
-            int index=key==KeyCode.Alpha0?9:(int)key-(int)KeyCode.Alpha1;
-            if(index>=simulation.orders.Length) return;
-            var order=simulation.orders[index];
-            if(order.release<=simulation.clock && order.state==0)
-            { openStop=order.pickup; ToggleOrder(order); }
-        }
-        else if(simulation.selected.Count>0)
-        {
-            var rider=simulation.riders[simulation.riderIndex];
-            if(key==KeyCode.Tab)
-            {
-                simulation.riderIndex=(simulation.riderIndex+1)%simulation.riders.Length; guideRiderPicked=true;
-                Play("click",.55f);
-            }
-            else if(key==KeyCode.R && CanReorder(rider)) simulation.reversed=!simulation.reversed;
-            else if(key==KeyCode.Space && simulation.CanAssign(rider) && rider.Load+simulation.selected.Count<=rider.capacity)
-            { simulation.Confirm(rider,simulation.Plan(rider)); Play("send",.75f); }
-        }
+        for(int i=0;i<Math.Min(10,simulation.orders.Length);i++)
+            if(Input.GetKeyDown(i==9?KeyCode.Alpha0:KeyCode.Alpha1+i) && Pending(simulation.orders[i]))
+                ToggleOrder(simulation.orders[i]);
+        if(Input.GetKeyDown(KeyCode.R)) simulation.reversed=!simulation.reversed;
+        if(Input.GetKeyDown(KeyCode.Space)) Send();
     }
 }

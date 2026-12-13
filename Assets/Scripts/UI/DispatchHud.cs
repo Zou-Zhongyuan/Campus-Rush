@@ -1,0 +1,204 @@
+using static DispatchSimulation;
+using System;
+using System.Linq;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+
+public partial class Dispatch
+{
+    static readonly string[] Food={"boba","rice","burger","coffee"};
+    readonly Dictionary<Order,RectTransform> bubbles=new Dictionary<Order,RectTransform>();
+    readonly List<RectTransform> docks=new List<RectTransform>();
+    TextMeshProUGUI cash;
+    float cashValue;
+
+    void GamePage()
+    {
+        if(simulation.finished) { Results(); return; }
+        if(paused) { PauseMenu(); return; }
+        if(!simulation.running)
+        {
+            var panel=Modal(DisplayShiftName,620,400);
+            Label(panel,34,104,546,50,$"{simulation.limits[simulation.level]}s    /    {simulation.orders.Length} "+L("orders","单")
+                +"    /    RM "+simulation.StarTarget(0)+L(" to clear"," 过关"),22,Mint);
+            Label(panel,34,162,548,108,simulation.challenge?T(ChallengeBriefs[simulation.level]):
+                GuideStep==0?L("Try the D5 bubble first. The clock waits for your first dispatch. Drag Lulu through both D1 bubbles to batch them.",
+                "先点 D5 气泡。首次发车前计时暂停。从露露划过两个 D1 气泡即可拼单。"):
+                T(ContractDetails[simulation.level]),21,Cream,false,true);
+            ButtonAt(panel,32,307,185,58,T("Back to title"),Home);
+            ButtonAt(panel,230,307,358,58,L("Start shift    /    Space","开始班次    /    空格"),StartShift,true,21);
+            return;
+        }
+        bubbles.Clear();
+        docks.Clear();
+        for(int i=0;i<simulation.names.Length;i++)
+            if(simulation.names[i]!="Junction") Nameplate(i);
+        for(int i=0;i<simulation.orders.Length;i++) FoodBubble(simulation.orders[i],i);
+        for(int i=0;i<simulation.riders.Length;i++) RiderCard(i);
+        Dashboard();
+        DispatchBar();
+    }
+
+    void Nameplate(int node)
+    {
+        var tag=Panel(page,0,0,58,27,Glass,"pill");
+        var text=Label(tag,0,0,58,27,Code(node),16,Cream,true);
+        Bind(()=>{
+            bool waiting=simulation.level==2 && simulation.orders.Any(o=>o.pickup==node && Pending(o));
+            Vector2 p=Map(simulation.positions[node]+Vector2.up*(waiting?2.25f:4.5f));
+            Move(tag,p.x,p.y);
+            bool selected=simulation.selected.Any(o=>o.drop==node);
+            bool active=simulation.orders.Any(o=>o.drop==node && o.state==1);
+            text.color=selected || active ? Ink:Cream;
+            tag.GetComponent<Image>().color=selected?Gold:active?Mint:Glass;
+        });
+    }
+
+    void FoodBubble(Order order,int index)
+    {
+        var card=Panel(page,0,0,88,94,Glass);
+        bubbles.Add(order,card);
+        Click(card,()=>ToggleOrder(order));
+        var ring=Meter(card,20,5,48,48,Mint,"ring");
+        ImageAt(card,29,14,30,30,Color.white,Food[index%4]);
+        var text=Label(card,2,51,84,22,"#"+(index+1)+"   "+Code(order.drop),16,Cream,true);
+        var due=Label(card,2,72,84,18,"",13,Fog,true);
+        Bind(()=>{
+            card.gameObject.SetActive(Pending(order));
+            if(!Pending(order)) return;
+            var group=simulation.orders.Where(o=>o.pickup==order.pickup && Pending(o)).ToArray();
+            int slot=Array.IndexOf(group,order);
+            Vector2 anchor=Map(simulation.positions[order.pickup]);
+            int columns=Math.Min(group.Length,3);
+            float x=Mathf.Clamp(anchor.x,columns*48,W-columns*48)+(slot%3-(columns-1)*.5f)*94;
+            float y=anchor.y-(simulation.level==2?132:201)-100*(slot/3);
+            if(y<155) y=anchor.y+85+100*(slot/3);
+            Move(card,x,y+(reducedMotion?0:Mathf.Sin(Time.time*4+index)*3));
+            float left=order.due-simulation.clock;
+            ring.fillAmount=Mathf.Clamp01(left/(order.due-order.release));
+            ring.color=Color.Lerp(Coral,Mint,Mathf.Clamp01((left-5)/13f));
+            bool chosen=simulation.selected.Contains(order);
+            text.color=chosen?Gold:Cream;
+            card.GetComponent<Image>().color=chosen?new Color32(26,99,77,255):Glass;
+            card.localScale=Vector3.one*(chosen?1.04f:pickupIndex==order.pickup?.96f:1);
+            due.color=left<=6?Coral:Fog;
+            due.text=$"RM{order.fee}  {Mathf.CeilToInt(left)}s";
+        });
+    }
+
+    void Dashboard()
+    {
+        var bar=Panel(page,(W-1240)/2,17,1240,88,Glass);
+        Label(bar,22,9,201,31,DisplayShiftName,21,Cream);
+        var clockText=Label(bar,22,42,85,35,"",26,Gold);
+        var timer=Meter(bar,109,54,101,10,Mint);
+        var score=Label(bar,246,9,176,31,"",16,Fog);
+        if(simulation.endless==null) Stars(bar,244,42,0,true);
+        else Label(bar,246,43,173,29,"SEED  "+simulation.endless.Seed,17,Gold);
+        ImageAt(bar,427,15,29,29,Color.white,"coin");
+        cash=Label(bar,466,9,142,38,"",28,Cream);
+        var combo=Label(bar,429,46,176,29,"",17,Gold);
+        var heat=Label(bar,613,10,174,32,"",17,Gold);
+        var fever=Meter(bar,613,51,166,15,Gold);
+        var focus=ButtonAt(bar,800,17,142,54,"",simulation.ToggleFocus);
+        ButtonAt(bar,952,17,115,54,L("Map  M","全览 M"),()=>overview=!overview);
+        ButtonAt(bar,1077,17,59,54,"?",OpenHelp);
+        ButtonAt(bar,1146,17,75,54,"Esc",()=>SetPaused(true));
+        Bind(()=>{
+            float remaining=simulation.limits[simulation.level]-simulation.clock;
+            clockText.text=$"{Mathf.CeilToInt(remaining)}s";
+            timer.fillAmount=remaining/simulation.limits[simulation.level];
+            timer.color=remaining<=10?Coral:Mint;
+            score.text=simulation.endless!=null ? L("Strikes  ","失误  ")+simulation.endless.Strikes+" / 3" :
+                $"RM {simulation.baseRevenue:0.#} / {simulation.StarTarget(Mathf.Min(2,simulation.EarnedStars()))}";
+            cashValue=reducedMotion||captureActive?simulation.TotalRevenue:
+                Mathf.MoveTowards(cashValue,simulation.TotalRevenue,Time.unscaledDeltaTime*65);
+            cash.text=$"RM {cashValue:0.#}";
+            combo.text=L("COMBO  x","连击  x")+simulation.streak;
+            fever.fillAmount=Mathf.Clamp01(simulation.streak/5f);
+            heat.text=L("FEVER   ","狂热   ")+fever.fillAmount.ToString("P0");
+            focus.GetComponentInChildren<TMP_Text>().text=(simulation.focusActive?"0.35x":L("Focus","专注"))+$"  F  {simulation.focusLeft:0}s";
+            focus.GetComponent<Image>().color=simulation.focusActive?Mint:Slate;
+        });
+    }
+
+    void RiderCard(int index)
+    {
+        var r=simulation.riders[index];
+        var tint=RiderColors[index];
+        var card=Panel(page,W/2+(index-simulation.riders.Length*.5f)*372+9,H-114,354,96,Glass);
+        docks.Add(card);
+        Click(card,()=>simulation.riderIndex=index);
+        var outline=ImageAt(card,0,0,354,96,tint,"rim");
+        var portrait=Panel(card,14,16,64,64,tint);
+        var head=ImageAt(portrait,8,7,48,48,Color.white);
+        head.type=Image.Type.Simple;
+        head.sprite=world.terrain.city[index==0?121:index==1?108:120];
+        Label(card,92,9,108,30,T(r.name),21,Cream);
+        var slots=Label(card,200,9,63,30,"",17,tint);
+        var status=Label(card,92,39,170,23,"",16,tint);
+        Label(card,92,62,170,24,index==0?L("Crowd agility","灵活穿行"):index==1?L("Batch bonus","拼单奖励"):L("Fast return","快速返程"),14,Fog);
+        var boost=Panel(card,273,12,67,72,Slate);
+        Meter(boost,14,4,39,39,tint,"ring");
+        ImageAt(boost,22,12,23,23,tint,"bolt");
+        Label(boost,1,44,65,22,"DASH",14,Cream,true);
+        Bind(()=>{
+            outline.enabled=Current==r;
+            slots.text=new string('●',r.Load)+new string('○',r.capacity-r.Load);
+            status.text=r.route.Count==0?L("Ready","就绪")+"   /   "+Code(r.node):
+                (r.Returning?L("Return","返回"):L("Next","前往"))+"   /   "+Code(r.route[0].Node);
+            bool hover=RectTransformUtility.RectangleContainsScreenPoint(card,Input.mousePosition);
+            float scale=reducedMotion?1:hover?1.08f:1;
+            card.localScale=Vector3.Lerp(card.localScale,Vector3.one*scale,Time.unscaledDeltaTime*14);
+        });
+    }
+
+    string Timing()
+    {
+        if(!CanSend) return L("Choose an available rider","请选择有空位的骑手");
+        var estimates=simulation.Estimates(Current,simulation.Plan(Current)).ToArray();
+        float slack=estimates.Min(e=>e.order.due-e.eta);
+        float payout=estimates.Sum(e=>simulation.Fee(e.order,e.eta));
+        return string.Join("  >  ",estimates.Select(e=>Code(e.order.drop)))+
+            $"    ETA {estimates.Last().eta-simulation.clock:0.0}s    "+(slack<0?L("LATE","超时"):$"+{slack:0.0}s")+$"    RM{payout:0.#}";
+    }
+
+    void DispatchBar()
+    {
+        var strip=Panel(page,W/2-378,H-179,756,54,Glass);
+        var caption=Label(strip,16,0,475,54,"",17,Cream);
+        var swap=ButtonAt(strip,502,7,115,40,L("Swap   R","换序   R"),()=>simulation.reversed=!simulation.reversed);
+        var send=ButtonAt(strip,627,7,120,40,L("Send","发车"),Send,true);
+        var detour=ButtonAt(page,W/2-120,H-233,240,44,"",()=>simulation.southRoad=!simulation.southRoad);
+        var stage=ButtonAt(strip,500,7,247,40,"",()=>{
+            int stop=Current.node==0?2:0;
+            simulation.StageRider(Current,stop);
+        });
+        Bind(()=>{
+            bool selecting=simulation.selected.Count>0;
+            swap.gameObject.SetActive(selecting);
+            send.gameObject.SetActive(selecting);
+            send.GetComponent<Button>().interactable=CanSend;
+            bool crossing=simulation.CrossingChoice(Current);
+            detour.gameObject.SetActive(crossing);
+            if(crossing) detour.GetComponentInChildren<TMP_Text>().text=simulation.southRoad?L("Use bridge","改走湖桥"):L("Take south road","改走南路");
+            bool parking=!selecting && simulation.level==2 && Current.route.Count==0;
+            stage.gameObject.SetActive(parking);
+            if(parking) stage.GetComponentInChildren<TMP_Text>().text=L("Stage at  ","调往  ")+Code(Current.node==0?2:0);
+            caption.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,selecting||parking?475:724);
+            Move(caption.rectTransform,selecting||parking?254:378,27);
+            caption.alignment=selecting||parking?TextAlignmentOptions.MidlineLeft:TextAlignmentOptions.Center;
+            if(selecting) caption.text=Timing();
+            else if(HazardActive) caption.text=simulation.level==1?L("Class dismissal   /   Dash through the crowd","下课人潮   /   冲刺开路"):L("Bridge traffic   /   Dash to clear","桥面拥堵   /   冲刺开路");
+            else if(GuideStep==0) caption.text=L("Click D5 first   /   Drag Lulu through both D1 bubbles","先点击 D5   /   再从露露划过两个 D1 气泡");
+            else
+            {
+                var next=simulation.orders.FirstOrDefault(o=>o.release>simulation.clock);
+                caption.text=next==null?L("Final orders   /   Shift to dash","最后一波   /   Shift 冲刺"):
+                    L("Next pickup   /   ","下次取餐   /   ")+Code(next.pickup)+$"   ·   {Mathf.CeilToInt(next.release-simulation.clock)}s";
+            }
+        });
+    }
+}

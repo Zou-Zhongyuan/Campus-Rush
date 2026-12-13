@@ -117,7 +117,7 @@ internal static class PixelAndUiAssetGenerator
             float a=Mathf.Min(sector,Mathf.PI*.4f-sector);
             return Radius(x,y,64)*(Mathf.Cos(a)+1.76f*Mathf.Sin(a))<31 ? Color.white : Color.clear;
         },64);
-        Make("bolt",(x,y)=>y>=7 && x>=y-4 && x<=y/2+5 || y<=9 && x>=y/2+2 && x<=y+3
+        Make("bolt",(x,y)=>y>=7 && x>=y-5 && x<=(y+6)/2 || y<=8 && x>=y/2+5 && x<=y+5
             ? Color.white : Color.clear);
         Make("burger",(x,y)=>{
             int dx=Mathf.Abs(2*x-15);
