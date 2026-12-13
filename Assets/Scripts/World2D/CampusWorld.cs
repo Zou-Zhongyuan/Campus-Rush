@@ -20,55 +20,70 @@ public sealed class CampusWorld : MonoBehaviour
     bool framed;
     Camera camera2D;
 
-    // Logical coordinates are shared with the letterboxed 1120 x 810 dispatch desk.
-    public static Vector3 Position(Vector2 point)
-    {
-        return new Vector3((point.x - 560) / 100, (405 - point.y) / 100, 0);
-    }
-
-    public Vector2 Project(Vector2 logical) => ProjectWorld(Position(logical));
-
+    public CampusTerrain terrain;
+    public RuntimeAnimatorController pedestrian;
+    public static Vector3 Position(Vector2 point) => point;
+    public Vector2 Project(Vector2 logical) => ProjectWorld(logical);
     Vector2 ProjectWorld(Vector3 position)
     {
-        Vector3 pixel=camera2D.WorldToScreenPoint(position);
+        var pixel=camera2D.WorldToScreenPoint(position);
         float scale=Mathf.Min(Screen.width/1120f,Screen.height/810f);
-        return new Vector2(560+(pixel.x-Screen.width*.5f)/scale,
-            405+(Screen.height*.5f-pixel.y)/scale);
+        return new Vector2(560+(pixel.x-Screen.width*.5f)/scale,405+(Screen.height*.5f-pixel.y)/scale);
     }
 
     public void BeginFrame(int level,bool overview,bool instant)
     {
         if(!camera2D) camera2D=GetComponent<Camera>();
-        bool sector=level<2 && !overview;
-        Vector2 center=sector ? (level==0 ? new Vector2(836,216) : new Vector2(332,625)) : new Vector2(560,405);
-        Vector3 target=Position(center);
-        target.z=-10;
+        var target=new Vector3(0,1,-10);
+        float height=level==2 ? 20 : 14;
+        float width=level==2 ? 29 : 19;
+        if(terrain && terrain.diorama) { height=13; width=16; target.x=-8; target.y=0; }
         float blend=!framed || instant ? 1 : 1-Mathf.Exp(-8*Time.unscaledDeltaTime);
         transform.position=Vector3.Lerp(transform.position,target,blend);
-        float size=Mathf.Max(4.05f,5.6f/camera2D.aspect)/(sector ? 1.85f : 1);
+        float size=Mathf.Max(height,width/camera2D.aspect)*(overview?1.24f:1);
         camera2D.orthographicSize=Mathf.Lerp(camera2D.orthographicSize,size,blend);
         framed=true;
         usedLines=usedUnits=usedRings=0;
+        if(terrain) terrain.Animate(Time.time,instant);
         if(instant && particles && particles.particleCount>0) particles.Clear();
     }
 
-    public void ShowRider(int index, string art, Vector2 point, bool left, float stride)
+    public void ShowRider(int index,string art,Vector2 point,bool left,float stride,bool dashActive=false,bool reduced=false)
     {
-        if (index == units.Count)
+        if(index==units.Count)
         {
-            var unit = Instantiate(riderPrefab,ridersRoot);
-            unit.sprite = Resources.Load<Sprite>("CampusArt/" + art);
-            unit.name = art;
+            var unit=Instantiate(riderPrefab,ridersRoot);
+            unit.sprite=terrain.city[art=="swift"?121:art=="cargo"?124:122];
+            unit.name=art;
+            if(art!="swift")
+            {
+                var tail=new GameObject("Front").AddComponent<SpriteRenderer>();
+                tail.transform.SetParent(unit.transform,false);
+                tail.transform.localPosition=Vector3.right;
+                tail.sortingOrder=unit.sortingOrder;
+                tail.sprite=terrain.city[art=="cargo"?125:123];
+            }
             units.Add(unit);
         }
-        var renderer = units[index];
+        var renderer=units[index];
         usedUnits++;
-        renderer.enabled=true;
-        renderer.flipX = left;
-        renderer.transform.position = Position(point + Vector2.down * (16 + Mathf.Abs(stride) * 5));
-        var size = renderer.sprite.bounds.size;
-        float scale = .40f / Mathf.Max(size.x, size.y);
-        renderer.transform.localScale = new Vector3(scale * (1 + stride * .05f), scale * (1 - stride * .05f), 1);
+        renderer.gameObject.SetActive(true);
+        renderer.transform.position=point+Vector2.up*.42f+(art=="swift"?0f:left?.5f:-.5f)*Vector2.right;
+        var animator=renderer.GetComponent<Animator>();
+        animator.enabled=!reduced;
+        if(!reduced)
+        {
+            animator.SetFloat("Speed",Mathf.Abs(stride)>0?1:0);
+            animator.SetBool("Dashing",dashActive);
+        }
+        else renderer.transform.localScale=Vector3.one;
+        renderer.flipX=left;
+        if(renderer.transform.childCount>0)
+        {
+            var front=renderer.transform.GetChild(0);
+            front.localPosition=left ? Vector3.left : Vector3.right;
+            front.GetComponent<SpriteRenderer>().flipX=left;
+        }
     }
 
     public Rect RiderHitbox(int index)
@@ -123,7 +138,7 @@ public sealed class CampusWorld : MonoBehaviour
             Vector2 tangent=(incoming+outgoing).normalized;
             if(tangent==Vector2.zero) tangent=outgoing;
             float miter=1f/Mathf.Max(1f/1.6f,Vector2.Dot(tangent,outgoing));
-            var position=Position(points[i]+new Vector2(-tangent.y,tangent.x)*lateralOffset*miter);
+            var position=Position(points[i]+new Vector2(-tangent.y,tangent.x)*lateralOffset*miter/28);
             line.SetPosition(i,position);
             if(i>0) length+=Vector3.Distance(position,previous);
             previous=position;
@@ -134,7 +149,7 @@ public sealed class CampusWorld : MonoBehaviour
             if(!dotted) dotted=Pattern(false,out dots);
             if(uv==null) uv=new MaterialPropertyBlock();
             line.sharedMaterial=chevron ? flow : dotted;
-            uv.SetVector("_MainTex_ST",new Vector4(Mathf.Max(1,length*3.5f),1,phase.Value,0));
+            uv.SetVector("_MainTex_ST",new Vector4(Mathf.Max(1,length*.8f),1,phase.Value,0));
             uv.SetFloat("_InvLength",1f/Mathf.Max(.0001f,length));
             line.SetPropertyBlock(uv);
         }
@@ -144,7 +159,7 @@ public sealed class CampusWorld : MonoBehaviour
             line.SetPropertyBlock(null);
         }
         line.startColor = line.endColor = color;
-        line.startWidth = line.endWidth = width / 100;
+        line.startWidth = line.endWidth = width / 22;
         line.sortingOrder = order;
     }
 
@@ -160,7 +175,7 @@ public sealed class CampusWorld : MonoBehaviour
         if(usedRings==rings.Count) rings.Add(Instantiate(routePrefab,routesRoot));
         var ring=rings[usedRings++];
         ring.enabled=true;
-        ring.startWidth=ring.endWidth=.035f;
+        ring.startWidth=ring.endWidth=.13f;
         ring.sortingOrder=order;
         ring.startColor=ring.endColor=color;
         float sweep=fraction*2*Mathf.PI;
@@ -169,7 +184,7 @@ public sealed class CampusWorld : MonoBehaviour
         for(int i=0;i<count;i++)
         {
             float angle=sweep*i/(count-1);
-            ring.SetPosition(i,Position(center+new Vector2(Mathf.Sin(angle),-Mathf.Cos(angle))*18));
+            ring.SetPosition(i,Position(center+new Vector2(Mathf.Sin(angle),-Mathf.Cos(angle))*.9f));
         }
     }
 
@@ -207,7 +222,7 @@ public sealed class CampusWorld : MonoBehaviour
             var velocity=new Vector3(Mathf.Cos(angle),Mathf.Sin(angle),0)*Random.Range(.3f,1f)*speed;
             var emission=new ParticleSystem.EmitParams {
                 position=Position(point),velocity=velocity,startColor=color,
-                startLifetime=Random.Range(.35f,.65f),startSize=Random.Range(.035f,.075f),
+                startLifetime=Random.Range(.35f,.65f),startSize=Random.Range(.12f,.25f),
                 rotation=45
             };
             particles.Emit(emission,1);
@@ -235,7 +250,7 @@ public sealed class CampusWorld : MonoBehaviour
     public void EndFrame()
     {
         for(int i=usedRings;i<rings.Count && rings[i].enabled;i++) rings[i].enabled=false;
-        for(int i=usedUnits;i<units.Count;i++) units[i].enabled=false;
+        for(int i=usedUnits;i<units.Count;i++) units[i].gameObject.SetActive(false);
         for (int i = usedLines; i < lines.Count && lines[i].enabled; i++) lines[i].enabled = false;
     }
 }

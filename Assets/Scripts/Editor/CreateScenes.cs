@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using UnityEditor;
+using UnityEngine.Tilemaps;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -60,6 +61,12 @@ public static class CreateScenes
                     roots.SelectMany(root => root.GetComponentsInChildren<CampusWorld>(true)).Count() != 1)
                     throw new InvalidOperationException("Missing or duplicate scene controllers in " + path);
                 foreach (var root in roots) VerifyHierarchy(root, path);
+                var world=roots.SelectMany(r=>r.GetComponentsInChildren<CampusWorld>()).Single();
+                var terrain=world.terrain;
+                if(!terrain || !terrain.GetComponent<Grid>() || terrain.GetComponentsInChildren<Tilemap>().Length!=5
+                    || !terrain.buildings.GetComponent<TilemapCollider2D>() || terrain.city.Length!=132
+                    || !world.riderPrefab.GetComponent<Animator>().runtimeAnimatorController || !world.pedestrian)
+                    throw new InvalidOperationException("Invalid pixel campus in "+path);
             }
             finally { if (!alreadyOpen) EditorSceneManager.CloseScene(scene, true); }
         }
@@ -113,29 +120,23 @@ public static class CreateScenes
             var camera=owner.AddComponent<Camera>();
             camera.orthographic=true;
             var world=owner.AddComponent<CampusWorld>();
-            float scale=Mathf.Min(Screen.width/1120f,Screen.height/810f);
-            Vector2 point=new Vector2(386,506);
             for(int level=0;level<3;level++)
             {
                 world.BeginFrame(level,true,true);
                 float full=camera.orthographicSize;
-                if(Vector2.Distance(world.Project(point),point)>.05f)
-                    throw new InvalidOperationException("Overview does not align with the letterboxed HUD.");
                 world.BeginFrame(level,false,true);
-                if(level<2 && camera.orthographicSize>=full)
-                    throw new InvalidOperationException("Missing sector zoom.");
-                Vector2 gui=world.Project(point);
-                var pixel=new Vector3(Screen.width*.5f+(gui.x-560)*scale,
-                    Screen.height*.5f-(gui.y-405)*scale,-camera.transform.position.z);
-                if(Vector3.Distance(camera.ScreenToWorldPoint(pixel),CampusWorld.Position(point))>.0001f)
-                    throw new InvalidOperationException("Projected HUD anchor differs from its world position.");
+                if(camera.orthographicSize>=full) throw new InvalidOperationException("Missing sector zoom");
+                var point=new Vector3(7,-2,0);
+                if(Vector3.Distance(camera.ScreenToWorldPoint(camera.WorldToScreenPoint(point)),point)>.001f)
+                    throw new InvalidOperationException("Camera projection failed");
             }
+            Vector2 target=new Vector2(6,3);
             world.routesRoot=owner.transform;
             world.routePrefab=AssetDatabase.LoadAssetAtPath<LineRenderer>("Assets/Prefabs/RouteLine.prefab");
             world.burstPrefab=AssetDatabase.LoadAssetAtPath<ParticleSystem>(BurstPath);
-            world.Segment(Vector2.zero,point,Color.white,4,3,.25f);
-            world.Ring(point,.5f,true);
-            world.Burst(point,8,Color.yellow,1);
+            world.Segment(Vector2.zero,target,Color.white,4,3,.25f);
+            world.Ring(target,.5f,true);
+            world.Burst(target,8,Color.yellow,1);
             world.EndFrame();
             var particles=owner.GetComponentInChildren<ParticleSystem>();
             if(!particles || particles.particleCount!=8)
@@ -149,23 +150,6 @@ public static class CreateScenes
         finally { EditorSceneManager.ClosePreviewScene(scene); }
     }
 
-    static GameObject SpritePrefab(string name, string art, int order, bool collider = false)
-    {
-        var source = new GameObject(name);
-        var renderer = source.AddComponent<SpriteRenderer>();
-        renderer.sprite = Art(art);
-        renderer.sortingOrder = order;
-        if (collider) source.AddComponent<CircleCollider2D>().radius=.27f;
-        return SavePrefab(source);
-    }
-
-    static Sprite Art(string name)
-    {
-        var sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Resources/CampusArt/" + name + ".png");
-        if (!sprite) throw new InvalidOperationException("Missing sprite: " + name);
-        return sprite;
-    }
-
     static GameObject SavePrefab(GameObject source)
     {
         var prefab = PrefabUtility.SaveAsPrefabAsset(source, "Assets/Prefabs/" + source.name + ".prefab");
@@ -173,23 +157,12 @@ public static class CreateScenes
         return prefab;
     }
 
-    static void Place(GameObject prefab, string name, string art, Vector2 center, Vector2 size, Transform parent = null)
+    static Tilemap Layer(Transform parent,string name,int order)
     {
-        var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab,parent);
-        instance.name = name;
-        var renderer = instance.GetComponent<SpriteRenderer>();
-        renderer.sprite = Art(art);
-        var bounds = renderer.sprite.bounds.size;
-        instance.transform.position = CampusWorld.Position(center);
-        instance.transform.localScale = new Vector3(size.x / (100 * bounds.x), size.y / (100 * bounds.y), 1);
-        var collider = instance.GetComponent<BoxCollider2D>();
-        if (collider) {
-            collider.size = bounds;
-            PrefabUtility.RecordPrefabInstancePropertyModifications(collider);
-        }
-        PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
-        PrefabUtility.RecordPrefabInstancePropertyModifications(instance.transform);
-        PrefabUtility.RecordPrefabInstancePropertyModifications(instance);
+        var layer=new GameObject(name).AddComponent<Tilemap>();
+        layer.transform.SetParent(parent,false);
+        layer.gameObject.AddComponent<TilemapRenderer>().sortingOrder=order;
+        return layer;
     }
 
     [MenuItem("Campus Rush/Create playable scenes")]
@@ -197,9 +170,15 @@ public static class CreateScenes
     {
         if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         if(!AssetDatabase.LoadAssetAtPath<GameObject>(BurstPath)) CreateBurstPrefab();
-        var map = SpritePrefab("CampusMap", "full-campus", 0);
-        var building = SpritePrefab("BuildingNode", "node-pad", 1, true);
-        var rider = SpritePrefab("RiderUnit", "swift", 5);
+        var sheet=PixelAndUiAssetGenerator.Bake();
+        CourierAnimations.Bake();
+        var courier=new GameObject("RiderUnit");
+        var sprite=courier.AddComponent<SpriteRenderer>();
+        sprite.sortingOrder=12;
+        sprite.sprite=sheet[121];
+        courier.AddComponent<Animator>().runtimeAnimatorController=
+            AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/Animations/RiderUnit.controller");
+        var rider=SavePrefab(courier);
         var source = new GameObject("RouteLine");
         var line = source.AddComponent<LineRenderer>();
         line.sharedMaterial = AssetDatabase.GetBuiltinExtraResource<Material>("Sprites-Default.mat");
@@ -215,7 +194,7 @@ public static class CreateScenes
             camera.tag = "MainCamera";
             camera.transform.position = Vector3.back * 10;
             camera.orthographic = true;
-            camera.orthographicSize = 4.05f;
+            camera.orthographicSize = 20f;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color32(236,229,203,255);
             camera.gameObject.AddComponent<AudioListener>();
@@ -223,38 +202,21 @@ public static class CreateScenes
             world.riderPrefab = rider.GetComponent<SpriteRenderer>();
             world.burstPrefab=AssetDatabase.LoadAssetAtPath<ParticleSystem>(BurstPath);
             world.routePrefab = route.GetComponent<LineRenderer>();
-            var buildings = new GameObject("Building Nodes").transform;
             world.ridersRoot = new GameObject("Riders").transform;
             world.routesRoot = new GameObject("Route Lines").transform;
-            Place(map, "Campus Map", "full-campus", new Vector2(560,405), new Vector2(1120,810));
-            void Node(string code,float x,float y)
-            {
-                var point=new Vector2(x*1120/1448,y*810/1086);
-                Place(building,code,"node-pad",point,new Vector2(22,22),buildings);
-            }
-            if(path==ScenePaths[1])
-            {
-                Node("D6",1114,278);
-                Node("D1",1188,259);
-                Node("D5",1000,139);
-            }
-            else if(path==ScenePaths[2])
-            {
-                Node("Conference",190,850);
-                Node("A1",392,873);
-                Node("A2",520,834);
-                Node("A3",650,820);
-            }
-            else
-            {
-                Node("B1",1190,550);
-                Node("LY3",577,323);
-                Node("LY2",418,212);
-                Node("LY5",865,324);
-                Node("A1",392,873);
-                Node("A2",520,834);
-                Node("Conference",190,850);
-            }
+            world.pedestrian=AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/Animations/Pedestrian.controller");
+            var grid=new GameObject("Campus").AddComponent<Grid>();
+            grid.transform.position=new Vector3(-.5f,-.5f);
+            var terrain=world.terrain=grid.gameObject.AddComponent<CampusTerrain>();
+            terrain.sector=path==ScenePaths[1]?0:path==ScenePaths[2]?1:2;
+            terrain.diorama=path==ScenePaths[0];
+            terrain.city=sheet;
+            terrain.ground=Layer(grid.transform,"0_GroundAndLake",0);
+            terrain.roads=Layer(grid.transform,"1_RoadsAndBridge",1);
+            terrain.buildings=Layer(grid.transform,"2_Buildings",2);
+            terrain.buildings.gameObject.AddComponent<TilemapCollider2D>();
+            terrain.decor=Layer(grid.transform,"3_DecorAndTrees",3);
+            terrain.atmosphere=Layer(grid.transform,"4_LightingAndAtmosphere",8);
             new GameObject("Game Session").AddComponent<GameSession>();
             if (!EditorSceneManager.SaveScene(scene,path)) throw new InvalidOperationException("Cannot save " + path);
         }

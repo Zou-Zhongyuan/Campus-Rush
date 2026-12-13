@@ -15,6 +15,7 @@ public partial class Dispatch : MonoBehaviour
         if(demoRun && !demoMode) guideEnabled=!PlayerPrefs.HasKey(TutorialKey);
         demoRun=demoMode || (demoRun && !special && index>unlocked);
         simulation.Setup(index,special);
+        CampusGridMapper.Apply(simulation);
         heldDispatchKeys.Clear(); ResetDesk(); guideRiderPicked=false;
         reviewOrder=openStop=inspectedRider=-1; starBurstUntil=startBannerUntil=0;
         orderScroll=Vector2.zero; forecastBase=-1; forecastOffset=0; LoadSplits();
@@ -360,13 +361,7 @@ public partial class Dispatch : MonoBehaviour
     static readonly Rect OverviewRect=new Rect(989,152,119,34);
     bool overview;
     Vector2 MapToScreen(Vector2 point) => world ? world.Project(MapLogical(point)) : MapLogical(point);
-    static Vector2 MapLogical(Vector2 point)
-    {
-        var view=MapView;
-        return new Vector2(
-            view.x+(point.x-CampusRect.x)/CampusRect.width*view.width,
-            view.y+(point.y-CampusRect.y)/CampusRect.height*view.height);
-    }
+    static Vector2 MapLogical(Vector2 point) => point;
     static readonly Rect StopPanelRect=new Rect(12,180,240,300);
     static readonly Rect UrgentOrdersRect=new Rect(813,53,295,95);
     bool ShowUrgentOrders => simulation.running && !simulation.finished;
