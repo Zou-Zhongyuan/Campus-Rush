@@ -115,7 +115,7 @@ public partial class Dispatch
             Label(p,241,94+i*80,595,70,body,19,Cream,false,true);
         }
         Row(0,L("01   Route","01   规划"),L("Click a food bubble to send the best rider. Drag from a rider through bubbles and visit buildings in delivery order.","点击餐品气泡自动派单。也可从骑手划过气泡，再依次划过目的地，松开发车。"));
-        Row(1,L("02   Dispatch","02   派单"),L("1–9 / 0 select orders. Tab cycles riders, R swaps stops, Q finds a pickup and Space sends. Match two orders with Lulu.","数字键选单，Tab 选骑手，R 换顺序，Q 定位餐厅，空格发车。露露可拼两单。"));
+        Row(1,L("02   Dispatch","02   派单"),L("1–9 / 0 select orders. Tab cycles riders, R swaps stops, Q finds a pickup and Space sends. Match two orders with Lulu.","数字键选单，Tab 选骑手，R 换顺序，Q 定位餐厅，空格发车。噜噜可拼两单。"));
         Row(2,L("03   Dash","03   冲刺"),L("Click a moving rider or press Shift to clear traffic. Coffee refills Dash. F slows time, M changes the view.","点击移动的骑手或按 Shift 冲散人群。咖啡刷新冲刺。F 减速，M 切换视角。"));
         Row(3,L("04   Fever","04   狂热"),L("Five on-time drops grant ten seconds of Fever. Tips double. Late orders pay half and break your streak.","连续准时五单触发十秒狂热，小费翻倍。超时订单报酬减半，连击中断。"));
         Row(4,L("05   Stars","05   星级"),L("Base fees earn stars. Pick a perk with Z, X or C after each of the first two stars or an Endless wave.","基础收入决定星级。在第一星、第二星或无尽模式每波结束时按 Z、X、C 选择强化。"));

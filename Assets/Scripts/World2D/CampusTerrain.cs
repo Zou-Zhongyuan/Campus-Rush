@@ -185,9 +185,11 @@ public sealed class CampusTerrain : MonoBehaviour
 
     void Light(BoundsInt area)
     {
-        atmosphere.BoxFill(Vector3Int.zero,Art("wash"),area.xMin,area.yMin,area.xMax-1,area.yMax-1);
+        var sky=new TileBase[area.size.x*area.size.y];
+        System.Array.Fill(sky,Art("wash"));
+        atmosphere.SetTilesBlock(area,sky);
         bool evening=sector==2 && !diorama;
-        atmosphere.color=evening ? new Color32(64,42,117,76) :
+        atmosphere.color=evening ? new Color32(52,32,109,88) :
             sector==0 ? new Color32(255,191,88,34) : new Color32(255,250,190,12);
         if(!evening) return;
         foreach(var lamp in lamps)

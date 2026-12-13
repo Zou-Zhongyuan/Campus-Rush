@@ -31,7 +31,7 @@ public partial class Dispatch
 
     void GestureInput()
     {
-        if(!world || !page || !page.gameObject.activeSelf || docks.Count!=simulation.riders.Length) return;
+        if(currentLayout==null || !world || !page || !page.gameObject.activeSelf || docks.Count!=simulation.riders.Length) return;
         Vector2 mouse=UiPoint(Input.mousePosition);
         if(Input.GetMouseButtonDown(1)) { CancelStroke(); simulation.selected.Clear(); return; }
         if(Input.GetMouseButtonDown(0))

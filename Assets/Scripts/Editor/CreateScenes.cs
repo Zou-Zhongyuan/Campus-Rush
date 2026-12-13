@@ -14,6 +14,8 @@ public static class CreateScenes
     public static void Verify()
     {
         VerifySceneAssets();
+        VerifyVisualAssets();
+        VerifyAudioSources();
         CampusTypography.Verify();
         var simulation=new DispatchSimulation();
         simulation.VerifyReferenceShifts();
@@ -27,7 +29,7 @@ public static class CreateScenes
         testOwner.SetActive(false);
         try { testOwner.AddComponent<Dispatch>().VerifyDemoAndReset(); }
         finally { Object.DestroyImmediate(testOwner); }
-        Debug.Log("M4 verified runtime localization, bilingual key parity, demo records and guided career reset.");
+        Debug.Log($"Verified {Localization.Count} bilingual keys, demo records and guided career reset.");
         foreach(string name in new[]{"MorningDormLoop","LunchRushLoop","DinnerPeakLoop","FeverRushOverlay",
             "slingshot_send","coin_pop","dash_boost","bell_scatter","fever_trigger","clutch_save","perk_pick","click","send",
             "late","select","star","incoming","deliver","win","focus_on","focus_off","hazard_alert","contract_earned","countdown_tick"})
@@ -43,10 +45,56 @@ public static class CreateScenes
         foreach(string scene in ScenePaths)
             if(!AssetDatabase.GetDependencies(scene).Contains(BurstPath))
                 throw new InvalidOperationException("Unbound delivery burst in "+scene);
-        Debug.Log("M3 verified all 24 audio resources, route shader, delivery burst and asset credits.");
+        Debug.Log("Verified all 24 audio resources, route shader, delivery burst and asset credits.");
     }
 
     public static void VerifyV3Arcade() => ArcadeVerification.Run();
+
+    static void VerifyAudioSources()
+    {
+        const string folder="Assets/Resources/Audio";
+        var digests=System.IO.File.ReadAllLines("Tools/shift_audio.sha256")
+            .Select(line=>line.Split(new[]{' '},StringSplitOptions.RemoveEmptyEntries))
+            .ToDictionary(pair=>pair[1],pair=>pair[0]);
+        var paths=System.IO.Directory.GetFiles(folder,"*.wav");
+        if(paths.Length!=24 || digests.Count!=24 || Resources.LoadAll<AudioClip>("Audio").Length!=24)
+            throw new InvalidOperationException("Unexpected audio inventory.");
+        using(var sha=System.Security.Cryptography.SHA256.Create())
+        {
+            foreach(string path in paths)
+            {
+                var bytes=sha.ComputeHash(System.IO.File.ReadAllBytes(path));
+                string hash=BitConverter.ToString(bytes).Replace("-","").ToLowerInvariant();
+                if(!digests.TryGetValue(System.IO.Path.GetFileName(path),out string expected) || hash!=expected)
+                    throw new InvalidOperationException("Audio differs from the generator manifest: "+path);
+            }
+        }
+        Debug.Log("Verified SHA-256 of all 24 generated WAVs.");
+    }
+
+    static void VerifyVisualAssets()
+    {
+        const string sheet="Assets/Sprites/KenneyTinyCity/tilemap_packed.png";
+        var importer=(TextureImporter)AssetImporter.GetAtPath(sheet);
+        var sprites=AssetDatabase.LoadAllAssetsAtPath(sheet).OfType<Sprite>().ToDictionary(s=>s.name);
+        if(importer.spritePixelsPerUnit!=16 || importer.filterMode!=FilterMode.Point ||
+           importer.textureCompression!=TextureImporterCompression.Uncompressed || sprites.Count!=132)
+            throw new InvalidOperationException("Invalid Tiny City import settings.");
+        for(int i=0;i<132;i++)
+            if(sprites["tilemap_packed_"+i].rect!=new Rect(16*(i%12),16*(10-i/12),16,16))
+                throw new InvalidOperationException("Wrong sprite bounds at "+i);
+        foreach(var name in new[]{"RiderUnit","Pedestrian"})
+        {
+            var controller=AssetDatabase.LoadAssetAtPath<UnityEditor.Animations.AnimatorController>(
+                "Assets/Animations/"+name+".controller");
+            var states=controller.layers[0].stateMachine.states.Select(s=>s.state).ToArray();
+            if(!states.Select(s=>s.name).OrderBy(n=>n).SequenceEqual(new[]{"Dash","Idle","Move"}) ||
+                states.Any(s=>!s.motion || !s.motion.isLooping || s.transitions.Length!=2 ||
+                    s.transitions.Any(t=>t.hasExitTime || t.conditions.Length==0)))
+                throw new InvalidOperationException("Invalid animation graph "+name);
+        }
+        Debug.Log("Verified Tiny City 12 x 11 slices, point filtering and two Idle/Move/Dash controllers.");
+    }
 
     static void VerifySceneAssets()
     {
@@ -69,7 +117,7 @@ public static class CreateScenes
                 var world=roots.SelectMany(r=>r.GetComponentsInChildren<CampusWorld>()).Single();
                 var terrain=world.terrain;
                 if(!terrain || !terrain.GetComponent<Grid>() || terrain.GetComponentsInChildren<Tilemap>().Length!=5
-                    || !terrain.buildings.GetComponent<TilemapCollider2D>() || terrain.city.Length!=132
+                    || !terrain.buildings.GetComponent<TilemapCollider2D>() || terrain.city.Length!=132 || terrain.city.Any(s=>!s)
                     || !world.riderPrefab.GetComponent<Animator>().runtimeAnimatorController || !world.pedestrian)
                     throw new InvalidOperationException("Invalid pixel campus in "+path);
             }
@@ -81,7 +129,7 @@ public static class CreateScenes
             var path = AssetDatabase.GUIDToAssetPath(guid);
             VerifyHierarchy(AssetDatabase.LoadAssetAtPath<GameObject>(path), path);
         }
-        Debug.Log($"M5 verified {paths.Length} enabled scenes and {prefabs.Length} prefabs: zero missing scripts.");
+        Debug.Log($"Verified {paths.Length} enabled scenes and {prefabs.Length} prefabs: zero missing scripts.");
     }
 
     static void VerifyHierarchy(GameObject root, string path)

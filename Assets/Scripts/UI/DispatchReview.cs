@@ -76,9 +76,14 @@ public partial class Dispatch
             var o=simulation.orders[reviewOrder];
             string split=previousFinish.Length>reviewOrder && previousFinish[reviewOrder]>=0 && o.state==2 ?
                 L("   vs best  ","   对比最佳  ")+(o.deliveredAt-previousFinish[reviewOrder]).ToString("+0.0;-0.0;0")+"s":"";
+            float end=o.state==2?o.deliveredAt:simulation.clock;
+            float sent=o.sentAt<0?end:o.sentAt;
+            float picked=o.pickedAt<0?end:o.pickedAt;
             string stamp=o.state==2?$"{o.deliveredAt:0.0}s":L("Missed","未送达");
             detail.text=$"#{reviewOrder+1}    {Code(o.pickup)} > {Code(o.drop)}     {T(o.courier??"No rider")}     RM{o.payout:0.#} / {o.fee}     +RM{o.tips}\n"+
-                L("Delivered   ","送达   ")+stamp+L("    Due   ","    截止   ")+o.due+"s"+split;
+                L("Delivered   ","送达   ")+stamp+L("    Due   ","    截止   ")+o.due+"s"+split+"\n"+
+                L("Wait  ","等待  ")+$"{Mathf.Max(0,sent-o.release):0.0}s     "+L("Pickup  ","取餐  ")+$"{picked-sent:0.0}s     "+
+                L("Route  ","配送  ")+$"{end-picked:0.0}s";
         });
     }
 }

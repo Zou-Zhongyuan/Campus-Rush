@@ -26,7 +26,7 @@ public sealed partial class CampusWorld : MonoBehaviour
     public void BeginFrame(int level,bool overview,bool instant)
     {
         if(!camera2D) camera2D=GetComponent<Camera>();
-        var target=new Vector3(0,1,-10);
+        var target=new Vector3(0,level==2?.45f:1,-10);
         float height=level==2 ? 20 : 14;
         float width=level==2 ? 29 : 19;
         if(terrain && terrain.diorama) { height=13; width=16; target.x=-8; target.y=0; }

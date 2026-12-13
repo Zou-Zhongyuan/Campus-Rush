@@ -139,7 +139,8 @@ public partial class Dispatch : MonoBehaviour
             if(Input.GetKeyDown(KeyCode.Space)) StartShift();
             return;
         }
-        if(!reducedMotion && Time.unscaledTime<hitUntil) return;
+        // Hit-stop freezes the simulation, never pointer-up or other input events.
+        bool hitStop=!reducedMotion && Time.unscaledTime<hitUntil;
         float delta=Time.unscaledDeltaTime;
         if(PresentedDraft)
         {
@@ -153,7 +154,7 @@ public partial class Dispatch : MonoBehaviour
             GestureInput();
             if(stroke==null) DispatchKeys();
         }
-        if(simulation.level==0 && !simulation.challenge && !simulation.firstDispatchDone) return;
+        if(hitStop || simulation.level==0 && !simulation.challenge && !simulation.firstDispatchDone) return;
         int wave=simulation.endless?.Wave??0;
         simulation.Advance(simulation.clock+simulation.ShiftDelta(delta));
         if(PresentedDraft || simulation.finished) CancelStroke();

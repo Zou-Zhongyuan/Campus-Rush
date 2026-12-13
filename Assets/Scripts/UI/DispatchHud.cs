@@ -11,6 +11,7 @@ public partial class Dispatch
     static readonly string[] Food={"boba","rice","burger","coffee"};
     readonly Dictionary<Order,RectTransform> bubbles=new Dictionary<Order,RectTransform>();
     readonly List<RectTransform> docks=new List<RectTransform>();
+    RectTransform coinLayer;
     TextMeshProUGUI cash;
     float cashValue;
 
@@ -26,12 +27,13 @@ public partial class Dispatch
                 +"    /    RM "+simulation.StarTarget(0)+L(" to clear"," 过关"),22,Mint);
             Label(panel,34,162,548,108,simulation.challenge?T(ChallengeBriefs[simulation.level]):
                 GuideStep==0?L("Try the D5 bubble first. The clock waits for your first dispatch. Drag Lulu through both D1 bubbles to batch them.",
-                "先点 D5 气泡。首次发车前计时暂停。从露露划过两个 D1 气泡即可拼单。"):
+                "先点 D5 气泡。首次发车前计时暂停。从噜噜划过两个 D1 气泡即可拼单。"):
                 T(ContractDetails[simulation.level]),21,Cream,false,true);
             ButtonAt(panel,32,307,185,58,T("Back to title"),Home);
             ButtonAt(panel,230,307,358,58,L("Start shift    /    Space","开始班次    /    空格"),StartShift,true,21);
             return;
         }
+        coinLayer=Box(page,0,0,W,H,"Flying coins");
         bubbles.Clear();
         docks.Clear();
         for(int i=0;i<simulation.names.Length;i++)
@@ -66,17 +68,29 @@ public partial class Dispatch
         card.GetComponent<Image>().raycastTarget=true;
         var ring=Meter(card,20,5,48,48,Mint,"ring");
         ImageAt(card,29,14,30,30,Color.white,Food[index%4]);
-        var text=Label(card,2,51,84,22,"#"+(index+1)+"   "+Code(order.drop),16,Cream,true);
+        var text=Label(card,2,51,84,22,"#"+(index+1)+" > "+Code(order.drop),16,Cream,true);
         var due=Label(card,2,72,84,18,"",13,Fog,true);
         Bind(()=>{
             card.gameObject.SetActive(Pending(order));
             if(!Pending(order)) return;
-            var group=simulation.orders.Where(o=>o.pickup==order.pickup && Pending(o)).ToArray();
-            int slot=Array.IndexOf(group,order);
+            int slot=0,groupSize=0;
+            foreach(var candidate in simulation.orders)
+            {
+                if(candidate.pickup!=order.pickup || !Pending(candidate)) continue;
+                if(candidate==order) slot=groupSize;
+                groupSize++;
+            }
             Vector2 anchor=Map(simulation.positions[order.pickup]);
-            int columns=Math.Min(group.Length,3);
+            int columns=Math.Min(groupSize,3);
             float x=Mathf.Clamp(anchor.x,columns*48,W-columns*48)+(slot%3-(columns-1)*.5f)*94;
             float y=anchor.y-(simulation.level==2?132:201)-100*(slot/3);
+            if(simulation.level==2 && order.pickup==0 && groupSize>1)
+            {
+                x-=50;
+                y+=32;
+            }
+            if(simulation.level==2 && order.pickup==18) x+=25;
+            if(simulation.level==2 && order.pickup==22) y-=55;
             if(y<155) y=anchor.y+85+100*(slot/3);
             Move(card,x,y+(reducedMotion?0:Mathf.Sin(Time.time*4+index)*3));
             float left=order.due-simulation.clock;
@@ -85,7 +99,8 @@ public partial class Dispatch
             bool chosen=simulation.selected.Contains(order);
             text.color=chosen?Gold:Cream;
             card.GetComponent<Image>().color=chosen?new Color32(26,99,77,255):Glass;
-            card.localScale=Vector3.one*(chosen?1.04f:pickupIndex==order.pickup?.96f:1);
+            card.localScale=Vector3.one*(reducedMotion?1:chosen?1.04f:1);
+            if(!chosen && pickupIndex==order.pickup) card.GetComponent<Image>().color=new Color32(27,94,103,255);
             due.color=left<=6?Coral:Fog;
             due.text=$"RM{order.fee}  {Mathf.CeilToInt(left)}s";
         });
@@ -106,6 +121,7 @@ public partial class Dispatch
         var heat=Label(bar,613,10,174,32,"",17,Gold);
         var fever=Meter(bar,613,51,166,15,Gold);
         var focus=ButtonAt(bar,800,17,142,54,"",simulation.ToggleFocus);
+        var focusText=focus.GetComponentInChildren<TMP_Text>();
         ButtonAt(bar,952,17,115,54,L("Map  M","全览 M"),()=>overview=!overview);
         ButtonAt(bar,1077,17,59,54,"?",OpenHelp);
         ButtonAt(bar,1146,17,75,54,"Esc",()=>SetPaused(true));
@@ -122,7 +138,8 @@ public partial class Dispatch
             combo.text=L("COMBO  x","连击  x")+simulation.streak;
             fever.fillAmount=Arcade.Fever?(Arcade.FeverEnd-simulation.clock)/10:Arcade.Charge/100f;
             heat.text=L("FEVER   ","狂热   ")+fever.fillAmount.ToString("P0");
-            focus.GetComponentInChildren<TMP_Text>().text=(simulation.focusActive?"0.35x":L("Focus","专注"))+$"  F  {simulation.focusLeft:0}s";
+            focusText.color=simulation.focusActive?Ink:Cream;
+            focusText.text=(simulation.focusActive?"0.35x":L("Focus","专注"))+$"  F  {simulation.focusLeft:0}s";
             focus.GetComponent<Image>().color=simulation.focusActive?Mint:Slate;
         });
     }
@@ -157,7 +174,11 @@ public partial class Dispatch
             boostText.text=left>0?$"{left:0.0}s":L("DASH","冲刺");
             var p=Map(RiderPoint(index)+Vector2.up*.4f);
             Move(marker,p.x,p.y-27);
-            marker.gameObject.SetActive(r.route.Count>0);
+            bool nearLabel=false;
+            if(r.route.Count>0)
+                foreach(var site in simulation.positions)
+                    if(Vector2.Distance(Map(site+Vector2.up*4.5f),p+Vector2.down*27)<36) { nearLabel=true; break; }
+            marker.gameObject.SetActive(r.route.Count>0 && !nearLabel);
             outline.enabled=Current==r;
             slots.text=new string('●',r.Load)+new string('○',r.capacity-r.Load);
             status.text=r.route.Count==0?L("Ready","就绪")+"   /   "+Code(r.node):
@@ -191,12 +212,17 @@ public partial class Dispatch
         });
         Bind(()=>{
             bool selecting=simulation.selected.Count>0;
-            swap.gameObject.SetActive(selecting);
+            swap.gameObject.SetActive(selecting && (simulation.selected.Count==2 || Current.Load>0 && simulation.level==2));
             send.gameObject.SetActive(selecting);
             send.GetComponent<Button>().interactable=CanSend;
             bool crossing=simulation.CrossingChoice(Current);
             detour.gameObject.SetActive(crossing);
-            if(crossing) detour.GetComponentInChildren<TMP_Text>().text=simulation.southRoad?L("Use bridge","改走湖桥"):L("Take south road","改走南路");
+            if(crossing)
+            {
+                var alternate=simulation.Plan(Current,!simulation.southRoad);
+                float seconds=simulation.Estimates(Current,alternate).Last().eta-simulation.clock;
+                detour.GetComponentInChildren<TMP_Text>().text=(simulation.southRoad?L("Bridge","湖桥"):L("South road","南路"))+$"   /   {seconds:0.0}s";
+            }
             bool parking=!selecting && simulation.level==2 && Current.route.Count==0;
             stage.gameObject.SetActive(parking);
             if(parking) stage.GetComponentInChildren<TMP_Text>().text=L("Stage at  ","调往  ")+Code(Current.node==0?2:0);
@@ -205,7 +231,7 @@ public partial class Dispatch
             caption.alignment=selecting||parking?TextAlignmentOptions.MidlineLeft:TextAlignmentOptions.Center;
             if(selecting) caption.text=Timing();
             else if(HazardActive) caption.text=simulation.level==1?L("Class dismissal   /   Dash through the crowd","下课人潮   /   冲刺开路"):L("Bridge traffic   /   Dash to clear","桥面拥堵   /   冲刺开路");
-            else if(GuideStep==0) caption.text=L("Click D5 first   /   Drag Lulu through both D1 bubbles","先点击 D5   /   再从露露划过两个 D1 气泡");
+            else if(GuideStep==0) caption.text=L("Click D5 first   /   Drag Lulu through both D1 bubbles","先点击 D5   /   再从噜噜划过两个 D1 气泡");
             else
             {
                 var next=simulation.orders.FirstOrDefault(o=>o.release>simulation.clock);

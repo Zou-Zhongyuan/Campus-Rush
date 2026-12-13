@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: d292bc352e87d47c390e1040062cc4e5
+guid: 01897269e9ce4e9d87212cdb98f6f35f
 AudioImporter:
   externalObjects: {}
   serializedVersion: 7
@@ -18,6 +18,6 @@ AudioImporter:
   loadInBackground: 0
   ambisonic: 0
   3D: 1
-  userData: 
+  userData: Campus Rush | CC0-1.0 | Tools/generate_shift_audio.py
   assetBundleName: 
   assetBundleVariant: 

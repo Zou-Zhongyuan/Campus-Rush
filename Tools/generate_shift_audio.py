@@ -1,17 +1,21 @@
 """Render Campus Rush loops and cues (CC0 1.0, no samples). Requires Python and NumPy."""
 from pathlib import Path
+import hashlib
 import wave
 import numpy as np
 
+CHECKSUMS = {}
 RATE = 22050
 OUT = Path(__file__).resolve().parents[1] / "Assets/Resources/Audio"
 
 
 def save(name, mix):
     samples = np.round(mix / max(.01, np.max(np.abs(mix))) * 24500).astype("<i2")
-    with wave.open(str(OUT / (name + ".wav")), "wb") as wav:
+    path = OUT / (name + ".wav")
+    with wave.open(str(path), "wb") as wav:
         wav.setparams((1, 2, RATE, 0, "NONE", ""))
         wav.writeframes(samples.tobytes())
+    CHECKSUMS[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def note(mix, start, midi, duration, gain, voice):
@@ -104,3 +108,7 @@ if __name__ == "__main__":
         if name in ("dash_boost", "slingshot_send"):
             note(mix, 0, 42, .2, .075, "hat")
         save(name, mix)
+
+    manifest = Path(__file__).with_name("shift_audio.sha256")
+    manifest.write_text("".join(f"{digest}  {name}\n" for name, digest in sorted(CHECKSUMS.items())),
+                        encoding="utf-8", newline="\n")

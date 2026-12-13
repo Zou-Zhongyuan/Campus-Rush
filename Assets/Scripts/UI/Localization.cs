@@ -37,6 +37,7 @@ public static class Localization
         useChinese=PlayerPrefs.GetString(Preference,"en")=="zh";
     }
 
+    public static int Count => english.Count;
     public static bool Chinese { get { if(english==null) Load(); return useChinese; } }
 
     public static void SetChinese(bool enabled, bool persist=true)

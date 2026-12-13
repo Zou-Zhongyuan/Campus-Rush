@@ -69,19 +69,46 @@ public partial class Dispatch
         yield return Frame("credits");
         screen=View.Logbook;
         yield return Frame("campaign");
+        screen=View.Endless;
+        yield return Frame("seed");
+        screen=View.Challenges;
+        yield return Frame("special");
+        OpenHelp();
+        yield return Frame("guide");
+        Localization.SetChinese(true,false);
+        yield return Frame("guide-zh");
+        Localization.SetChinese(false,false);
         screen=View.Game;
         Setup(0);
         yield return Frame("level1-guide");
+        SetPaused(true);
+        yield return Frame("pause");
+        SetPaused(false);
         StartShift();
         simulation.ReferenceDispatch(5,0,false,3);
         Preview(1,0,1);
         yield return Frame("level1-dispatch");
-        simulation.selected.Clear();
-        simulation.ReferenceDispatch(6,1,false,1,2);
+        StartStroke(1,null,Center(docks[1]));
+        Sweep(Center(bubbles[simulation.orders[0]]));
+        Sweep(Center(bubbles[simulation.orders[1]]));
+        Sweep(Map(simulation.positions[2]+Vector2.up*4));
+        if(simulation.selected.Count!=2) throw new InvalidOperationException("Swipe missed an order.");
+        yield return Frame("slingshot");
+        if(!stroke.Launch()) throw new InvalidOperationException("Swipe launch failed.");
+        stroke=null;
         simulation.ReferenceDispatch(27,1,false,4,5);
+        yield return new WaitForSecondsRealtime(.95f);
+        simulation.Advance(36.02f);
+        if(!Arcade.Fever) throw new InvalidOperationException("Missing golden rush.");
+        yield return new WaitForSecondsRealtime(.17f);
+        yield return Frame("fever");
         simulation.ReferenceDispatch(49,0,false,6);
         simulation.ReferenceDispatch(49,1,false,7,8);
-        simulation.VerifyResult();
+        simulation.Advance(54.1f);
+        if(!PresentedDraft) throw new InvalidOperationException("Missing perk draft.");
+        yield return Frame("perks");
+        ChoosePerk(0);
+        FinishReportShift();
         yield return Frame("level1-result");
 
         Setup(1);
@@ -94,14 +121,29 @@ public partial class Dispatch
         yield return Frame("level2-dispatch");
         simulation.selected.Clear();
         simulation.ReferenceDispatch(28,1,true,4,5);
+        simulation.Advance(37.03f);
+        yield return new WaitForSecondsRealtime(.95f);
+        Dash(1);
+        float before=simulation.comboTips;
+        for(int tick=0;tick<19;tick++)
+        {
+            simulation.Advance(simulation.clock+.04f);
+            yield return new WaitForFixedUpdate();
+        }
+        if(simulation.comboTips<=before) throw new InvalidOperationException("Player trigger did not scatter traffic.");
+        Debug.Log("Verified OnTriggerEnter2D in the player, scatter tips RM"+(simulation.comboTips-before));
+        yield return Frame("dash");
         simulation.ReferenceDispatch(55,0,false,7);
         simulation.ReferenceDispatch(56,1,false,6);
-        simulation.VerifyResult();
+        FinishReportShift();
         yield return Frame("level2-result");
 
         Setup(2);
         StartShift();
         yield return Frame("level3-forecast");
+        Localization.SetChinese(true,false);
+        yield return Frame("level3-zh");
+        Localization.SetChinese(false,false);
         simulation.ReferenceDispatch(5,2,false,1);
         simulation.ReferenceDispatch(15,0,false,2);
         simulation.ReferenceDispatch(26,2,false,3);
@@ -109,17 +151,36 @@ public partial class Dispatch
         simulation.ReferenceDispatch(42,2,false,5);
         simulation.ReferenceDispatch(52,0,false,6);
         simulation.Advance(60);
+        while(PresentedDraft) ChoosePerk(1);
         Preview(2,7);
+        yield return new WaitForSecondsRealtime(.95f);
         yield return Frame("level3-bridge");
+        if(!simulation.CrossingChoice(Current) || PresentedDraft || !HazardActive)
+            throw new InvalidOperationException("Missing bridge preview");
         simulation.selected.Clear();
         simulation.ReferenceDispatch(60,2,false,8);
         simulation.ReferenceDispatch(60,1,false,7);
         simulation.ReferenceDispatch(78,0,false,9);
         simulation.ReferenceDispatch(91,2,false,10);
-        simulation.VerifyResult();
+        FinishReportShift();
         yield return Frame("level3-result");
+        Localization.SetChinese(true,false);
+        yield return Frame("results-zh");
+        Localization.SetChinese(false,false);
         BeginEndless(305);
         yield return Frame("endless-rush");
+        simulation.Advance(5.1f);
+        yield return Frame("endless-wave");
+    }
+
+    static Vector2 Center(RectTransform rect) => new Vector2(rect.anchoredPosition.x,-rect.anchoredPosition.y);
+
+    void FinishReportShift()
+    {
+        simulation.Advance(simulation.limits[simulation.level]);
+        if(!simulation.finished || simulation.EarnedStars()!=3 || Array.Exists(simulation.orders,o=>o.payout!=o.fee))
+            throw new InvalidOperationException("Capture run did not deliver on time: "+simulation.ShiftName);
+        Debug.Log($"Arcade {simulation.ShiftName} cleared, base RM{simulation.baseRevenue}, tips RM{simulation.comboTips}.");
     }
 
     void Preview(int rider,params int[] indices)

@@ -38,7 +38,8 @@ public partial class Dispatch
         for(int i=0;i<Math.Min(10,simulation.orders.Length);i++)
             if(Input.GetKeyDown(i==9?KeyCode.Alpha0:KeyCode.Alpha1+i) && Pending(simulation.orders[i]))
                 ToggleOrder(simulation.orders[i]);
-        if(Input.GetKeyDown(KeyCode.R)) simulation.reversed=!simulation.reversed;
+        if(Input.GetKeyDown(KeyCode.R) && (simulation.selected.Count==2 || Current.Load>0 && simulation.level==2))
+            simulation.reversed=!simulation.reversed;
         if(Input.GetKeyDown(KeyCode.Space)) Send();
     }
 }

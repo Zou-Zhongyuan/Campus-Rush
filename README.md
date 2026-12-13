@@ -1,86 +1,62 @@
-# Campus Rush v2
+# Campus Rush v3
 
-Open the CampusRush_v2 folder in Unity Hub with Unity 2022.3.62f3. Open
-Assets/Scenes/MainMenu.unity, enter Play Mode, choose Start campaign on the title screen, then click Start shift on the board. Select orders
-and a rider (or drag an order onto a rider card), compare the preview, and confirm. Click Swap stops to compare
-delivery sequences or insertion alternatives. An earned star unlocks the next
-shift across play sessions. On a running board, Q cycles pending pickups, 1–9 select orders by number (0 selects #10), Tab cycles riders, R changes stop order, and Space confirms the dispatch. The campaign logbook lets you open any unlocked shift and inspect contracts and personal bests.
+Open this project in Unity **2022.3.62f3**, load [MainMenu](Assets/Scenes/MainMenu.unity) and enter Play Mode. Select **Start campaign**, open Dormitory Run and start the shift. The first dispatch in the introductory shift waits for your input. Try sending Naiwa to D5 first, then drag Lulu through both D1 bubbles.
 
-Use Campus Rush > Verify reference shifts in the editor to reproduce the
-full-order, three-star results. The reference dispatches earn RM50, RM76 and RM80,
-and wait at least five seconds after each order appears. After the final delivery
-in a batch, the rider automatically returns to the nearest canteen by road.
-A returning rider can be redirected at the next road junction. Select an order
-and the returning rider to preview the new route, then click Redirect.
-Each shift has eight real seconds of Focus. Click Focus or press F to slow the shift clock and riders to 35% speed while assigning orders. Toggle it off to save the balance.
-Use the Pause button or Escape to freeze the board, resume, restart or return to the title. Audio & display is available from the title and pause menus. It includes separate music and effects levels, a delivery sound preview, fullscreen and reduced motion. The shift ends when the last order is delivered or the timer expires.
-The results panel shows on-time, late and undelivered counts, lost revenue
-by order, and the amount needed for the next star. Click an order to inspect time spent waiting, collecting and delivering. Later runs compare arrival times against the best saved run.
-Assets/Data/OrderSchedule.csv lists the release times, deadlines and fees. Shift lengths are
-86, 88 and 135 seconds. Press **M** in Dormitory Run or Lunch Rush to switch between the sector view and campus overview. Dinner Peak uses the full campus.
+## Dispatch controls
 
-Open Special dispatches from the title screen for Hostel move-in or Exam lunch. Each has six orders in two waves and its own best run. Full payout earns RM44.
+| Action | Mouse or keyboard |
+| --- | --- |
+| Quick send | Click a food bubble for automatic rider selection. |
+| Plan a batch | Drag from a rider, a dock card or a food bubble. Sweep through orders, then visit their buildings in delivery order. Release to send. Right-click cancels. |
+| Keyboard dispatch | 1–9 select or deselect orders, 0 selects order 10, Q highlights the next pickup, Tab cycles riders, R swaps stops and Space sends. |
+| Boost | Click a moving rider or the Dash button, or press Left Shift. The selected rider takes priority. |
+| Plan ahead | F toggles Focus at 35% speed, M changes the map view, ? opens help and Esc pauses. |
+| Perks | Click a supply card or press Z, X or C. Time runs at 8% during a draft. |
 
-## Dispatch strategy
+The preview shows delivery order, remaining travel time, tightest deadline margin and projected base fees. Late orders pay half. Empty couriers return automatically and can redirect at a junction. For Dinner Peak, stage an idle rider at another hub or compare the bridge with the south road when planning the single LY3 to ACC delivery. ACC is the Academic Conference Centre.
 
-naiwa carries one order at 1.8× base speed. lulu carries two at 1.0×.
-Dinner Peak adds feidudu, who carries two at 1.25× and starts at LY3 instead of B1.
+| Shift | Time | Base revenue for 1 / 2 / 3 stars | Main decision |
+| --- | --- | --- | --- |
+| Dormitory Run | 92 s | RM30 / 42 / 50 | Batch same-hostel orders with Lulu. |
+| Lunch Rush | 96 s | RM46 / 62 / 74 | Order A1 and A2 stops around class dismissal at 28–48 s. |
+| Dinner Peak | 150 s | RM48 / 64 / 76 | Coordinate three couriers around bridge traffic at 56–78 s. |
 
-- Dormitory Run pairs two D1 orders with a time-sensitive D5 delivery. naiwa
-  covers D5 while lulu batches D1. A later wave rewards using lulu for two D5 orders.
-- Lunch Rush releases urgent A3 orders alongside shorter work. lulu needs 24
-  seconds to reach A3, so both A3 orders miss their deadlines even with immediate
-  lulu dispatch. At the second wave, a batch leaving at 28s reaches A2 at 37s
-  if A2 is first, or at 43s if A1 is first. The A2 deadline is 41s.
-- Dinner Peak overlaps orders from B1 and LY3. An early B1 order to LY5
-  gives naiwa time to react. lulu has a four-second window.
-  Later, reserve naiwa for the urgent B1 run while lulu returns from A1
-  and Feidudu handles LY3 orders. The bridge to the Conference Centre runs at 35% speed from 55s to 75s. For a solo LY3-to-Conference dispatch on an empty rider, compare the bridge with the south road via B1 and A1 before sending.
+Naiwa carries one order and moves at 1.8×. Lulu carries two and earns a bonus for same-stop batches. Dinner Peak and Endless add Feidudu with two slots, faster empty returns and better bridge speed. The two special dispatches have separate records. Endless generates waves from your seed and ends on the third late or missed order.
 
-The one-, two-, and three-star revenue targets are RM43/47/50, RM61/69/76,
-and RM65/73/80. Full payout is required for three stars.
+Dash gives 2.1× speed and traffic immunity for 1.8 seconds with a seven-second cooldown. Hit traffic while dashing to earn RM1 per clear. Coffee resets the cooldown and charges Fever by 25%. On-time deliveries charge 20%, or 30% and RM3 when less than three seconds remain. Late and missed orders break the streak. Full charge gives ten seconds of Golden Fever with 1.55× speed, half Dash cooldowns and double tips. Base fees alone determine stars. The first two stars and each completed Endless wave offer perks. After all permanent upgrades are acquired, repeatable supply cards grant immediate benefits.
 
-The pixel campus uses Kenney Tiny City. Four tracks and twenty cues are generated by the project. See [asset credits](Assets/ASSET_CREDITS.md) for sources and licences. The campaign restores stars and shift access from personal best revenue. Each shift also has an optional dispatch contract. In Dinner Peak, select an idle rider to see the next pickup forecast and stage that rider at the other dining hub. Personal best revenue is saved between sessions.
+Settings includes English and Simplified Chinese, separate volume sliders, reduced motion, demo unlocks and a confirmed career reset. Demo runs cannot overwrite career records. Click any row on the results timeline to inspect waiting, pickup and delivery time against the deadline and saved best split.
 
-## Scenes and modes
+## Team walkthrough
 
-MainMenu, the three campaign shifts and EndlessRush are separate Unity 2D scenes. A persistent GameSession owns the dispatch controller and simulation. Each playable scene uses an orthographic camera and CampusWorld to draw sprite prefabs, riders, routes and delivery effects beneath the HUD.
+| Area | Implementation |
+| --- | --- |
+| Simulation | [DispatchSimulation](Assets/Scripts/Core/DispatchSimulation.cs) calculates routes, arrivals, deadlines and receipts. Arcade mode defaults off for reference checks. [ArcadeDirector](Assets/Scripts/Core/ArcadeDirector.cs) integrates speed intervals for both preview and live movement. |
+| Levels and progression | [ShiftData](Assets/Scripts/Core/ShiftData.cs) reads [shift definitions](Assets/Data/ShiftsConfig.json) and [orders](Assets/Data/OrderSchedule.csv). [EndlessController](Assets/Scripts/Levels/EndlessController.cs) generates the seeded waves. |
+| World | Each scene serializes a Grid and five Tilemaps. [CampusTerrain](Assets/Scripts/World2D/CampusTerrain.cs) paints them on load. [CampusGridMapper](Assets/Scripts/World2D/CampusGridMapper.cs) replaces display paths after the original graph has been priced. Riders and pedestrians use the [animation controllers](Assets/Animations). [RoadContact](Assets/Scripts/World2D/RoadContact.cs) handles physics triggers. |
+| Input and UI | [DispatchGesture](Assets/Scripts/UI/DispatchGesture.cs) samples pointer segments. [Slingshot](Assets/Scripts/Core/Slingshot.cs) ranks drops. [CanvasKit](Assets/Scripts/UI/CanvasKit.cs) builds the UGUI pages and binds their live fields. [UiFontProvider](Assets/Scripts/UI/UiFontProvider.cs) uses local OS fonts and dynamic TMP atlases. Install a Simplified Chinese system font for Chinese text. |
+| Audio and testing | [DispatchAudio](Assets/Scripts/Audio/DispatchAudio.cs) mixes the score and cues. [CreateScenes](Assets/Scripts/Editor/CreateScenes.cs) checks assets and regression suites. [DispatchCapture](Assets/Scripts/UI/DispatchCapture.cs) runs only in a capture build. |
 
-Choose **Endless Rush** on the title screen and enter a seed to replay the same sequence of waves. Three late or missed orders end the run. **Settings** switches the interface between English and 简体中文. Under **Demo & Save Tools**, Demo Mode opens all shifts for a presentation and protects career records during demo runs. **Reset Career & Tutorial** asks for confirmation, clears saved runs and restarts the guided first shift.
+## Assets and reproduction
 
-## Verify, build and capture
+See the [asset register](Assets/ASSET_CREDITS.md) and [local Kenney licence](Assets/Sprites/KenneyTinyCity/License.txt). The score and cues are synthesized without external samples. Run `python3 Tools/generate_shift_audio.py` with NumPy installed to regenerate all 24 WAVs and their [SHA-256 manifest](Tools/shift_audio.sha256). Every build verifies those checksums. The project supplies its own TMP settings, line-breaking rules and SDF shader. No TMP example resources or font files need importing.
 
-Run the following from the project root with the project closed in Unity. Adjust the editor path for your installation.
+The committed scenes and sprites are ready to run. To rebuild generated art and scenes after editing the generators, use **Campus Rush > Create playable scenes** or run `CreateScenes.Run` in batchmode. This rewrites the five scene files. Edit the source localization JSON in Assets/Data. Unity mirrors it into Resources on import.
+
+## Verify, capture and release
+
+Close the project in the editor first. From this directory on macOS run the following commands.
 
 ```sh
 UNITY=/Applications/Unity/Hub/Editor/2022.3.62f3/Unity.app/Contents/MacOS/Unity
 "$UNITY" -batchmode -quit -projectPath "$PWD" -executeMethod CreateScenes.Verify -logFile -
+"$UNITY" -batchmode -quit -projectPath "$PWD" -executeMethod BuildGame.Build -campusTarget mac -campusCaptureBuild -logFile -
+CAMPUS_SHOTS="$PWD/Builds/ReportScreenshots" \
+  Builds/Capture/Mac/CampusRush_v3.app/Contents/MacOS/* -campusCapture \
+  -screen-fullscreen 0 -screen-width 1280 -screen-height 800 -logFile "$PWD/Builds/report-player.log"
+"$UNITY" -batchmode -quit -projectPath "$PWD" -executeMethod BuildGame.Build -campusTarget mac -logFile -
 ```
 
-The verifier checks scene and prefab hierarchies, five reference payouts, crowd and bridge timing, passive abilities, combos, three seeded waves, camera projection, audio and effects, localization, demo records and tutorial reset. Every build runs it before packaging the enabled scenes in build order.
+The player capture needs a graphical session. It uses an isolated career prefix, checks text overflow, drives a swipe and a physical traffic collision, and logs `CAMPUS_CAPTURE_COMPLETE` on success. The regular app goes to `Builds/Mac/CampusRush_v3.app`. The capture build and the release have separate destinations. Builds, screenshots and logs are local outputs excluded by Git.
 
-Install the destination playback engine through Unity Hub → Installs → 2022.3.62f3 → Add modules. For Windows x64 choose **Windows Build Support (Mono)**. For a browser build choose **WebGL Build Support**.
-
-```sh
-build_campus() {
-  "$UNITY" -batchmode -quit -projectPath "$PWD" -executeMethod BuildGame.Build "$@" -logFile -
-}
-build_campus -campusTarget mac       # Builds/Mac/CampusRush_v2.app
-build_campus -campusTarget windows   # Builds/Windows/CampusRush.exe
-build_campus -campusTarget webgl     # Builds/WebGL/index.html
-```
-
-You can also set `CAMPUS_TARGET` to `mac`, `windows` or `webgl`. With neither option the build uses the editor’s active target. Set `CAMPUS_BUILD_OUTPUT` to change the output root. Distribute the entire Windows output folder and serve the WebGL output through an HTTP server.
-
-To generate the 14 Assignment 2 report figures, build a capture-enabled player and launch it with a graphical display. Run these commands from the project root on macOS.
-
-```sh
-build_campus -campusTarget mac -campusCaptureBuild
-CAMPUS_SHOTS="Builds/ReportScreenshots" \
-  Builds/Mac/CampusRush_v2.app/Contents/MacOS/* -campusCapture \
-  -screen-fullscreen 0 -screen-width 1120 -screen-height 810 -logFile "$PWD/Builds/report-player.log"
-```
-
-The player writes English and Chinese title screens, Credits, Settings, three frames for each campaign shift and a seeded Endless frame. It uses a temporary QA career, cleans up after capture and exits with `CAMPUS_CAPTURE_COMPLETE` in the player log on success. Omit `-campusCaptureBuild` to produce a release. Both variants use the same destination unless you select another output root.
-
-See [the complete provenance register](Assets/ASSET_CREDITS.md).
+The editor verifier checks the five scenes, prefab scripts, sliced sprites, animation graphs, font glyphs, bilingual key parity, career reset, 24 clips, five reference shifts, seeded waves, route timing and arcade behavior. The expected reference totals in RM are 50, 76 and 80 for the campaign, plus 44 for each special shift.

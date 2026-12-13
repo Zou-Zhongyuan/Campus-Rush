@@ -50,7 +50,7 @@ internal static class PixelAndUiAssetGenerator
         for(int y=0;y<size;y++)
         for(int x=0;x<size;x++) texture.SetPixel(x,y,paint(x,y));
         texture.Apply();
-        string path=Folder+name+".png";
+        string path=name=="particle-dot" ? "Assets/Resources/CampusArt/particle-dot.png" : Folder+name+".png";
         File.WriteAllBytes(path,texture.EncodeToPNG());
         UnityEngine.Object.DestroyImmediate(texture);
         AssetDatabase.ImportAsset(path);
@@ -105,6 +105,7 @@ internal static class PixelAndUiAssetGenerator
                 return new Color(1,1,1,Mathf.Clamp01(edge)*alpha);
             },64,shape=="pill"?31:19);
         Make("ring",(x,y)=>new Color(1,1,1,Mathf.Clamp01(3.2f-Mathf.Abs(Radius(x,y,64)-28))),64);
+        Make("particle-dot",(x,y)=>new Color(1,1,1,Mathf.Clamp01(8-Radius(x,y,16))));
         Make("coin",(x,y)=>{
             float r=Radius(x,y,16);
             if(r>7.4f) return Color.clear;

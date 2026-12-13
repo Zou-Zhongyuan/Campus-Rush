@@ -22,22 +22,33 @@ public partial class Dispatch
         }
     }
 
+    RectTransform clearReward;
     void OnRoadContact(Vector2 point,int tip)
     {
-        Popup(point,tip==0?L("ESPRESSO!","咖啡补给！"):L($"+RM{tip} CLEAR!", $"+RM{tip} 开路！"),Gold);
+        // Several bodies can overlap one Dash. Keep the newest bell readable.
+        if(clearReward) Destroy(clearReward.gameObject);
+        clearReward=Popup(point,tip==0?L("ESPRESSO!","咖啡补给！"):L($"+RM{tip} CLEAR!", $"+RM{tip} 开路！"),Gold);
         if(reducedMotion) return;
-        if(tip>0) Popup(point+Vector2.up*1.6f,"!",Coral);
+        if(tip>0 && clearReward)
+        {
+            var exclamation=Panel(clearReward,-35,2,32,32,Coral,"pill");
+            Label(exclamation,0,0,32,32,"!",21,Ink,true);
+        }
         world.Burst(point,18,Gold,4);
         punchUntil=Time.unscaledTime+.16f;
     }
 
+    readonly Dictionary<int,RectTransform> receipts=new Dictionary<int,RectTransform>();
     void OnDelivery(Order order)
     {
         if(!world || !InGame || world.terrain.sector!=simulation.level) return;
         var pos=simulation.positions[order.drop];
         bool clutch=order.due-order.deliveredAt<3 && order.payout==order.fee;
         string message=clutch?L("CLUTCH! ","压哨！ "):order.batchMate?.state==2?L("BATCH ","拼单 "):"";
-        Popup(pos,message+$"+RM{order.payout+order.tips:0.#}  x{simulation.streak}",order.payout==order.fee?Gold:Coral);
+        if(receipts.TryGetValue(order.drop,out var previous) && previous) Destroy(previous.gameObject);
+        float credited=order.payout+order.tips;
+        if(order.batchMate?.state==2) credited+=order.batchMate.payout+order.batchMate.tips;
+        receipts[order.drop]=Popup(pos,message+$"+RM{credited:0.#}  x{simulation.streak}",order.payout==order.fee?Gold:Coral);
         if(reducedMotion) return;
         world.Burst(pos,18,Gold,4);
         pulses[order.drop]=Time.unscaledTime;
@@ -63,25 +74,26 @@ public partial class Dispatch
         animate(0);
     }
 
-    void Popup(Vector2 point,string text,Color tint)
+    RectTransform Popup(Vector2 point,string text,Color tint)
     {
-        if(!page || screen!=View.Game) return;
+        if(!page || screen!=View.Game) return null;
         var start=Map(point);
-        float width=text=="!"?32:208;
+        float width=text=="!"?32:Mathf.Min(212,text.Length*11+28);
         var bubble=Panel(page,0,0,width,36,Ink,"pill");
         Label(bubble,4,0,width-8,36,text,18,tint,true);
         AnimateUi(bubble,.88f,t=>Move(bubble,Mathf.Clamp(start.x,width/2,W-width/2),
-            Mathf.Max(130,start.y-48-(reducedMotion?0:56*t))));
+            Mathf.Max(130,start.y-60-(reducedMotion?0:28*t))));
+        return bubble;
     }
 
     void FlyCoins(Vector2 point,int count)
     {
-        if(!page || !cash) return;
+        if(!coinLayer || !cash) return;
         Vector2 start=Map(point),end=new Vector2(W/2-184,47);
         for(int i=0;i<count;i++)
         {
             int n=i;
-            var coin=Panel(page,0,0,30,30,Color.white,"coin");
+            var coin=Panel(coinLayer,0,0,30,30,Color.white,"coin");
             AnimateUi(coin,.54f+n*.065f,t=>{
                 Vector2 pos=Vector2.Lerp(start,end,t*t)+new Vector2((n-2)*38,-112-n*10)*(4*t*(1-t));
                 Move(coin,pos.x,pos.y);
@@ -112,7 +124,7 @@ public partial class Dispatch
     void FeverFrame()
     {
         var rim=ImageAt(page,0,0,W,H,Gold,"rim");
-        var banner=Panel(page,W/2-171,114,342,38,Gold,"pill");
+        var banner=Panel(page,W/2-171,simulation.level==2?H/2+25:114,342,38,Gold,"pill");
         var text=Label(banner,6,0,330,38,"",17,Ink,true);
         Bind(()=>{
             rim.enabled=Arcade.Fever;
@@ -133,7 +145,8 @@ public partial class Dispatch
             Click(card,()=>ChoosePerk(slot));
             var key=Panel(card,20,19,48,44,RiderColors[i]);
             Label(key,0,0,48,44,"ZXC"[i].ToString(),24,Ink,true);
-            ImageAt(card,229,13,56,56,Color.white,perk==Perk.Espresso?"coffee":perk==Perk.Vip?"coin":"bolt");
+            string[] icons={"bolt","burger","ring","coffee","coin","star"};
+            ImageAt(card,229,13,56,56,Color.white,icons[(int)perk]);
             var (name,detail)=PerkInfo(perk);
             Label(card,18,81,270,43,name,23,RiderColors[i]);
             Label(card,18,135,270,114,detail,19,Cream,false,true);
@@ -149,7 +162,7 @@ public partial class Dispatch
         switch(perk)
         {
             case Perk.Motor: return (L("Overclocked Motor","涡轮电机"),L("All riders move 22% faster. Dash lasts 0.6s longer.","全员速度提升 22%，冲刺延长 0.6 秒。"));
-            case Perk.Thermal: return (L("Double Thermal Box","双层保温箱"),L("Naiwa carries two. Active orders gain 4s on their deadline.","奈娃容量增至两单，场上订单时限延长 4 秒。"));
+            case Perk.Thermal: return (L("Double Thermal Box","双层保温箱"),L("Naiwa carries two. Active orders gain 4s on their deadline.","奶娃容量增至两单，场上订单时限延长 4 秒。"));
             case Perk.Airhorn: return (L("Sonic Airhorn","声波电铃"),Arcade.Has(perk)?L("Reset every Dash cooldown.","全员冲刺冷却清零。"):
                 L("Dash cooldown drops 40%. Each clear now earns RM2.","冲刺冷却缩短 40%，每次开路奖励 RM2。"));
             case Perk.Espresso: return (L("Espresso Airdrop","冰美式空投"),L("Drop three coffees. Each resets Dash and gives 30% Fever.","空投三杯咖啡，每杯重置冲刺并增加 30% 狂热。"));
