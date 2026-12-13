@@ -6,13 +6,16 @@ using UnityEngine;
 
 public partial class Dispatch : MonoBehaviour
 {
-    readonly DispatchSimulation simulation = new DispatchSimulation();
+    readonly DispatchSimulation simulation = new DispatchSimulation { arcadeMode=true };
     int unlocked;
     void Setup(int index,bool special=false)
     {
         overview=paused=confirmReset=false;
         if(demoRun && !demoMode) guideEnabled=!PlayerPrefs.HasKey(TutorialKey);
         demoRun=demoMode || (demoRun && !special && index>unlocked);
+        CancelStroke();
+        pulses.Clear();
+        hitUntil=punchUntil=flashUntil=0;
         simulation.Setup(index,special);
         CampusGridMapper.Apply(simulation);
         pickupIndex=-1;
@@ -105,6 +108,7 @@ public partial class Dispatch : MonoBehaviour
 
     void SetPaused(bool value)
     {
+        CancelStroke();
         paused=value;
         Refresh();
     }
@@ -116,13 +120,9 @@ public partial class Dispatch : MonoBehaviour
         Refresh();
     }
 
-    void OnDelivery(Order order)
-    {
-        if(world && !reducedMotion) world.Burst(simulation.positions[order.drop],15,Gold,3);
-    }
-
     void Update()
     {
+        feverActive=Arcade.Fever;
         UpdateMusicMix();
         if(captureActive) return;
         if(Input.GetKeyDown(KeyCode.Escape))
@@ -139,8 +139,24 @@ public partial class Dispatch : MonoBehaviour
             if(Input.GetKeyDown(KeyCode.Space)) StartShift();
             return;
         }
-        DispatchKeys();
+        if(!reducedMotion && Time.unscaledTime<hitUntil) return;
+        float delta=Time.unscaledDeltaTime;
+        if(PresentedDraft)
+        {
+            delta*=.08f;
+            if(Input.GetKeyDown(KeyCode.Z)) ChoosePerk(0);
+            else if(Input.GetKeyDown(KeyCode.X)) ChoosePerk(1);
+            else if(Input.GetKeyDown(KeyCode.C)) ChoosePerk(2);
+        }
+        else
+        {
+            GestureInput();
+            if(stroke==null) DispatchKeys();
+        }
         if(simulation.level==0 && !simulation.challenge && !simulation.firstDispatchDone) return;
-        simulation.Advance(simulation.clock+simulation.ShiftDelta(Time.unscaledDeltaTime));
+        int wave=simulation.endless?.Wave??0;
+        simulation.Advance(simulation.clock+simulation.ShiftDelta(delta));
+        if(PresentedDraft || simulation.finished) CancelStroke();
+        if(wave!=(simulation.endless?.Wave??0)) Refresh();
     }
 }

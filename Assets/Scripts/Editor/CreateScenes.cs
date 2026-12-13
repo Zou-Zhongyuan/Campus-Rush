@@ -18,6 +18,7 @@ public static class CreateScenes
         var simulation=new DispatchSimulation();
         simulation.VerifyReferenceShifts();
         simulation.VerifyMilestoneTwo();
+        VerifyV3Arcade();
         VerifyCamera();
         Localization.Load();
         if(Resources.Load<TextAsset>(Localization.ResourceName).text!=System.IO.File.ReadAllText(LocalizationBake.Source))
@@ -44,6 +45,8 @@ public static class CreateScenes
                 throw new InvalidOperationException("Unbound delivery burst in "+scene);
         Debug.Log("M3 verified all 24 audio resources, route shader, delivery burst and asset credits.");
     }
+
+    public static void VerifyV3Arcade() => ArcadeVerification.Run();
 
     static void VerifySceneAssets()
     {

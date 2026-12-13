@@ -5,6 +5,8 @@ using UnityEngine;
 
 public sealed class DispatchSimulation
 {
+    internal bool arcadeMode;
+    internal ArcadeDirector arcade;
     internal class Order
     {
         public int pickup, drop, release, due, fee, state;
@@ -27,7 +29,9 @@ public sealed class DispatchSimulation
     {
         public string name, art;
         public int capacity, node;
-        public bool facesLeft, repositioning;
+        public bool facesLeft, repositioning, emptyLeg;
+        public float readyAt, dashUntil;
+        public int EffectiveCapacity => capacity;
         public float legSpeed;
         public float EmptySpeed => art=="cruise" ? speed*1.25f : speed;
         public float speed, arrival, departure, previousMapX;
@@ -71,9 +75,10 @@ public sealed class DispatchSimulation
         return (0,0,1);
     }
 
-    internal float EdgeArrival(int a,int b,float speed,float start,Rider rider=null)
+    internal float EdgeArrival(int a,int b,float speed,float start,Rider rider=null,bool empty=false)
     {
         var hazard=Traffic(a,b,rider);
+        if(arcadeMode && rider!=null) return arcade.Travel(roads[a,b],speed,start,rider,empty,hazard,false);
         float seconds=roads[a,b]/speed;
         float clear=Mathf.Max(0,hazard.begin-start);
         float overlap=Mathf.Clamp((seconds-clear)/hazard.factor,0,Mathf.Max(0,hazard.end-start-clear));
@@ -82,15 +87,16 @@ public sealed class DispatchSimulation
     internal float EdgeProgress(int a,int b,float speed,float start,Rider rider=null)
     {
         var hazard=Traffic(a,b,rider);
+        if(arcadeMode && rider!=null) return arcade.Travel(roads[a,b],speed,start,rider,rider.emptyLeg,hazard,true);
         float overlap=Mathf.Max(0,Mathf.Min(clock,hazard.end)-Mathf.Max(start,hazard.begin));
         return Mathf.Clamp01((clock-start-overlap*(1-hazard.factor))*speed/roads[a,b]);
     }
-    internal float Arrival(int node,int target,float speed,float start,Rider rider=null)
+    internal float Arrival(int node,int target,float speed,float start,Rider rider=null,bool empty=false)
     {
         while(node!=target)
         {
             int following=next[node,target];
-            start=EdgeArrival(node,following,speed,start,rider);
+            start=EdgeArrival(node,following,speed,start,rider,empty);
             node=following;
         }
         return start;
@@ -227,10 +233,12 @@ public sealed class DispatchSimulation
         riders=index==2
             ? new[]{new Rider("swift",1,1.8f,0),new Rider("cargo",2,1,0),new Rider("cruise",2,1.25f,2)}
             : new[]{new Rider("swift",1,1.8f,0),new Rider("cargo",2,1,0)};
+        arcade=arcadeMode?new ArcadeDirector(this,305+index):null;
     }
     internal void StartEndless(int seed)
     {
         endless=new EndlessController(seed);
+        if(arcadeMode) arcade=new ArcadeDirector(this,seed);
         NextEndlessWave();
     }
 
@@ -250,8 +258,9 @@ public sealed class DispatchSimulation
         rider.repositioning=true;
         rider.route.Add(new Stop{waypoint=target});
         rider.departure=clock;
+        rider.emptyLeg=true;
         rider.legSpeed=rider.EmptySpeed;
-        rider.arrival=Arrival(rider.node,target,rider.legSpeed,clock,rider);
+        rider.arrival=Arrival(rider.node,target,rider.legSpeed,clock,rider,true);
         Sound?.Invoke("send",.55f);
     }
 
@@ -286,7 +295,7 @@ public sealed class DispatchSimulation
                         expired=order;
                 if(expired!=null)
                 {
-                    expired.strike=true; streak=0;
+                    expired.strike=true; streak=0; arcade?.Miss();
                     if(expired.state==0) { expired.state=3; selected.Remove(expired); }
                     if(++endless.Strikes>=3) { clock=expired.due; break; }
                     continue;
@@ -307,9 +316,10 @@ public sealed class DispatchSimulation
                     if(++streak>=2) stop.order.tips++;
                     var mate=stop.order.batchMate;
                     if(mate!=null && mate.state==2 && mate.payout==mate.fee) stop.order.tips+=2;
-                    comboTips+=stop.order.tips;
                 }
                 else streak=0;
+                arcade?.Delivery(stop.order,rider);
+                comboTips+=stop.order.tips;
                 if(contractOrders.Contains(stop.order) && contractOrders.All(o=>o.state==2 && o.payout==o.fee))
                 {
                     if(!contractEarned) Sound?.Invoke("contract_earned",.7f);
@@ -326,8 +336,9 @@ public sealed class DispatchSimulation
             if(rider.route.Count>0)
             {
                 rider.departure=rider.arrival;
+                rider.emptyLeg=rider.Returning;
                 rider.legSpeed=rider.Returning?rider.EmptySpeed:rider.speed;
-                rider.arrival=Arrival(rider.node,rider.route[0].Node,rider.legSpeed,rider.departure,rider);
+                rider.arrival=Arrival(rider.node,rider.route[0].Node,rider.legSpeed,rider.departure,rider,rider.emptyLeg);
             }
         }
         if(clock<limits[level])
@@ -342,8 +353,8 @@ public sealed class DispatchSimulation
         if(allDelivered || clock>=limits[level] || endless!=null && (endless.Strikes>=3 || orders.All(o=>o.state>=2)))
         {
             int missed=orders.Count(o=>o.state!=2);
-            if(missed>0 && endless==null) streak=0;
-            if(endless!=null && endless.Strikes<3) { NextEndlessWave(); return; }
+            if(missed>0 && endless==null) { streak=0; arcade?.Miss(); }
+            if(endless!=null && endless.Strikes<3) { arcade?.WaveCleared(); NextEndlessWave(); return; }
             running=false; finished=true;
             Settled?.Invoke();
             Sound?.Invoke(EarnedStars()>0?"win":"late",.8f);
@@ -358,7 +369,7 @@ public sealed class DispatchSimulation
         {
             int following=next[node,goal];
             float departure=eta;
-            eta=EdgeArrival(node,following,rider.legSpeed,eta,rider);
+            eta=EdgeArrival(node,following,rider.legSpeed,eta,rider,rider.emptyLeg);
             if(eta>=clock) return (following,eta,node,departure);
             node=following;
         }
@@ -475,6 +486,7 @@ public sealed class DispatchSimulation
         if(rider.route.Count==0)
         {
             rider.departure=clock;
+            rider.emptyLeg=false;
             rider.legSpeed=rider.speed;
             rider.arrival=Arrival(rider.node,route[0].Node,rider.legSpeed,clock,rider);
         }

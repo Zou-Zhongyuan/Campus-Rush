@@ -32,9 +32,13 @@ public partial class Dispatch
                 Vector2 point=RiderPoint(i);
                 if(Mathf.Abs(point.x-rider.previousMapX)>.001f) rider.facesLeft=point.x<rider.previousMapX;
                 rider.previousMapX=point.x;
-                world.ShowRider(i,rider.art,point,rider.facesLeft,rider.route.Count, false,reducedMotion);
-                if(rider.route.Count>0 && !(CanSend && Current==rider)) Navigation(rider,rider.route,RiderColors[i]);
+                world.ShowRider(i,rider.art,point,rider.facesLeft,rider.route.Count,rider.dashUntil>simulation.clock,reducedMotion);
+                if(rider.route.Count>0 && !(CanSend && Current==rider)) Navigation(rider,rider.route,Time.unscaledTime<flashUntil?Gold:RiderColors[i]);
             }
+            world.Traffic(simulation,HazardActive,reducedMotion,paused || screen!=View.Game ||
+                simulation.finished || !simulation.running || PresentedDraft,OnRoadContact);
+            DrawStroke();
+            Feedback();
             if(CanSend)
             {
                 var preview=simulation.Plan(Current);

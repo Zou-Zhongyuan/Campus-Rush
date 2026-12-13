@@ -18,6 +18,7 @@ public partial class Dispatch
     {
         if(simulation.finished) { Results(); return; }
         if(paused) { PauseMenu(); return; }
+        if(PresentedDraft) { PerkMenu(); return; }
         if(!simulation.running)
         {
             var panel=Modal(DisplayShiftName,620,400);
@@ -39,6 +40,8 @@ public partial class Dispatch
         for(int i=0;i<simulation.riders.Length;i++) RiderCard(i);
         Dashboard();
         DispatchBar();
+        FeverFrame();
+        GesturePreview();
     }
 
     void Nameplate(int node)
@@ -60,7 +63,7 @@ public partial class Dispatch
     {
         var card=Panel(page,0,0,88,94,Glass);
         bubbles.Add(order,card);
-        Click(card,()=>ToggleOrder(order));
+        card.GetComponent<Image>().raycastTarget=true;
         var ring=Meter(card,20,5,48,48,Mint,"ring");
         ImageAt(card,29,14,30,30,Color.white,Food[index%4]);
         var text=Label(card,2,51,84,22,"#"+(index+1)+"   "+Code(order.drop),16,Cream,true);
@@ -117,7 +120,7 @@ public partial class Dispatch
                 Mathf.MoveTowards(cashValue,simulation.TotalRevenue,Time.unscaledDeltaTime*65);
             cash.text=$"RM {cashValue:0.#}";
             combo.text=L("COMBO  x","连击  x")+simulation.streak;
-            fever.fillAmount=Mathf.Clamp01(simulation.streak/5f);
+            fever.fillAmount=Arcade.Fever?(Arcade.FeverEnd-simulation.clock)/10:Arcade.Charge/100f;
             heat.text=L("FEVER   ","狂热   ")+fever.fillAmount.ToString("P0");
             focus.GetComponentInChildren<TMP_Text>().text=(simulation.focusActive?"0.35x":L("Focus","专注"))+$"  F  {simulation.focusLeft:0}s";
             focus.GetComponent<Image>().color=simulation.focusActive?Mint:Slate;
@@ -130,7 +133,7 @@ public partial class Dispatch
         var tint=RiderColors[index];
         var card=Panel(page,W/2+(index-simulation.riders.Length*.5f)*372+9,H-114,354,96,Glass);
         docks.Add(card);
-        Click(card,()=>simulation.riderIndex=index);
+        card.GetComponent<Image>().raycastTarget=true;
         var outline=ImageAt(card,0,0,354,96,tint,"rim");
         var portrait=Panel(card,14,16,64,64,tint);
         var head=ImageAt(portrait,8,7,48,48,Color.white);
@@ -141,16 +144,26 @@ public partial class Dispatch
         var status=Label(card,92,39,170,23,"",16,tint);
         Label(card,92,62,170,24,index==0?L("Crowd agility","灵活穿行"):index==1?L("Batch bonus","拼单奖励"):L("Fast return","快速返程"),14,Fog);
         var boost=Panel(card,273,12,67,72,Slate);
-        Meter(boost,14,4,39,39,tint,"ring");
+        Click(boost,()=>Dash(index));
+        var charge=Meter(boost,14,4,39,39,tint,"ring");
+        var marker=Panel(page,0,0,24,24,Ink,"pill");
+        var badge=Meter(marker,1,1,22,22,tint,"ring");
+        ImageAt(marker,6,6,12,12,tint,"bolt");
         ImageAt(boost,22,12,23,23,tint,"bolt");
-        Label(boost,1,44,65,22,"DASH",14,Cream,true);
+        var boostText=Label(boost,1,44,65,22,"DASH",14,Cream,true);
         Bind(()=>{
+            float left=Mathf.Max(0,r.readyAt-simulation.clock);
+            charge.fillAmount=badge.fillAmount=1-Mathf.Clamp01(left/Arcade.Cooldown);
+            boostText.text=left>0?$"{left:0.0}s":L("DASH","冲刺");
+            var p=Map(RiderPoint(index)+Vector2.up*.4f);
+            Move(marker,p.x,p.y-27);
+            marker.gameObject.SetActive(r.route.Count>0);
             outline.enabled=Current==r;
             slots.text=new string('●',r.Load)+new string('○',r.capacity-r.Load);
             status.text=r.route.Count==0?L("Ready","就绪")+"   /   "+Code(r.node):
                 (r.Returning?L("Return","返回"):L("Next","前往"))+"   /   "+Code(r.route[0].Node);
             bool hover=RectTransformUtility.RectangleContainsScreenPoint(card,Input.mousePosition);
-            float scale=reducedMotion?1:hover?1.08f:1;
+            float scale=reducedMotion?1:hover || stroke!=null && Current==r?1.08f:1;
             card.localScale=Vector3.Lerp(card.localScale,Vector3.one*scale,Time.unscaledDeltaTime*14);
         });
     }

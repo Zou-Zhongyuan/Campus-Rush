@@ -139,7 +139,7 @@ public partial class Dispatch
         if(scale<=0) return;
         W=canvasRoot.rect.width/scale;
         H=canvasRoot.rect.height/scale;
-        string key=$"{screen}/{paused}/{simulation.running}/{simulation.finished}/{Localization.Chinese}/{Screen.width}/{Screen.height}";
+        string key=$"{screen}/{PresentedDraft}/{paused}/{simulation.running}/{simulation.finished}/{Localization.Chinese}/{Screen.width}/{Screen.height}";
         if(currentLayout!=key)
         {
             currentLayout=key;

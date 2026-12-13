@@ -22,6 +22,11 @@ public partial class Dispatch
     }
     void DispatchKeys()
     {
+        if(Input.GetKeyDown(KeyCode.LeftShift))
+        {
+            int moving=Array.FindIndex(simulation.riders,r=>r.route.Count>0 && r.readyAt<=simulation.clock);
+            Dash(Current.route.Count>0 && Current.readyAt<=simulation.clock || moving<0?simulation.riderIndex:moving);
+        }
         if(Input.GetKeyDown(KeyCode.M)) overview=!overview;
         if(Input.GetKeyDown(KeyCode.F)) simulation.ToggleFocus();
         if(Input.GetKeyDown(KeyCode.Tab)) simulation.riderIndex=(simulation.riderIndex+1)%simulation.riders.Length;
