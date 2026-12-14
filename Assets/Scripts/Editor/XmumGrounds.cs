@@ -4,17 +4,17 @@ using static CampusGridMapper;
 
 internal static partial class XmumPixelArchitect
 {
-    const int Grass=0x95CE78, Water=0x40BBC6, Paving=0xE8D5AA, Asphalt=0x67747D;
+    const int Grass=0xB9CC76, Water=0x54B6B0, Paving=0xEBDAB1, Asphalt=0xAAA296;
     static void Grounds(AtlasBuilder atlas)
     {
         for(int n=0;n<4;n++)
         {
             var a=new Canvas(1,1);
-            a.Box(0,0,16,16,n==1?0x8FC975:Grass);
+            a.Box(0,0,16,16,n==1?0xB4C571:Grass);
             if(n==2)
             {
-                a.Dot(8,6,0x65A86A); a.Dot(7,7,0x65A86A);
-                a.Dot(10,7,0x65A86A); a.Dot(4,13,0xB9DF7A);
+                a.Dot(8,6,0x8BAD57); a.Dot(7,7,0x8BAD57);
+                a.Dot(10,7,0x8BAD57); a.Dot(4,13,0xB9DF7A);
             }
             if(n==3)
             {
@@ -23,6 +23,25 @@ internal static partial class XmumPixelArchitect
             }
             atlas.Add("lawn"+n,a);
         }
+        // Keep the quiet parchment margins from the original campus map.
+        var paper=new Canvas(2,2);
+        var random=new System.Random(1086);
+        int Grain() => random.Next(22)==0?0xF8E9CD:random.Next(22)==0?0xEDDBB9:0xF4E3C4;
+        for(int j=0;j<paper.pixels.Length;j++) paper.pixels[j]=RGB(Grain());
+        atlas.Add("margin",paper);
+        var rim=new Canvas(3,3);
+        for(int j=0;j<48;j++)
+        for(int i=0;i<48;i++)
+        {
+            float dx=Mathf.Max(0,Mathf.Abs(i-23.5f)-7.5f);
+            float dy=Mathf.Max(0,Mathf.Abs(j-23.5f)-7.5f);
+            float d=Mathf.Sqrt(dx*dx+dy*dy)+random.Next(-1,2);
+            rim.Dot(i,j,d<2?Grass:d<4?0xC9D284:d<6?0xDEDB9C:d<8?0xECE1B2:Grain());
+        }
+        atlas.Add("rim",rim);
+        var lake=new Canvas(1,1);
+        lake.Box(0,0,16,16,Water);
+        atlas.Add("water",lake);
         for(int frame=0;frame<2;frame++)
         {
             var a=new Canvas(1,1);
@@ -33,7 +52,10 @@ internal static partial class XmumPixelArchitect
             atlas.Add("lake"+frame,a);
         }
         var pad=new Canvas(1,1);
-        pad.Oval(8,7,7,6,Ink);
+        // Road markers belong to active shifts. Back each marker with
+        // asphalt because it replaces one whole tile of the street layer.
+        pad.Box(0,0,16,16,Asphalt);
+        pad.Oval(8,7,8,7,Ink);
         pad.Oval(8,8,7,6,Gold);
         pad.Oval(8,8,5,4,Deep);
         atlas.Add("pad",pad);
@@ -60,18 +82,23 @@ internal static partial class XmumPixelArchitect
 
     static Canvas Shore()
     {
-        var a=new Canvas(40,18);
+        var a=new Canvas(38,18);
         for(int y=0;y<a.h;y++)
         for(int x=0;x<a.w;x++)
         {
             float d=Bank(WorldPixel(x,y,LakeOrigin))*16;
-            if(d>15) continue;
-            int c=d < -6 ? Water : d < -3 ? 0x59D1C5 : d < -1 ? 0x8FE3CD :
-                d<0?0x327E86 : d<2?0x998173 : d<4?Stone : d<5?Shade :
-                d<12?Stonework(x,y):d<13?0x8E9564:0x72B363;
+            if(d>8) continue;
+            int c=d < -6 ? Water : d < -3 ? 0x70C7B9 : d < -1 ? 0x9BDBC6 :
+                d<0?0x327E86 : d<1.5f?0x998173 : d<3?Stone : d<4?White : d<5?0x919758:0xA9BB69;
             a.Dot(x,y,c);
         }
-        // Partial shore tiles are opaque on the ground layer.
+        FillGrassEdges(a);
+        return a;
+    }
+
+    // Partial ground tiles replace the lawn and must be opaque.
+    static void FillGrassEdges(Canvas a)
+    {
         for(int j=0;j<a.h;j+=16)
         for(int i=0;i<a.w;i+=16)
         {
@@ -82,28 +109,28 @@ internal static partial class XmumPixelArchitect
             for(int y=j;y<j+16;y++)
             for(int x=i;x<i+16;x++) if(a.pixels[y*a.w+x].a==0) a.Dot(x,y,Grass);
         }
-        return a;
     }
 
     // Rasterize the union of round-ended strokes, then shade the boundaries
     // once. Shared edges cannot leave kerbs running through junctions.
     static Canvas StreetPlan()
     {
-        var a=new Canvas(69,64);
+        var a=new Canvas(85,53);
         var nearest=new float[a.w*a.h];
         var stripe=new bool[nearest.Length];
+        Vector2 Pixel(Vector2 point)=>(point-RoadOrigin)*16+Vector2.one*7.5f;
         void Stroke(Vector2[] path,bool walk)
         {
+            float run=0;
             for(int i=1;i<path.Length;i++)
             {
-                Vector2 v=path[i]-path[i-1];
-                if(path[i-1]==Bridge[0] && path[i]==Bridge[1]) continue;
-                Vector2 start=(path[i-1]-RoadOrigin)*16+Vector2.one*7.5f;
-                Vector2 end=start+16*v;
-                Vector2 unit=v.normalized;
-                float len=v.magnitude*16;
-                for(int y=Math.Max(0,(int)Math.Min(start.y,end.y)-13);y<=Math.Min(a.h-1,Math.Max(start.y,end.y)+13);y++)
-                for(int x=Math.Max(0,(int)Math.Min(start.x,end.x)-13);x<=Math.Min(a.w-1,Math.Max(start.x,end.x)+13);x++)
+                if(walk && Array.IndexOf(Bridge,path[i-1])>=0 && Array.IndexOf(Bridge,path[i])>=0) continue;
+                Vector2 start=Pixel(path[i-1]),end=Pixel(path[i]);
+                Vector2 unit=(end-start).normalized;
+                float len=(end-start).magnitude;
+                bool arterial=path[i].y<=-22 || path[i-1].x>=36;
+                for(int y=Math.Max(0,(int)Math.Min(start.y,end.y)-16);y<=Math.Min(a.h-1,Math.Max(start.y,end.y)+16);y++)
+                for(int x=Math.Max(0,(int)Math.Min(start.x,end.x)-16);x<=Math.Min(a.w-1,Math.Max(start.x,end.x)+16);x++)
                 {
                     Vector2 pixel=new Vector2(x,y)-start;
                     float t=Mathf.Clamp(Vector2.Dot(pixel,unit),0,len);
@@ -111,95 +138,147 @@ internal static partial class XmumPixelArchitect
                     int p=y*a.w+x;
                     if(walk)
                     {
-                        if(d<8) a.Dot(x,y,d<7?Stonework(x,y):Shade);
+                        if(d<6 && (d<5 || a.pixels[p].a==0))
+                            a.Dot(x,y,d<4.5f?0xF8E7BA:0xD2BA8B);
                     }
-                    else if(d<11)
+                    else
                     {
-                        if(nearest[p]==0 || d<nearest[p]) nearest[p]=d;
-                        if(d<.76f && t>5 && t<len-5 && (int)t%14<7) stripe[p]=true;
+                        float depth=(arterial?14:9)-d;
+                        if(depth>nearest[p]) nearest[p]=depth;
+                        if(arterial && d<.8f && (run+t)%24<11) stripe[p]=true;
                     }
                 }
+                run+=len;
             }
         }
-        for(int i=1;i<Walks.Length;i++) Stroke(Walks[i],true);
+        foreach(var path in Trails()) Stroke(path,true);
         foreach(var path in Streets()) Stroke(path,false);
         for(int p=0;p<nearest.Length;p++)
         {
-            float d=nearest[p];
-            if(d>0) a.Dot(p%a.w,p/a.w,d>10?0x63765F:d>8?Stone:d>7?0x424C59:
-                stripe[p]?0xEBD8AA:Asphalt);
+            float depth=nearest[p];
+            if(depth>0) a.Dot(p%a.w,p/a.w,depth<1?0x91866D:depth<2.5f?White:
+                depth<3.5f?0x938978:stripe[p]?0xEBD8AA:Asphalt);
         }
-        // The D6 ring plaza, forecourts, entry crossings and timber dome pier.
-        Vector2Int Pixel(int x,int y) => (new Vector2Int(x,y)-RoadOrigin)*16+new Vector2Int(8,8);
-        var center=Pixel(14,10);
-        for(int y=-61;y<=58;y++)
-        for(int x=-63;x<=63;x++)
+
+        // The roundabout, paved front lawns and the paired arcades joining A1–A5.
+        var center=Vector2Int.RoundToInt(Pixel(Sites[18].center));
+        for(int y=-57;y<=57;y++)
+        for(int x=-65;x<=65;x++)
         {
-            float r=new Vector2(x,y*1.1f).magnitude;
+            float r=new Vector2(x,y*1.14f).magnitude;
             int u=center.x+x,v=center.y+y;
-            if(r<62 && nearest[v*a.w+u]==0)
-                a.Dot(u,v,r>60?Shade:r>57?White:Stonework(u,v));
+            if(r<64 && nearest[v*a.w+u]==0)
+                a.Dot(u,v,r>61?Shade:r>58?White:Stonework(u,v));
         }
-        foreach(var site in Sites)
+        int[] crescent={5,6,19,20,21};
+        for(int n=0;n<crescent.Length;n++)
         {
-            if(site.art==null) continue;
-            var pos=Pixel(site.pad.x,site.pad.y);
-            for(int x=-21;x<=21;x++)
-            for(int y=-11;y<=11;y++)
-                if(Math.Abs(x)+Math.Abs(y)<28)
-                    a.Dot(pos.x+x,pos.y+y,Math.Abs(y)==11?Shade:Stonework(pos.x+x,pos.y+y));
+            var site=Sites[crescent[n]];
+            var pad=Vector2Int.RoundToInt(Pixel(site.pad));
+            var roof=Vector2Int.RoundToInt(Pixel(site.center));
+            int span=n==2?22:14;
+            for(int y=pad.y+8;y<roof.y;y++)
+            for(int x=pad.x-span;x<=pad.x+span;x++) a.Dot(x,y,Stonework(x,y));
+            if(n==0) continue;
+            var west=Vector2Int.RoundToInt(Pixel(Sites[crescent[n-1]].center));
+            for(int j=-15;j<=3;j++)
+                a.Line(west.x,west.y+j,roof.x,roof.y+j,j==-15 || j==3?Ink:
+                    j< -11?Cream:j< -6?Deep:j< -4?White:j==1?Light:Red);
         }
-        // Separate eastbound and westbound lanes on the A1/A2 loop.
         foreach(int dir in new[]{-1,1})
         {
-            var arrow=dir==1?Pixel(-15,-13):Pixel(-14,-15)+Vector2Int.up*8;
-            a.Box(arrow.x-5,arrow.y-3,11,7,Asphalt);
-            a.Box(arrow.x-4,arrow.y-1,8,3,White);
-            for(int j=0;j<4;j++) a.Box(arrow.x+dir*(4-j),arrow.y-j,1,2*j+1,White);
+            var p=Vector2Int.RoundToInt(Pixel(dir==1?new Vector2(-15,-14.95f):new Vector2(-15,-16.4f)));
+            a.Box(p.x-4,p.y-1,8,3,White);
+            for(int j=0;j<4;j++) a.Box(p.x+dir*(4-j),p.y-j,1,2*j+1,White);
         }
-        var dock=Pixel(-18,0);
-        a.Frame(dock.x-10,dock.y-10,68,74,Ink,0xBE8554);
-        for(int y=-8;y<64;y+=5) a.Box(dock.x-9,dock.y+y,66,1,0x936347);
-        for(int x=0;x<4;x++) a.Frame(dock.x-8+x*20,dock.y-10,4,6,Ink,Gold);
-        foreach(int y in new[]{-5,1,8})
-        {
-            var p=Pixel(29,y);
-            for(int k=-6;k<=6;k+=3) a.Box(p.x-4,p.y+k,9,2,White);
-        }
+        // The two lanes share one paved apron under the gate and lead to
+        // the library portico on the same axis.
+        var gate=Vector2Int.RoundToInt(Pixel((Vector2)CampusGridMapper.Gate+new Vector2(2,1)));
+        for(int v=gate.y-24;v<=gate.y+100;v++)
+        for(int u=gate.x-8;u<=gate.x+8;u++)
+            a.Dot(u,v,v>gate.y+24 && v<gate.y+87 && Math.Abs(u-gate.x)<3?0x96AF53:
+                Math.Abs(u-gate.x)==6?White:Asphalt);
         ArchBridge(a);
+        PlantBeds(a);
         return a;
+    }
+
+    static void PlantBeds(Canvas a)
+    {
+        var random=new System.Random(149);
+        var paths=(Color32[])a.pixels.Clone();
+        void Group(int x,int y,int count,int size)
+        {
+            var p=WorldPixel(x,y,RoadOrigin);
+            if(Bank(p)<1.1f || p.x>=19 && p.x<=32 && p.y<=0 && p.y>=-20) return;
+            for(int v=y-7;v<=y+7;v+=2)
+            for(int u=x-7;u<=x+7;u+=2)
+                if(a.pixels[v*a.w+u].a!=0) return;
+            a.Oval(x,y-4,size+6,6,0x8C9E4B);
+            for(int j=0;j<count;j++)
+            {
+                int i=x+random.Next(-8,9),k=y+random.Next(-4,6);
+                Canopy(a,i,k,random.Next(size-3,size+1),random.Next(4));
+            }
+        }
+        // Broadleaf planting under the rear wings and along lake paths.
+        for(int i=0;i<640;i++)
+        {
+            int x=random.Next(355,1205),y=random.Next(216,770);
+            Group(x,y,random.Next(2,5),random.Next(9,14));
+        }
+        for(int x=288;x<1260;x+=random.Next(16,33)) Group(x,799,4,12);
+        for(int y=85;y<752;y+=random.Next(23,37)) Group(1189,y,3,10);
+        for(int i=0;i<paths.Length;i++)
+            if(paths[i].a>0) a.pixels[i]=paths[i];
     }
 
     static void ArchBridge(Canvas a)
     {
-        Vector2 start=(Bridge[0]-RoadOrigin)*16+Vector2.one*7.5f;
-        Vector2 v=(Bridge[1]-Bridge[0])*16;
-        float length=v.magnitude;
-        Vector2 axis=v.normalized, normal=new Vector2(-axis.y,axis.x);
-        for(int y=(int)start.y-32;y<start.y+v.y+32;y++)
-        for(int x=(int)start.x-32;x<start.x+v.x+32;x++)
+        // Draw a vertical section of the arch at every pixel column. The
+        // centerline comes directly from the sampled ACC–LY3 navigation path.
+        Vector2 Pixel(Vector2 p)=>(p-RoadOrigin)*16+Vector2.one*7.5f;
+        int first=Mathf.RoundToInt(Pixel(Bridge[0]).x);
+        int last=Mathf.RoundToInt(Pixel(Bridge[Bridge.Length-1]).x);
+        int index=1;
+        for(int x=first;x<=last;x++)
         {
-            var d=new Vector2(x,y)-start;
-            float t=Vector2.Dot(d,axis),side=Vector2.Dot(d,normal);
-            float width=Mathf.Abs(side);
-            if(t<0 || t>length || width>25) continue;
-            float arch=Mathf.Repeat(t/length*5,1)*2-1;
-            float edge=24-8*Mathf.Sqrt(1-arch*arch);
-            if(side< -14 && width<edge)
-                a.Dot(x,y,width>edge-1?Ink:width>edge-3?White:width>edge-5?Shade:Stone);
-            if(width>14) continue;
-            int c=width>13?Ink:width>11?0xA22C2E:width>10?0xFF7650:
-                width>9?Dark:width>8?White:(int)t%7==0?0xB78969:0xF1CEA0;
-            if(width>10 && (int)t%7==0) c=Ink;
-            a.Dot(x,y,c);
+            while(index<Bridge.Length-1 && x>Pixel(Bridge[index]).x) index++;
+            var from=Pixel(Bridge[index-1]); var to=Pixel(Bridge[index]);
+            int y=Mathf.RoundToInt(Mathf.Lerp(from.y,to.y,Mathf.InverseLerp(from.x,to.x,x)));
+            float t=(float)(x-first)/(last-first);
+            float k=Mathf.Repeat(t*5,1)*2-1;
+            int rise=Mathf.RoundToInt(13*Mathf.Sqrt(Mathf.Max(0,1-k*k)));
+            int baseY=y-31+rise;
+            a.Box(x,baseY,1,y-baseY,Ink);
+            a.Box(x,baseY+1,1,y-baseY-1,Dark);
+            a.Box(x,baseY+2,1,2,0xE48354);
+            a.Box(x,y-13,1,29,Ink);
+            a.Box(x,y-11,1,25,(x-first)%6==0?0xC89C7F:0xF2D1A0);
+            foreach(int side in new[]{-1,1})
+            {
+                int v=y+side*13;
+                a.Box(x,v-2,1,4,Dark);
+                a.Box(x,v,1,2,Light);
+                a.Box(x,v+2,1,1,Ink);
+                a.Box(x,v+6,1,3,Red);
+                a.Dot(x,v+8,Light);
+                if((x-first)%7<2) a.Box(x,v+2,1,5,Dark);
+                if((x-first)%16==0 || x==last)
+                {
+                    a.Box(x,v,1,13,Ink);
+                    a.Box(x,v+10,1,3,Gold);
+                }
+            }
         }
-        for(int i=0;i<=5;i++)
+        for(int i=0;i<Bridge.Length;i+=4)
         foreach(int side in new[]{-1,1})
         {
-            var p=Vector2Int.RoundToInt(start+v*(i/5f)+normal*(side*12));
-            a.Frame(p.x-2,p.y-2,5,10,Ink,Red);
-            a.Frame(p.x-3,p.y+6,7,6,Ink,Gold);
-            a.Box(p.x-2,p.y+9,3,2,White);
+            var p=Vector2Int.RoundToInt(Pixel(Bridge[i]));
+            int y=p.y+side*13;
+            a.Frame(p.x-2,y-2,5,14,Ink,Red);
+            a.Frame(p.x-2,y+9,5,5,Ink,Gold);
+            a.Dot(p.x-1,y+12,White);
         }
     }
 }

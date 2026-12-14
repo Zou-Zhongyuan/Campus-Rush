@@ -28,7 +28,7 @@ public static class CampusVerification
         }
         var bridgeRoute=sim.campusRoutes[2202];
         int start=Array.IndexOf(bridgeRoute,Bridge[0]);
-        if(start<0 || bridgeRoute[start+1]!=Bridge[1])
+        if(start<0 || !bridgeRoute.Skip(start).Take(Bridge.Length).SequenceEqual(Bridge))
             throw new InvalidOperationException("Bridge route differs from deck");
         foreach(var path in Walks) CheckPath(path,true);
         Debug.Log("Verified original edge times, all XMUM routes, bridge alignment and dry walker paths.");
@@ -39,7 +39,8 @@ public static class CampusVerification
         for(int i=1;i<path.Length;i++)
         {
             Vector2 a=path[i-1],b=path[i];
-            if((a==Bridge[0] && b==Bridge[1]) || (b==Bridge[0] && a==Bridge[1])) continue;
+            int k=Array.IndexOf(Bridge,a);
+            if(k>=0 && (k>0 && b==Bridge[k-1] || k+1<Bridge.Length && b==Bridge[k+1])) continue;
             int steps=Mathf.CeilToInt(Vector2.Distance(a,b)*32);
             if(steps==0) throw new InvalidOperationException("Zero length segment");
             for(int n=0;n<=steps;n++)

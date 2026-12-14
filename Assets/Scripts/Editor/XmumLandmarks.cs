@@ -3,63 +3,80 @@ using UnityEngine;
 
 internal static partial class XmumPixelArchitect
 {
-    static Canvas Dome(bool night)
+    static Canvas CafeTerrace(bool night)
     {
-        var a=new Canvas(4,4);
-        a.Oval(32,16,31,14,Ink);
-        a.Oval(32,17,30,13,Shade);
-        for(int i=0;i<5;i++) a.Oval(32,19+i*2,29-i,12-i,i%2==0?Cream:Shade);
-        a.Oval(32,28,28,12,Deep);
-        for(int x=-28;x<=28;x++)
+        var a=new Canvas(8,5);
+        // Fan of steps descending from the wooded north-west bank.
+        for(int i=0;i<6;i++)
         {
-            float k=Mathf.Sqrt(1-x*x/784f);
-            int y=27-(int)(11*k), top=27+(int)(31*k);
-            for(int j=y;j<=top;j++)
-            {
-                int b=(x+j*2+256)%17;
-                a.Dot(32+x,j,j==top || j==y?Ink:j<y+3?Teal:
-                    b==3 || b==4 ? 0xAAF4ED : j>44 ? 0x81DFDF :
-                    night?0x35ABB9:0x479EB6);
-            }
+            a.Oval(62,34,61-i*6,34-i*3,Shade);
+            a.Oval(63,33,60-i*6,33-i*3,White);
+            a.Oval(64,32,59-i*6,32-i*3,Ochre);
         }
-        for(int rib=-4;rib<=4;rib++)
+        a.Oval(78,21,49,21,Ink);
+        a.Oval(78,22,48,20,Umber);
+        a.Oval(78,25,48,20,Cream);
+        a.Oval(78,25,46,18,0xE5BA81);
+        // The shell is ivory. Only its south-facing half is glazed.
+        a.Oval(64,36,34,17,Ink);
+        a.Oval(64,38,33,17,Stone);
+        for(int x=-33;x<=33;x++)
         {
-            float f=rib/4f;
-            int start=28-Mathf.RoundToInt(11*Mathf.Sqrt(1-f*f));
-            for(int y=start;y<59;y++)
-            {
-                float t=(y-start)/(59f-start);
-                int x=32+Mathf.RoundToInt(28*f*Mathf.Sqrt(1-t*t));
-                a.Box(x-1,y,2,1,Deep);
-                a.Dot(x,y,Gold);
-            }
+            float q=Mathf.Sqrt(1-x*x/1089f);
+            int bottom=36-(int)(12*q),top=36+(int)(41*q);
+            a.Box(64+x,bottom,1,top-bottom+1,Ink);
+            a.Box(64+x,bottom+1,1,Math.Max(0,top-bottom-2),
+                x< -18?Ochre:x< -6?Stone:White);
         }
-        a.Oval(32,58,6,2,Ink);
-        a.Oval(32,59,5,1,Gold);
-        a.Frame(22,10,21,10,Ink,night?Gold:Teal);
-        a.Box(32,10,1,9,White);
-        a.Box(20,19,25,2,White);
+        for(int i=-3;i<=3;i++)
+            for(int y=36;y<76;y++)
+            {
+                float t=(y-36)/40f;
+                int x=64+Mathf.RoundToInt(i*10*Mathf.Sqrt(1-t*t));
+                a.Dot(x,y,Shade); a.Dot(x+1,y,White);
+            }
+        a.Oval(72,38,24,16,Umber);
+        a.Oval(72,37,22,15,Deep);
+        for(int i=-3;i<=3;i++)
+        {
+            int h=15-i*i;
+            a.Box(69+6*i,29,5,h+7,night && i%2==0?Gold:Glass);
+            a.Box(71+6*i,29,2,h+7,night?White:0x87C0C0);
+            a.Box(74+6*i,27,1,h+9,Ochre);
+        }
+        a.Box(51,42,43,1,Stone);
+        a.Frame(64,25,15,15,White,Deep);
+        foreach(var p in new[]{new Vector2Int(54,14),new Vector2Int(92,15),new Vector2Int(112,26)})
+        {
+            a.Oval(p.x,p.y,7,3,Shade);
+            a.Box(p.x-1,p.y,3,9,Ink);
+            a.Oval(p.x,p.y+8,8,4,Umber);
+            a.Oval(p.x,p.y+9,8,4,White);
+            a.Box(p.x,p.y+10,2,3,TileSun);
+            a.Box(p.x-9,p.y-1,4,4,Dark);
+            a.Box(p.x+6,p.y+1,4,4,Dark);
+        }
         return a;
     }
 
     static Canvas Pavilion()
     {
-        var a=new Canvas(2,2);
-        a.Oval(16,4,14,4,Ink);
-        a.Oval(16,5,13,4,Stone);
+        var a=new Canvas(3,3);
+        a.Oval(24,6,22,6,Shade);
+        a.Oval(24,7,21,5,Stone);
         for(int i=0;i<4;i++)
         {
-            int x=5+i*7;
-            a.Box(x-1,5,3,12,Ink);
-            a.Box(x,5,1,12,Red);
-            a.Box(x-1,5,3,2,Gold);
+            int x=7+i*11;
+            a.Box(x-1,6,4,21,Ink);
+            a.Box(x,6,2,21,Red);
+            a.Box(x-1,6,4,2,Gold);
         }
-        a.Box(5,9,22,2,Red);
-        Roof(a,0,14,32,11);
-        a.Line(3,19,15,26,Light);
-        a.Line(28,19,16,26,Dark);
-        a.Box(15,26,2,5,Ink);
-        a.Dot(16,30,Gold);
+        Face(a,Dark,Ink,1,28,11,28,24,42,36,28,46,28,35,22,13,22);
+        Face(a,Red,Umber,10,26,24,41,36,26,26,24);
+        a.Line(24,41,16,24,Light);
+        a.Line(24,41,32,24,Light);
+        a.Box(23,41,3,6,Ink);
+        a.Dot(24,45,Gold);
         return a;
     }
 
@@ -153,7 +170,11 @@ internal static partial class XmumPixelArchitect
             a.Frame(x-2,25,16,5,Ink,Cream);
         }
         a.Frame(12,21,56,10,Ink,Cream);
-        Roof(a,0,29,80,13);
+        Face(a,TileShade,Ink,0,32,11,35,23,43,56,43,68,35,79,32,69,29,10,29);
+        Face(a,Clay,Umber,10,32,23,42,56,42,69,32);
+        a.Line(20,43,59,43,White);
+        a.Line(7,31,72,31,White);
+        for(int x=19;x<64;x+=5) a.Line(x,33,x+(40-x)/4,41,TileSun);
         a.Frame(24,20,32,11,Ink,Deep);
         string[] letters={"10101/01010/00100/01010/10101","10001/11011/10101/10001/10001",
             "10001/10001/10001/10001/01110","10001/11011/10101/10001/10001"};
@@ -163,74 +184,128 @@ internal static partial class XmumPixelArchitect
         return a;
     }
 
-    static Canvas Sports()
+    static void Canopy(Canvas a,int x,int y,int r,int variant)
     {
-        var a=new Canvas(13,10);
-        // Two tennis and two basketball courts, each with its own boundary.
-        for(int i=0;i<4;i++)
+        int[] dark={0x45643A,0x486837,0x3F6146,0x638035};
+        int[] mid={0x678A42,0x73933D,0x527F48,0x86A541};
+        int[] sun={0x96B34A,0xAAC04F,0x88AC4F,0xB1C653};
+        a.Oval(x,y,r,r-1,0x354D36);
+        a.Oval(x,y+1,r-1,r-2,dark[variant]);
+        a.Oval(x-1,y+3,r-3,r-3,mid[variant]);
+        if(r>8)
         {
-            int x=i*52,y=103;
-            a.Frame(x,y,51,56,Ink,0x378873);
-            int c=i<2?0x398EC0:0x3CAF99;
-            a.Frame(x+6,y+5,39,46,Cream,c);
-            if(i<2)
+            // Stagger the leaf clusters around each crown so the hillside
+            // reads as woodland even when the map is zoomed out.
+            int k=r/2;
+            for(int j=0;j<5;j++)
             {
-                a.Frame(x+11,y+5,29,46,Cream,c);
-                a.Frame(x+11,y+12,29,32,Cream,c);
-                a.Box(x+25,y+12,1,32,Cream);
-                a.Box(x+3,y+27,45,3,Deep);
-                a.Box(x+4,y+29,43,1,White);
-                for(int n=4;n<46;n+=3) a.Dot(x+n,y+27,Stone);
-            }
-            else
-            {
-                a.Oval(x+25,y+28,6,6,Cream);
-                a.Oval(x+25,y+28,5,5,c);
-                a.Box(x+6,y+28,39,1,White);
-                for(int j=-1;j<=1;j+=2)
+                float t=(j+.19f*variant)*1.256637f;
+                int u=x+Mathf.RoundToInt(Mathf.Cos(t)*(k+1));
+                int v=y+Mathf.RoundToInt(Mathf.Sin(t)*k);
+                a.Oval(u,v,k+1,k+1,dark[variant]);
+                a.Oval(u-1,v+1,k,k-1,j==3?dark[variant]:mid[variant]);
+                if(j<3)
                 {
-                    int v=y+28+j*17;
-                    a.Oval(x+25,v,14,13,Cream);
-                    a.Oval(x+25,v,13,12,c);
-                    a.Frame(x+19,v-6,13,12,White,0x3674AC);
-                    a.Box(x+22,v+2*j,7,2,White);
-                    a.Oval(x+25,v,2,2,Light);
+                    a.Oval(u-2,v+3,k/2,Math.Max(1,k/3),sun[variant]);
+                    a.Box(u+1,v+1,2,2,sun[variant]);
                 }
             }
         }
-        // Capsule distance produces uninterrupted curved lane markings.
-        for(int y=0;y<100;y++)
-        for(int x=0;x<208;x++)
+        else a.Oval(x-r/3,y+r/2,r/3,Math.Max(1,r/4),sun[variant]);
+        a.Box(x+2,y+3,2,2,sun[variant]);
+    }
+
+    // Irregular wooded hillside on the west edge, thinning to a ring
+    // around the paths to the pavilion and the conference centre.
+    static Canvas Woodland()
+    {
+        var a=new Canvas(21,46);
+        var random=new System.Random(305);
+        for(int y=15;y<a.h-10;y+=16)
+        for(int x=14;x<a.w-12;x+=14)
         {
-            float d=new Vector2(Mathf.Max(0,Mathf.Abs(x-103.5f)-53),y-49.5f).magnitude;
-            if(d>49) continue;
-            a.Dot(x,y,d>48?Ink:d<32?0x489457:d<33 || d>47?White:
-                ((int)d-33)%4==3?0xFFB597:0xCA3942);
+            float u=x/16f,v=y/16f;
+            float edge=v>24?14.5f:v>21?17.6f:v>18?9: v>12?3.5f:6;
+            bool pocket=(u-16)*(u-16)+3*(v-16)*(v-16)<12;
+            if(u>edge+1.2f*Mathf.Sin(v*.87f) && !pocket) continue;
+            int i=x+random.Next(-6,7),j=y+random.Next(-9,10);
+            int r=random.Next(13,21);
+            Canopy(a,i,j,r,random.Next(3));
+            Canopy(a,i+r/2,j-4,random.Next(8,14),random.Next(4));
+            Canopy(a,i-r/2,j-5,random.Next(7,11),random.Next(3));
         }
-        a.Frame(38,19,132,62,White,0x4EA859);
-        for(int j=0;j<10;j+=2) a.Box(39+13*j,20,13,60,0x67BD57);
-        for(int i=0;i<360;i++)
+        FillGrassEdges(a);
+        return a;
+    }
+
+    static Canvas Shrub()
+    {
+        var a=new Canvas(1,1);
+        a.Oval(8,4,7,3,0x849549);
+        Canopy(a,6,7,6,1);
+        Canopy(a,11,6,5,3);
+        return a;
+    }
+
+    static Canvas Sports()
+    {
+        var a=new Canvas(12,19);
+        // Two rows of two courts above the north-south oval.
+        for(int i=0;i<4;i++)
         {
-            float angle=Mathf.Deg2Rad*i;
-            a.Dot(104+Mathf.RoundToInt(11*Mathf.Cos(angle)),50+Mathf.RoundToInt(11*Mathf.Sin(angle)),White);
-        }
-        a.Box(103,20,1,60,White);
-        for(int side=0;side<=1;side++)
-        {
-            int x=side==0?38:169,dir=side==0?1:-1;
-            a.Frame(x-(side==0?5:0),42,6,16,White,Deep);
-            for(int n=0;n<2;n++)
+            int x=10+(i%2)*92,y=211+i/2*48;
+            a.Frame(x,y,79,44,0x42655A,0x719D78);
+            int c=i<2?0x397F9A:0x548C7C;
+            a.Frame(x+6,y+4,67,36,Cream,c);
+            if(i<2)
             {
-                int d=n==0?8:21,h=n==0?11:20;
-                a.Line(x,50-h,x+dir*d,50-h,White);
-                a.Line(x,50+h,x+dir*d,50+h,White);
-                a.Box(x+dir*d,50-h,1,2*h,White);
+                a.Frame(x+6,y+8,67,28,Cream,c);
+                a.Frame(x+15,y+8,49,28,Cream,c);
+                a.Box(x+15,y+22,49,1,Cream);
+                a.Box(x+38,y+2,3,40,Deep);
+                a.Box(x+39,y+3,1,38,White);
             }
-            for(int dy=-7;dy<=7;dy++)
-                a.Dot(x+dir*(21+Mathf.RoundToInt(Mathf.Sqrt(49-dy*dy))),50+dy,White);
-            a.Dot(x+dir*15,50,White);
+            else
+            {
+                a.Oval(x+39,y+22,6,6,Cream);
+                a.Oval(x+39,y+22,5,5,c);
+                a.Box(x+39,y+4,1,36,White);
+                foreach(int side in new[]{-1,1})
+                {
+                    int v=x+39+side*25;
+                    a.Oval(v,y+22,13,14,Cream);
+                    a.Oval(v,y+22,12,13,c);
+                    a.Frame(v-7,y+16,15,13,White,0x34788F);
+                    a.Box(v+2*side,y+19,2,7,White);
+                    a.Oval(v,y+22,2,2,Light);
+                }
+            }
         }
-        a.Box(144,2,2,15,White);
+        // A slight lean matches the stadium axis and the east grandstand.
+        for(int y=0;y<205;y++)
+        for(int x=0;x<192;x++)
+        {
+            int u=x-(y-102)/10-80,v=y-102;
+            float d=new Vector2(u,Mathf.Max(0,Mathf.Abs(v)-36)).magnitude;
+            if(d<=66)
+            {
+                int c=d>65?Ink:d<45?0x729B4A:d<46 || d>64?White:
+                    ((int)d-46)%4==3?0xFFB07B:0xC35640;
+                if(Math.Abs(u)<=38 && Math.Abs(v)<=66)
+                {
+                    c=(v+66)/13%2==0?0x6DAD50:0x5FA14B;
+                    int dv=66-Math.Abs(v),du=Math.Abs(u);
+                    if(du==38 || dv==0 || v==0 || Mathf.Abs(new Vector2(u,v).magnitude-12)<.65f ||
+                        (du==22 && dv<20 || du<=22 && dv==20) ||
+                        (du==10 && dv<8 || du<=10 && dv==8) ||
+                        (dv>=20 && Mathf.Abs(new Vector2(u,dv-16).magnitude-9)<.6f)) c=White;
+                }
+                if(Math.Abs(u)<=8 && Math.Abs(v)>66 && Math.Abs(v)<=71) c=White;
+                a.Dot(x,y,c);
+            }
+            if(Math.Abs(v)<66 && u>=71 && u<93)
+                a.Dot(x,y,u==71 || u==92?Ink:u<80?u%3==0?Shade:Stone:u<89?White:Ochre);
+        }
         return a;
     }
 }

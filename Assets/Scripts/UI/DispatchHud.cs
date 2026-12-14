@@ -50,8 +50,11 @@ public partial class Dispatch
 
     void Nameplate(int node)
     {
-        var tag=Panel(page,0,0,58,27,Glass,"pill");
-        var text=Label(tag,0,0,58,27,Code(node),16,Cream,true);
+        // Keep the full gesture hit area while exposing more of each roof.
+        string code=Code(node);
+        float width=code.Length==2?35:45;
+        var tag=Panel(page,0,0,width,21,Glass,"pill");
+        var text=Label(tag,0,0,width,21,code,15,Cream,true);
         Bind(()=>{
             Vector2 p=RoofPoint(node);
             Move(tag,p.x,p.y);
@@ -209,7 +212,7 @@ public partial class Dispatch
         var caption=Label(strip,16,0,475,54,"",17,Cream);
         var swap=ButtonAt(strip,502,7,115,40,L("Swap   R","换序   R"),()=>simulation.reversed=!simulation.reversed);
         var send=ButtonAt(strip,627,7,120,40,L("Send","发车"),Send,true);
-        var detour=ButtonAt(page,StripCenter-120,H-233,240,44,"",()=>simulation.southRoad=!simulation.southRoad);
+        var detour=ButtonAt(page,DetourCenter-120,H-233,240,44,"",()=>simulation.southRoad=!simulation.southRoad);
         var stage=ButtonAt(strip,500,7,247,40,"",()=>{
             int stop=Current.node==0?2:0;
             simulation.StageRider(Current,stop);

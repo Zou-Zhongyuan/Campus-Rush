@@ -10,7 +10,8 @@ public partial class Dispatch
     readonly Dictionary<Order,Vector2> foodPositions=new Dictionary<Order,Vector2>();
     readonly List<Order> pickupGroup=new List<Order>();
     bool FullMap => simulation.level==2 || overview;
-    float StripCenter => W/2-(simulation.level==2?136:0);
+    float StripCenter => W/2;
+    float DetourCenter => W/2-260;
     Vector2 RoofPoint(int node) => Map(simulation.positions[node]+world.terrain.RoofOffset(node));
     static Rect Centered(Vector2 center,float w,float h) => new Rect(center.x-w/2,center.y-h/2,w,h);
     void Reserve(Vector2 center,float w,float h) => occupied.Add(Centered(center,w,h));
@@ -27,7 +28,7 @@ public partial class Dispatch
         occupied.Clear();
         foodPositions.Clear();
         Reserve(new Vector2(StripCenter,H-152),766,62);
-        if(simulation.CrossingChoice(Current)) Reserve(new Vector2(StripCenter,H-211),250,52);
+        if(simulation.CrossingChoice(Current)) Reserve(new Vector2(DetourCenter,H-211),250,52);
         if(Arcade.Fever && !FullMap) Reserve(new Vector2(W/2,133),352,46);
         for(int i=0;i<simulation.names.Length;i++)
             if(simulation.names[i]!="Junction") Reserve(RoofPoint(i),64,33);
@@ -50,13 +51,13 @@ public partial class Dispatch
             int columns=Mathf.Min(pickupGroup.Count,simulation.level==1?2:3);
             if(simulation.level==0)
             {
-                float eastOfD5=Map(world.terrain.Footprint(3).max).x;
-                anchor.x=Mathf.Max(anchor.x,eastOfD5+8+49*columns);
+                float eastOfD6=Map(site.max).x;
+                anchor.x=eastOfD6+6+49*columns;
             }
             else if(simulation.level==1)
             {
                 // Keep the western lake pavilion clear above ACC.
-                float pavilion=Map(new Vector2(-25.5f,-2)).x;
+                float pavilion=Map((Vector2)CampusGridMapper.Pavilion-Vector2.right*.5f).x;
                 anchor.x=Mathf.Max(56+49*(columns-1),pavilion-8-49*columns);
             }
             // Leave both riders at the pickup pad accessible.
@@ -74,7 +75,7 @@ public partial class Dispatch
         }
     }
 
-    // Wide views use the grass margins. Keep the same north-to-south
+    // Wide views use the side margins. Keep the same north-to-south
     // order as the pickup roofs and label each card with its origin.
     void PlaceColumn(bool west)
     {

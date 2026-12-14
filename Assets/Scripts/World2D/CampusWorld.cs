@@ -26,32 +26,32 @@ public sealed partial class CampusWorld : MonoBehaviour
     public void BeginFrame(int level,bool overview,bool instant)
     {
         if(!camera2D) camera2D=GetComponent<Camera>();
-        var target=new Vector3(0,-1,-10);
-        float height=27.5f,width=40;
+        var target=new Vector3(0,-3,-10);
+        float height=35.6f,width=49.5f;
         if(terrain && terrain.diorama)
         {
             // The title card occupies the left 504 logical pixels. Fit the
             // west pavilion and east shore in the remaining postcard area.
             float logicalWidth=Mathf.Max(1280,800*camera2D.aspect);
             float fraction=504/logicalWidth;
-            height=15;
-            width=19.5f/(1-fraction);
-            target.x=-7.5f-fraction*Mathf.Max(width,height*camera2D.aspect);
-            target.y=-1.5f;
+            height=22.5f;
+            width=24.5f/(1-fraction);
+            target.x=-5-fraction*Mathf.Max(width,height*camera2D.aspect);
+            target.y=-.4f;
         }
         else if(overview)
         {
-            height=30; width=44; target.y=-2;
+            height=38.5f; width=54.5f;
         }
         else if(level==0)
         {
-            target.x=16.8f; target.y=8.6f;
-            height=14.2f; width=15;
+            target.x=21; target.y=11.4f;
+            height=11.6f; width=15;
         }
         else if(level==1)
         {
-            target.x=-10; target.y=-6.3f;
-            height=16.1f; width=26.2f;
+            target.x=-4.6f; target.y=-8.25f;
+            height=24.5f; width=31;
         }
         float blend=!framed || instant ? 1 : 1-Mathf.Exp(-8*Time.unscaledDeltaTime);
         float size=Mathf.Max(height,width/camera2D.aspect);

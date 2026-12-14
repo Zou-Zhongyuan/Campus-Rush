@@ -35,57 +35,68 @@ public sealed class CampusTerrain : MonoBehaviour
     public void Paint()
     {
         var random=new System.Random(305);
-        var area=new BoundsInt(-54,-32,0,108,64,1);
+        var area=new BoundsInt(-73,-41,0,146,82,1);
         var baseTiles=new TileBase[area.size.x*area.size.y];
         int index=0;
+        var rim=kit["rim"];
+        var paper=kit["margin"];
         foreach(var p in area.allPositionsWithin)
         {
+            int dx=Mathf.Abs(p.x)-40,dy=Mathf.Abs(p.y)-25;
+            if(dx>=0 || dy>=0)
+            {
+                baseTiles[index++]=dx>0 || dy>0?paper[p.x&1,p.y&1]:
+                    rim[dx<0?1:p.x<0?0:2,dy<0?1:p.y<0?0:2];
+                continue;
+            }
             float patch=Mathf.PerlinNoise((p.x+57)*.18f,(p.y+52)*.18f);
             int roll=random.Next(30);
             baseTiles[index++]=Single(roll==0?"lawn3":roll<8?"lawn2":patch>.54f?"lawn1":"lawn0");
         }
         ground.SetTilesBlock(area,baseTiles);
+        Stamp(ground,"woodland",-39,-21);
         Stamp(ground,"shore",LakeOrigin.x,LakeOrigin.y);
         var lake=kit["shore"];
-        var water=lake[-15-LakeOrigin.x,-1-LakeOrigin.y];
+        var water=Single("water");
         for(int y=0;y<lake.height;y++)
         for(int x=0;x<lake.width;x++)
             if(lake[x,y]==water && random.Next(4)==0)
                 ground.SetTile(Cell(LakeOrigin.x+x,LakeOrigin.y+y),Single("lake0"));
 
         Stamp(roads,"streets",RoadOrigin.x,RoadOrigin.y);
-        Stamp(roads,"sports",17,-18);
+        Stamp(roads,"sports",Sports.x,Sports.y);
         string suffix=Evening?"_lit":"";
         foreach(var site in Sites)
         {
             if(site.art==null) continue;
             Stamp(buildings,site.art+suffix,site.origin.x,site.origin.y);
-            roads.SetTile(Cell(site.pad),Single("pad"));
+            if(!diorama) roads.SetTile(Cell(site.pad),Single("pad"));
         }
-        Stamp(buildings,"dome"+suffix,-18,0);
-        Stamp(buildings,"pavilion",-25,-2);
-        Stamp(buildings,"gate",29,-20);
-        Stamp(decor,"duck",-3,-4);
+        Stamp(buildings,"cafe"+suffix,Cafe.x,Cafe.y);
+        Stamp(buildings,"pavilion",Pavilion.x,Pavilion.y);
+        Stamp(buildings,"gate",Gate.x,Gate.y);
+        Stamp(decor,"duck",Duck.x,Duck.y);
 
+        var woods=kit["woodland"];
+        bool Forest(int x,int y) => x>=-39 && x< -39+woods.width && y>=-21 &&
+            y< -21+woods.height && woods[x+39,y+21];
         bool Clear(int x,int y,int width=1)
         {
             for(int i=0;i<width;i++)
             for(int j=0;j<2;j++)
             {
                 var p=Cell(x+i,y+j);
-                if(roads.HasTile(p) || buildings.HasTile(p) || decor.HasTile(p) ||
+                if(Forest(p.x,p.y) || roads.HasTile(p) || buildings.HasTile(p) || decor.HasTile(p) ||
                     Bank(new Vector2(p.x,p.y))<1.1f) return false;
             }
             return true;
         }
-        for(int y=-16;y<23;y+=3)
-            foreach(int x in new[]{28,31,34})
+        for(int y=-19;y<23;y+=3)
+            foreach(int x in new[]{35,39})
                 if(Clear(x,y)) Stamp(decor,"palm_royal",x,y);
-        foreach(int x in new[]{-30,-22,-20,-14,-13,-7,3,9,10,16,24,27})
-            foreach(int y in new[]{-17,-9,-4,1,8,14})
+        foreach(int x in new[]{-7,-1})
+            foreach(int y in new[]{-19,-16})
                 if(Clear(x,y)) Stamp(decor,"palm_royal",x,y);
-        for(int x=-28;x<=26;x+=3)
-            if(Clear(x,-16)) Stamp(decor,"palm_royal",x,-16);
         foreach(var site in Sites)
         {
             if(site.art==null) continue;
@@ -95,21 +106,30 @@ public sealed class CampusTerrain : MonoBehaviour
                 if(Clear(x,y)) { Stamp(decor,"lamp",x,y); break; }
             }
         }
-        foreach(var p in area.allPositionsWithin)
+        for(int y=-21;y<=21;y++)
+        for(int x=-38;x<=35;x++)
         {
-            int x=p.x,y=p.y;
-            if(y==area.yMax-1 || !Clear(x,y)) continue;
+            var p=Cell(x,y);
+            if(!Clear(x,y)) continue;
             bool avenue=roads.HasTile(p-Vector3Int.up) || roads.HasTile(p+2*Vector3Int.up);
-            if(avenue && (x+72)%7==0) Stamp(decor,"lamp",x,y);
-            else if(random.Next(avenue?5:13)==0)
+            if(avenue && (x+72)%7==0 && random.Next(3)==0) Stamp(decor,"lamp",x,y);
+            else if(random.Next(6)==0)
             {
-                if(x<area.xMax-1 && random.Next(3)!=0 && Clear(x,y,2)) Stamp(decor,"raintree",x,y);
-                else Stamp(decor,"palm_royal",x,y);
+                if(Clear(x,y,2)) Stamp(decor,"raintree",x,y);
+                else Stamp(decor,"shrub",x,y);
             }
+        }
+        for(int x=-38;x<=38;x++)
+        for(int y=-21;y<=24;y++)
+        {
+            var p=Cell(x,y);
+            if(!Forest(x,y) && !decor.HasTile(p) && !roads.HasTile(p) && !buildings.HasTile(p) &&
+                Bank(new Vector2(x,y))>.75f && random.Next(6)==0)
+                Stamp(decor,"shrub",x,y);
         }
         System.Array.Fill(baseTiles,Single("wash"));
         atmosphere.SetTilesBlock(area,baseTiles);
-        atmosphere.color=Evening ? new Color32(61,43,115,63) :
+        atmosphere.color=Evening ? new Color32(61,43,115,44) :
             !diorama && sector==0 ? new Color32(255,198,86,22) : new Color32(255,249,200,7);
         if(Evening)
         {
@@ -172,7 +192,7 @@ public sealed class CampusTerrain : MonoBehaviour
         var site=Sites[Master(sector,node)];
         var bounds=Footprint(node);
         // Leave the clock and lantern crown visible above the badge.
-        float height=site.art=="a3"?.42f:site.art=="d6"?.45f:.59f;
+        float height=site.art=="a3"?.18f:site.art=="ly3"?.27f:site.art=="d6"?.36f:.41f;
         return new Vector2(bounds.center.x,bounds.yMin+bounds.height*height)-site.pad;
     }
 
@@ -181,6 +201,7 @@ public sealed class CampusTerrain : MonoBehaviour
         if(!facades.TryGetValue(node,out var cells)) return;
         var bounds=Footprint(node);
         var foot=new Vector3(bounds.center.x,bounds.yMin);
+        scale=1+(scale-1)*.55f;
         Vector3 stretch=new Vector3(1-(scale-1)*.36f,scale,1);
         foreach(var cell in cells)
         {

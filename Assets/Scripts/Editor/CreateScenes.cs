@@ -99,6 +99,17 @@ public static class CreateScenes
 
     static void VerifySceneAssets()
     {
+        var kit=AssetDatabase.LoadAssetAtPath<CampusTileSet>("Assets/Tiles/Xmum.asset");
+        var tiles=kit.stamps.SelectMany(stamp=>stamp.cells).Where(tile=>tile).Distinct().ToArray();
+        var ids=new System.Collections.Generic.HashSet<long>();
+        foreach(var tile in tiles)
+        {
+            if(!tile.sprite || tile.name!=tile.sprite.name ||
+                !AssetDatabase.TryGetGUIDAndLocalFileIdentifier(tile.sprite,out string _,out long id) ||
+                id==0 || !ids.Add(id))
+                throw new InvalidOperationException("Unstable atlas reference for "+tile.name);
+        }
+        Debug.Log($"Verified {ids.Count} unique XMUM tile and sprite references.");
         var paths = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
         if (!paths.SequenceEqual(ScenePaths))
             throw new InvalidOperationException("Enable the five Campus Rush scenes in campaign order, with MainMenu first.");
@@ -134,16 +145,37 @@ public static class CreateScenes
                         !AssetDatabase.GetAssetPath(t).StartsWith("Assets/Tiles/",StringComparison.Ordinal)))
                         throw new InvalidOperationException("Invalid serialized tiles in "+path+" / "+map.name);
                 }
+                string suffix=terrain.sector==2 && !terrain.diorama?"_lit":"";
+                void CheckStamp(Tilemap layer,string key,Vector2Int origin)
+                {
+                    var art=terrain.kit[key];
+                    for(int y=0;y<art.height;y++)
+                    for(int x=0;x<art.width;x++)
+                        if(art[x,y] && layer.GetTile(new Vector3Int(origin.x+x,origin.y+y,0))!=art[x,y])
+                            throw new InvalidOperationException($"Incorrect {key} tile at {x},{y} in {path}");
+                }
                 foreach(var site in CampusGridMapper.Sites)
                 {
                     if(site.art==null) continue;
-                    var art=terrain.kit[site.art+(terrain.sector==2 && !terrain.diorama?"_lit":"")];
-                    for(int y=0;y<art.height;y++)
-                    for(int x=0;x<art.width;x++)
-                        if(art[x,y] && terrain.buildings.GetTile(
-                            new Vector3Int(site.origin.x+x,site.origin.y+y,0))!=art[x,y])
-                            throw new InvalidOperationException($"Incorrect {site.art} facade in {path}");
+                    var art=terrain.kit[site.art];
+                    var center=(Vector2)site.origin+new Vector2(art.width-1,art.height-1)*.5f;
+                    if(Vector2.Distance(center,site.center)>.71f)
+                        throw new InvalidOperationException($"Misaligned {site.art} in {path}");
+                    CheckStamp(terrain.buildings,site.art+suffix,site.origin);
+                    if(!terrain.diorama) CheckStamp(terrain.roads,"pad",site.pad);
                 }
+                var gate=CampusGridMapper.Gate;
+                var cafe=CampusGridMapper.Cafe;
+                if(gate.x+2!=CampusGridMapper.Sites[19].pad.x || gate.y!=-21 ||
+                    Vector2.Distance((Vector2)cafe+new Vector2(3.5f,2),CampusGridMapper.Plan(528,410))>.71f ||
+                    CampusGridMapper.Bank((Vector2)cafe+new Vector2(4,0))>=0 ||
+                    CampusGridMapper.Bank((Vector2)cafe+new Vector2(4,3))<=0)
+                    throw new InvalidOperationException($"Check A3 south gate and lakeside cafe in {path}");
+                CheckStamp(terrain.buildings,"gate",gate);
+                CheckStamp(terrain.buildings,"cafe"+suffix,cafe);
+                CheckStamp(terrain.buildings,"pavilion",CampusGridMapper.Pavilion);
+                CheckStamp(terrain.decor,"duck",CampusGridMapper.Duck);
+                CheckStamp(terrain.roads,"sports",CampusGridMapper.Sports);
             }
             finally { if (!alreadyOpen) EditorSceneManager.CloseScene(scene, true); }
         }

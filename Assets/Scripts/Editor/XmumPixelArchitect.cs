@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.U2D.Sprites;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 using Object = UnityEngine.Object;
@@ -101,27 +102,50 @@ internal static partial class XmumPixelArchitect
             int height=pitch*((cuts.Count+columns-1)/columns);
             var texture=new Texture2D(pitch*columns,height,TextureFormat.RGBA32,false);
             texture.SetPixels32(new Color32[texture.width*height]);
-            var slices=new SpriteMetaData[cuts.Count];
+            var slices=new SpriteRect[cuts.Count];
             for(int i=0;i<cuts.Count;i++)
             {
                 int x=i%columns*pitch+padding,y=i/columns*pitch+padding;
                 for(int j=-padding;j<16+padding;j++)
                 for(int k=-padding;k<16+padding;k++)
                     texture.SetPixel(x+k,y+j,cuts[i][Mathf.Clamp(j,0,15)*16+Mathf.Clamp(k,0,15)]);
-                slices[i]=new SpriteMetaData { name=names[i],rect=new Rect(x,y,16,16),
-                    pivot=Vector2.one*.5f,alignment=(int)SpriteAlignment.Center };
+                slices[i]=new SpriteRect { name=names[i],rect=new Rect(x,y,16,16),
+                    spriteID=new GUID(Hash128.Compute("XMUM/"+names[i]).ToString()),
+                    pivot=Vector2.one*.5f,alignment=SpriteAlignment.Center };
             }
             texture.Apply();
             File.WriteAllBytes(Atlas,texture.EncodeToPNG());
             Object.DestroyImmediate(texture);
-            AssetDatabase.ImportAsset(Atlas);
+            if(!AssetImporter.GetAtPath(Atlas)) AssetDatabase.ImportAsset(Atlas);
             var importer=(TextureImporter)AssetImporter.GetAtPath(Atlas);
             PixelAndUiAssetGenerator.Configure(importer,16);
             importer.maxTextureSize=4096;
             importer.spriteImportMode=SpriteImportMode.Multiple;
-#pragma warning disable 0618
-            importer.spritesheet=slices;
-#pragma warning restore 0618
+            // The generated sheet owns every slice. Migrate the old shared
+            // zero IDs once, then key both Unity tables by stable stamp names.
+            var factories=new SpriteDataProviderFactories();
+            factories.Init();
+            var provider=factories.GetSpriteEditorDataProviderFromObject(importer);
+            provider.InitSpriteEditorDataProvider();
+            var ids=provider.GetDataProvider<ISpriteNameFileIdDataProvider>();
+            var previous=provider.GetSpriteRects();
+            // Rewriting thousands of unchanged SpriteRects through the
+            // serialized inspector takes much longer than painting the map.
+            var geometry=previous.ToDictionary(r=>r.name);
+            if(previous.Length!=slices.Length || slices.Any(s=>
+                !geometry.TryGetValue(s.name,out var r) || r.spriteID!=s.spriteID ||
+                r.rect!=s.rect || r.alignment!=s.alignment || r.pivot!=s.pivot))
+            {
+                if(previous.Select(r=>r.spriteID).Distinct().Count()!=previous.Length)
+                {
+                    provider.SetSpriteRects(Array.Empty<SpriteRect>());
+                    ids.SetNameFileIdPairs(Array.Empty<SpriteNameFileIdPair>());
+                    provider.Apply();
+                }
+                provider.SetSpriteRects(slices);
+                ids.SetNameFileIdPairs(slices.Select(r=>new SpriteNameFileIdPair(r.name,r.spriteID)).ToArray());
+                provider.Apply();
+            }
             importer.SaveAndReimport();
             var sprites=AssetDatabase.LoadAllAssetsAtPath(Atlas).OfType<Sprite>().ToDictionary(s=>s.name);
             if(!AssetDatabase.IsValidFolder("Assets/Tiles")) AssetDatabase.CreateFolder("Assets","Tiles");
@@ -175,19 +199,22 @@ internal static partial class XmumPixelArchitect
         foreach(bool night in new[]{false,true})
         {
             string suffix=night?"_lit":"";
-            atlas.Add("tk"+suffix,Academic(5,night,false));
-            atlas.Add("acc"+suffix,Academic(7,night,true));
-            atlas.Add("ly3"+suffix,Academic(6,night,true));
-            atlas.Add("dorm"+suffix,Hostel(night));
+            foreach(int n in new[]{1,2,4,5}) atlas.Add("a"+n+suffix,Academic(n,night));
+            for(int n=1;n<=5;n++) atlas.Add("d"+n+suffix,Residence(n,night));
+            atlas.Add("acc"+suffix,Conference(night));
+            atlas.Add("ly3"+suffix,LanyuanCentre(night));
+            atlas.Add("ly"+suffix,Lanyuan(night));
             atlas.Add("a3"+suffix,LibraryCourt(night));
             atlas.Add("d6"+suffix,Rotunda(night));
             atlas.Add("b1"+suffix,B1(night));
-            atlas.Add("dome"+suffix,Dome(night));
+            atlas.Add("cafe"+suffix,CafeTerrace(night));
         }
         atlas.Add("pavilion",Pavilion());
         atlas.Add("duck",Duck());
         atlas.Add("palm_royal",Palm());
         atlas.Add("raintree",RainTree());
+        atlas.Add("woodland",Woodland());
+        atlas.Add("shrub",Shrub());
         atlas.Add("gate",Gate());
         atlas.Add("sports",Sports());
         Grounds(atlas);
