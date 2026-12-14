@@ -6,7 +6,7 @@ Open this project in Unity **2022.3.62f3**, load [MainMenu](Assets/Scenes/MainMe
 
 All five scenes share one XMUM map. Dormitory Run opens at the D6 rotunda and Lunch Rush follows the south academic crescent from ACC to A3. Press **M** to see the entire campus and press it again to return to your shift. Dinner Peak and Endless open at dusk with lit windows. In full campus views, order cards sit along the margin nearest their pickup district and show the pickup code above the destination.
 
-The title view looks across both bays of Furong Lake. Follow the crimson bridge from the south peninsula toward LY3. The glass hall sits on the west pier, the yellow duck faces the lake from A3 and the courts and track are south of B1 by the east gate. This is a stylized dispatch map. The pads represent delivery entrances and the original schedules and travel times still determine scores.
+The main gate faces A3 across the south avenue. A1, A2, A4 and A5 follow the crescent on either side. Look for the yellow duck on the lawn between A3 and Furong Lake. The café’s round terrace extends into the west bay below LY3, with the red pavilion farther west in the woods. The crimson bridge crosses the narrow part of the lake. East of the bridge, the D residences surround the round D6 dining hall. The courts and running track lie south of B1 beside the palm-lined boulevard.
 
 ## Dispatch controls
 
@@ -49,6 +49,8 @@ See the [asset register](Assets/ASSET_CREDITS.md) and [local Kenney licence](Ass
 
 [XmumPixelArchitect](Assets/Scripts/Editor/XmumPixelArchitect.cs) draws [architecture](Assets/Scripts/Editor/XmumBuildings.cs), [landmarks](Assets/Scripts/Editor/XmumLandmarks.cs) and [terrain](Assets/Scripts/Editor/XmumGrounds.cs) in C#. The generator slices the atlas into point-filtered 16 × 16 sprites at 16 pixels per unit, with two pixels of edge padding outside each slice. The [tile library](Assets/Tiles/Xmum.asset) holds reusable Tile sub-assets and stamp layouts for both daylight and evening.
 
+[CampusGridMapper](Assets/Scripts/World2D/CampusGridMapper.cs) places buildings using landmarks measured on the original 1448 × 1086 Campus Rush v2 plan. The tile grid uses 18 reference pixels per column and 21 per row to leave room for labels. Each delivery entrance has its own coordinate, so changes to a roof do not move a stop. Routes follow sampled curves and retain the original simulation costs.
+
 The committed scenes and sprites are ready to run. To rebuild generated art and scenes after editing the generators, use **Campus Rush > Create playable scenes** or run `CreateScenes.Run` in batchmode. This rewrites the five scene files. Edit the source localization JSON in Assets/Data. Unity mirrors it into Resources on import.
 
 ## Verify, capture and release
@@ -67,6 +69,6 @@ CAMPUS_SHOTS="$PWD/Builds/ReportScreenshots" \
 "$UNITY" -batchmode -quit -projectPath "$PWD" -executeMethod BuildGame.Build -campusTarget mac -logFile -
 ```
 
-The player capture needs a graphical session. It uses an isolated career prefix, checks text overflow, order card bounds and roof badge clearance, captures both sector overviews, drives a swipe and a physical traffic collision, and logs `CAMPUS_CAPTURE_COMPLETE` on success. The final `endless-layout-test.png` is a UI stress test. The capture script skips to a seeded 12-order wave to check the densest layout. The regular app goes to `Builds/Mac/CampusRush_v3.app`. The capture build and the release have separate destinations. Builds, screenshots and logs are local outputs excluded by Git.
+The player capture needs a graphical session. It also renders a daytime map without menus or labels to `Builds/ReportScreenshots/campus-plan.png` at one screen pixel per source pixel. It uses an isolated career prefix, checks text overflow, order card bounds and roof badge clearance, captures both sector overviews, drives a swipe and a physical traffic collision, and logs `CAMPUS_CAPTURE_COMPLETE` on success. The final `endless-layout-test.png` is a UI stress test. The capture script skips to a seeded 12-order wave to check the densest layout. The regular app goes to `Builds/Mac/CampusRush_v3.app`. The capture build and the release have separate destinations. Builds, screenshots and logs are local outputs excluded by Git.
 
 The editor verifier checks the five scenes, prefab scripts, sliced sprites, animation graphs, font glyphs, bilingual key parity, career reset, 24 clips, five reference shifts, seeded waves, route timing and arcade behavior. It also validates persistent tiles on all 25 layers, building placements, edge costs, the bridge centerline and dry walking paths. The expected reference totals in RM are 50, 76 and 80 for the campaign, plus 44 for each special shift.
