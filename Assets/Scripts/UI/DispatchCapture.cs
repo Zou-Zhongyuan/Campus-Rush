@@ -15,6 +15,8 @@ public partial class Dispatch
         for(int i=0;i<5;i++) yield return null;
         if(simulation.finished && screen==View.Game) yield return new WaitForSecondsRealtime(.55f);
         yield return new WaitForEndOfFrame();
+        if(screen==View.Game && simulation.running && !simulation.finished && !paused && !PresentedDraft)
+            CheckMapUI(name);
         var frame=ScreenCapture.CaptureScreenshotAsTexture();
         File.WriteAllBytes(Path.Combine(captureFolder,name+".png"),frame.EncodeToPNG());
         Destroy(frame);
@@ -22,6 +24,23 @@ public partial class Dispatch
         foreach(var label in page.GetComponentsInChildren<TMPro.TextMeshProUGUI>())
             if(label.isTextOverflowing || label.isTextTruncated)
                 throw new InvalidOperationException("Text overflow in "+name+": "+label.text);
+    }
+
+    void CheckMapUI(string name)
+    {
+        var visible=new List<Rect>();
+        foreach(var pair in bubbles)
+        {
+            if(!Pending(pair.Key)) continue;
+            var card=pair.Value;
+            var box=Centered(Center(card),card.rect.width*card.localScale.x,card.rect.height*card.localScale.y);
+            if(box.xMin<0 || box.yMin<105 || box.xMax>W || box.yMax>H-114 || visible.Exists(r=>r.Overlaps(box)))
+                throw new InvalidOperationException("Clipped or overlapping order in "+name);
+            for(int i=0;i<simulation.names.Length;i++)
+                if(simulation.names[i]!="Junction" && box.Overlaps(Centered(RoofPoint(i),58,27)))
+                    throw new InvalidOperationException("Order covers "+Code(i)+" in "+name);
+            visible.Add(box);
+        }
     }
 
     IEnumerator RunReport()
@@ -85,13 +104,19 @@ public partial class Dispatch
         yield return Frame("pause");
         SetPaused(false);
         StartShift();
+        yield return Frame("level1-start");
         simulation.ReferenceDispatch(5,0,false,3);
         Preview(1,0,1);
         yield return Frame("level1-dispatch");
+        overview=true;
+        yield return new WaitForSecondsRealtime(.9f);
+        yield return Frame("level1-overview");
+        overview=false;
+        yield return new WaitForSecondsRealtime(.9f);
         StartStroke(1,null,Center(docks[1]));
         Sweep(Center(bubbles[simulation.orders[0]]));
         Sweep(Center(bubbles[simulation.orders[1]]));
-        Sweep(Map(simulation.positions[2]+Vector2.up*4));
+        Sweep(RoofPoint(2));
         if(simulation.selected.Count!=2) throw new InvalidOperationException("Swipe missed an order.");
         yield return Frame("slingshot");
         if(!stroke.Launch()) throw new InvalidOperationException("Swipe launch failed.");
@@ -113,10 +138,18 @@ public partial class Dispatch
 
         Setup(1);
         StartShift();
+        yield return Frame("level2-start");
         simulation.ReferenceDispatch(5,0,false,3);
         simulation.ReferenceDispatch(6,1,false,1,2);
         simulation.Advance(28);
+        // Let the batch receipts and building pulse clear the courtyard.
+        yield return new WaitForSecondsRealtime(.95f);
         yield return Frame("level2-crowd");
+        overview=true;
+        yield return new WaitForSecondsRealtime(.9f);
+        yield return Frame("level2-overview");
+        overview=false;
+        yield return new WaitForSecondsRealtime(.9f);
         Preview(1,4,3);
         yield return Frame("level2-dispatch");
         simulation.selected.Clear();
@@ -171,6 +204,20 @@ public partial class Dispatch
         yield return Frame("endless-rush");
         simulation.Advance(5.1f);
         yield return Frame("endless-wave");
+
+        // Layout stress fixture, isolated in the capture build. Generate a
+        // full 12-order wave and release every card before the first deadline.
+        for(int i=1;i<10;i++)
+        {
+            foreach(var order in simulation.orders) order.state=2;
+            simulation.Advance(simulation.clock+.01f);
+            if(!PresentedDraft) throw new InvalidOperationException("Missing wave draft");
+            ChoosePerk(0);
+        }
+        simulation.Advance(25.1f);
+        Refresh();
+        yield return Frame("endless-layout-test");
+        if(foodPositions.Count!=12) throw new InvalidOperationException("Expected twelve visible cards");
     }
 
     static Vector2 Center(RectTransform rect) => new Vector2(rect.anchoredPosition.x,-rect.anchoredPosition.y);

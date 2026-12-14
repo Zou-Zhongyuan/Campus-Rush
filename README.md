@@ -1,6 +1,12 @@
-# Campus Rush v3
+# Campus Rush v3.1 · XMUM
 
 Open this project in Unity **2022.3.62f3**, load [MainMenu](Assets/Scenes/MainMenu.unity) and enter Play Mode. Select **Start campaign**, open Dormitory Run and start the shift. The first dispatch in the introductory shift waits for your input. Try sending Naiwa to D5 first, then drag Lulu through both D1 bubbles.
+
+## Explore the campus
+
+All five scenes share one XMUM map. Dormitory Run opens at the D6 rotunda and Lunch Rush follows the south academic crescent from ACC to A3. Press **M** to see the entire campus and press it again to return to your shift. Dinner Peak and Endless open at dusk with lit windows. In full campus views, order cards sit along the margin nearest their pickup district and show the pickup code above the destination.
+
+The title view looks across both bays of Furong Lake. Follow the crimson bridge from the south peninsula toward LY3. The glass hall sits on the west pier, the yellow duck faces the lake from A3 and the courts and track are south of B1 by the east gate. This is a stylized dispatch map. The pads represent delivery entrances and the original schedules and travel times still determine scores.
 
 ## Dispatch controls
 
@@ -33,13 +39,15 @@ Settings includes English and Simplified Chinese, separate volume sliders, reduc
 | --- | --- |
 | Simulation | [DispatchSimulation](Assets/Scripts/Core/DispatchSimulation.cs) calculates routes, arrivals, deadlines and receipts. Arcade mode defaults off for reference checks. [ArcadeDirector](Assets/Scripts/Core/ArcadeDirector.cs) integrates speed intervals for both preview and live movement. |
 | Levels and progression | [ShiftData](Assets/Scripts/Core/ShiftData.cs) reads [shift definitions](Assets/Data/ShiftsConfig.json) and [orders](Assets/Data/OrderSchedule.csv). [EndlessController](Assets/Scripts/Levels/EndlessController.cs) generates the seeded waves. |
-| World | Each scene serializes a Grid and five Tilemaps. [CampusTerrain](Assets/Scripts/World2D/CampusTerrain.cs) paints them on load. [CampusGridMapper](Assets/Scripts/World2D/CampusGridMapper.cs) replaces display paths after the original graph has been priced. Riders and pedestrians use the [animation controllers](Assets/Animations). [RoadContact](Assets/Scripts/World2D/RoadContact.cs) handles physics triggers. |
+| World | Each scene contains a Grid with five pre-painted Tilemaps, visible in Scene view before Play. [CampusTerrain](Assets/Scripts/World2D/CampusTerrain.cs) indexes the existing facades and ripples on load and paints only if the ground is empty. [CampusGridMapper](Assets/Scripts/World2D/CampusGridMapper.cs) replaces display paths after the original graph has been priced. Riders and pedestrians use the [animation controllers](Assets/Animations). [RoadContact](Assets/Scripts/World2D/RoadContact.cs) handles physics triggers. |
 | Input and UI | [DispatchGesture](Assets/Scripts/UI/DispatchGesture.cs) samples pointer segments. [Slingshot](Assets/Scripts/Core/Slingshot.cs) ranks drops. [CanvasKit](Assets/Scripts/UI/CanvasKit.cs) builds the UGUI pages and binds their live fields. [UiFontProvider](Assets/Scripts/UI/UiFontProvider.cs) uses local OS fonts and dynamic TMP atlases. Install a Simplified Chinese system font for Chinese text. |
 | Audio and testing | [DispatchAudio](Assets/Scripts/Audio/DispatchAudio.cs) mixes the score and cues. [CreateScenes](Assets/Scripts/Editor/CreateScenes.cs) checks assets and regression suites. [DispatchCapture](Assets/Scripts/UI/DispatchCapture.cs) runs only in a capture build. |
 
 ## Assets and reproduction
 
 See the [asset register](Assets/ASSET_CREDITS.md) and [local Kenney licence](Assets/Sprites/KenneyTinyCity/License.txt). The score and cues are synthesized without external samples. Run `python3 Tools/generate_shift_audio.py` with NumPy installed to regenerate all 24 WAVs and their [SHA-256 manifest](Tools/shift_audio.sha256). Every build verifies those checksums. The project supplies its own TMP settings, line-breaking rules and SDF shader. No TMP example resources or font files need importing.
+
+[XmumPixelArchitect](Assets/Scripts/Editor/XmumPixelArchitect.cs) draws [architecture](Assets/Scripts/Editor/XmumBuildings.cs), [landmarks](Assets/Scripts/Editor/XmumLandmarks.cs) and [terrain](Assets/Scripts/Editor/XmumGrounds.cs) in C#. The generator slices the atlas into point-filtered 16 × 16 sprites at 16 pixels per unit, with two pixels of edge padding outside each slice. The [tile library](Assets/Tiles/Xmum.asset) holds reusable Tile sub-assets and stamp layouts for both daylight and evening.
 
 The committed scenes and sprites are ready to run. To rebuild generated art and scenes after editing the generators, use **Campus Rush > Create playable scenes** or run `CreateScenes.Run` in batchmode. This rewrites the five scene files. Edit the source localization JSON in Assets/Data. Unity mirrors it into Resources on import.
 
@@ -49,6 +57,8 @@ Close the project in the editor first. From this directory on macOS run the foll
 
 ```sh
 UNITY=/Applications/Unity/Hub/Editor/2022.3.62f3/Unity.app/Contents/MacOS/Unity
+# Regenerate after edits to the pixel drawings, campus coordinates or road paths.
+"$UNITY" -batchmode -quit -projectPath "$PWD" -executeMethod CreateScenes.Run -logFile -
 "$UNITY" -batchmode -quit -projectPath "$PWD" -executeMethod CreateScenes.Verify -logFile -
 "$UNITY" -batchmode -quit -projectPath "$PWD" -executeMethod BuildGame.Build -campusTarget mac -campusCaptureBuild -logFile -
 CAMPUS_SHOTS="$PWD/Builds/ReportScreenshots" \
@@ -57,6 +67,6 @@ CAMPUS_SHOTS="$PWD/Builds/ReportScreenshots" \
 "$UNITY" -batchmode -quit -projectPath "$PWD" -executeMethod BuildGame.Build -campusTarget mac -logFile -
 ```
 
-The player capture needs a graphical session. It uses an isolated career prefix, checks text overflow, drives a swipe and a physical traffic collision, and logs `CAMPUS_CAPTURE_COMPLETE` on success. The regular app goes to `Builds/Mac/CampusRush_v3.app`. The capture build and the release have separate destinations. Builds, screenshots and logs are local outputs excluded by Git.
+The player capture needs a graphical session. It uses an isolated career prefix, checks text overflow, order card bounds and roof badge clearance, captures both sector overviews, drives a swipe and a physical traffic collision, and logs `CAMPUS_CAPTURE_COMPLETE` on success. The final `endless-layout-test.png` is a UI stress test. The capture script skips to a seeded 12-order wave to check the densest layout. The regular app goes to `Builds/Mac/CampusRush_v3.app`. The capture build and the release have separate destinations. Builds, screenshots and logs are local outputs excluded by Git.
 
-The editor verifier checks the five scenes, prefab scripts, sliced sprites, animation graphs, font glyphs, bilingual key parity, career reset, 24 clips, five reference shifts, seeded waves, route timing and arcade behavior. The expected reference totals in RM are 50, 76 and 80 for the campaign, plus 44 for each special shift.
+The editor verifier checks the five scenes, prefab scripts, sliced sprites, animation graphs, font glyphs, bilingual key parity, career reset, 24 clips, five reference shifts, seeded waves, route timing and arcade behavior. It also validates persistent tiles on all 25 layers, building placements, edge costs, the bridge centerline and dry walking paths. The expected reference totals in RM are 50, 76 and 80 for the campaign, plus 44 for each special shift.
