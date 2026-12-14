@@ -46,6 +46,17 @@ public static class BuildGame
         var report = BuildPipeline.BuildPlayer(options);
         if (report.summary.result != BuildResult.Succeeded)
             throw new InvalidOperationException("Campus Rush build failed: " + report.summary.result);
+        if (!capture)
+        {
+            string folder = target == BuildTarget.WebGL ? options.locationPathName : Path.GetDirectoryName(options.locationPathName);
+            foreach (string path in Directory.GetDirectories(folder))
+            {
+                if (!path.EndsWith("_BurstDebugInformation_DoNotShip", StringComparison.Ordinal) &&
+                    !path.EndsWith("_BackUpThisFolder_ButDontShipItWithYourGame", StringComparison.Ordinal)) continue;
+                Directory.Delete(path, true);
+                Debug.Log("Removed release debug folder: " + path);
+            }
+        }
         Debug.Log($"Campus Rush {(capture ? "capture" : "release")} build succeeded: {options.locationPathName}");
     }
 }

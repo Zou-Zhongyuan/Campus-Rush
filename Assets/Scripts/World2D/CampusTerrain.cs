@@ -14,6 +14,7 @@ public sealed class CampusTerrain : MonoBehaviour
     readonly Dictionary<int,List<Vector3Int>> facades=new Dictionary<int,List<Vector3Int>>();
     int wave;
     bool Evening => sector==2 && !diorama;
+    int NodeCount => sector==2?Sites.Length:4;
     static Vector3Int Cell(int x,int y) => new Vector3Int(x,y,0);
     static Vector3Int Cell(Vector2Int p) => Cell(p.x,p.y);
     Tile Single(string name) => kit[name][0,0];
@@ -70,7 +71,11 @@ public sealed class CampusTerrain : MonoBehaviour
         {
             if(site.art==null) continue;
             Stamp(buildings,site.art+suffix,site.origin.x,site.origin.y);
-            if(!diorama) roads.SetTile(Cell(site.pad),Single("pad"));
+        }
+        for(int node=0;!diorama && node<NodeCount;node++)
+        {
+            var site=Sites[Master(sector,node)];
+            if(site.art!=null) decor.SetTile(Cell(site.pad),Single("pad"));
         }
         Stamp(buildings,"cafe"+suffix,Cafe.x,Cafe.y);
         Stamp(buildings,"pavilion",Pavilion.x,Pavilion.y);
@@ -127,27 +132,55 @@ public sealed class CampusTerrain : MonoBehaviour
                 Bank(new Vector2(x,y))>.75f && random.Next(6)==0)
                 Stamp(decor,"shrub",x,y);
         }
-        System.Array.Fill(baseTiles,Single("wash"));
-        atmosphere.SetTilesBlock(area,baseTiles);
-        atmosphere.color=Evening ? new Color32(61,43,115,44) :
+        var sky=Evening?new BoundsInt(-40,-25,0,81,51,1):area;
+        var wash=new TileBase[sky.size.x*sky.size.y];
+        System.Array.Fill(wash,Single("wash"));
+        atmosphere.SetTilesBlock(sky,wash);
+        atmosphere.color=Evening ? new Color32(36,32,78,82) :
             !diorama && sector==0 ? new Color32(255,198,86,22) : new Color32(255,249,200,7);
-        if(Evening)
+        if(Evening) LightCampus(sky);
+        Index();
+    }
+
+    void LightCampus(BoundsInt sky)
+    {
+        var lantern=kit["lamp"][0,1];
+        var glow=Resources.Load<Sprite>("UiArt/glow");
+        if(!lantern || !glow) throw new System.InvalidOperationException("Missing XMUM lantern art");
+        void Halo(Vector2 point,float size)
         {
-            var lantern=kit["lamp"][0,1];
-            if(!lantern) throw new System.InvalidOperationException("Missing XMUM lamp tile");
-            var glow=Resources.Load<Sprite>("UiArt/glow");
-            foreach(var p in area.allPositionsWithin)
+            var halo=new GameObject("Lantern").AddComponent<SpriteRenderer>();
+            halo.transform.SetParent(atmosphere.transform,false);
+            halo.transform.position=point;
+            halo.transform.localScale=Vector3.one*size;
+            halo.sprite=glow;
+            halo.sortingOrder=9;
+        }
+        var rim=kit["dusk_rim"];
+        foreach(var p in sky.allPositionsWithin)
+        {
+            int x=Mathf.Clamp(p.x,-39,39),y=Mathf.Clamp(p.y,-24,24);
+            if(x!=p.x || y!=p.y) atmosphere.SetTile(p,rim[p.x-x+1,p.y-y+1]);
+            if(decor.GetTile(p)==lantern) Halo(new Vector2(p.x,p.y),4.8f);
+        }
+        // Match the two rows of five-pixel lanterns on the bridge railing.
+        for(int i=0;i<Bridge.Length;i+=4)
+        {
+            Halo(Bridge[i]+Vector2.up*1.5f,2.2f);
+            Halo(Bridge[i]-Vector2.up*.125f,2.2f);
+        }
+        foreach(var site in Sites)
+        {
+            if(site.art==null) continue;
+            Stamp(atmosphere,site.art+"_shade",site.origin.x,site.origin.y);
+            if(site.art=="d6" || site.art=="a3" || site.art=="ly3")
             {
-                if(decor.GetTile(p)!=lantern) continue;
-                var halo=new GameObject("Lantern").AddComponent<SpriteRenderer>();
-                halo.transform.SetParent(atmosphere.transform,false);
-                halo.transform.position=p;
-                halo.transform.localScale=Vector3.one*3.8f;
-                halo.sprite=glow;
-                halo.sortingOrder=9;
+                float center=(kit[site.art].width-1)*.5f;
+                Halo((Vector2)site.origin+new Vector2(center,site.art=="ly3"?1:.15f),4.5f);
             }
         }
-        Index();
+        Stamp(atmosphere,"cafe_shade",Cafe.x,Cafe.y);
+        Halo((Vector2)Cafe+new Vector2(4,1.5f),4);
     }
 
     // Never mutate the serialized tilemaps here. Only active dispatch nodes
@@ -164,7 +197,7 @@ public sealed class CampusTerrain : MonoBehaviour
             var p=Cell(LakeOrigin.x+x,LakeOrigin.y+y);
             if(ground.GetTile(p)==ripple) ripples.Add(p);
         }
-        for(int node=0;node<(sector==2?Sites.Length:4);node++)
+        for(int node=0;node<NodeCount;node++)
         {
             var site=Sites[Master(sector,node)];
             if(site.art==null) continue;
@@ -191,8 +224,9 @@ public sealed class CampusTerrain : MonoBehaviour
     {
         var site=Sites[Master(sector,node)];
         var bounds=Footprint(node);
-        // Leave the clock and lantern crown visible above the badge.
+        // Move dusk badges onto the roofs to expose the illuminated entrances.
         float height=site.art=="a3"?.18f:site.art=="ly3"?.27f:site.art=="d6"?.36f:.41f;
+        if(Evening && (site.art=="a3" || site.art=="ly3" || site.art=="d6" || site.art=="b1")) height=.54f;
         return new Vector2(bounds.center.x,bounds.yMin+bounds.height*height)-site.pad;
     }
 

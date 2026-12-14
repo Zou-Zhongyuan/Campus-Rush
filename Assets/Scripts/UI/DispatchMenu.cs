@@ -28,7 +28,18 @@ public partial class Dispatch
         var row=Box(menu,0,0,368,54);
         ButtonAt(row,0,0,179,54,L("How to play","玩法指南"),OpenHelp);
         ButtonAt(row,189,0,179,54,T("Settings"),OpenSettings);
+#if UNITY_STANDALONE || UNITY_EDITOR
+        ButtonAt(card,36,600,179,50,T("Credits & Licences"),()=>screen=View.Credits);
+        ButtonAt(card,225,600,179,50,T("Quit"),()=>{
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying=false;
+#else
+            Application.Quit();
+#endif
+        });
+#else
         ButtonAt(card,36,600,368,50,T("Credits & Licences"),()=>screen=View.Credits);
+#endif
         var tag=Panel(page,W-306,H-74,274,46,Glass,"pill");
         ImageAt(tag,16,12,22,22,Mint,"coin");
         Label(tag,50,0,209,46,L("LIVE    /    FURONG LAKE","实时校园   /   芙蓉湖"),16,Cream);

@@ -36,6 +36,7 @@ public partial class Dispatch
         Label(p,35,297,315,36,L("Combo + arcade    ","连击和奖励    ")+$"RM {simulation.comboTips:0.#}",20,Mint);
         int onTime=simulation.orders.Count(o=>o.state==2 && o.payout==o.fee);
         int late=simulation.receipts.Count-onTime;
+        if(run!=null) Label(p,35,345,315,32,L("Final wave","末波统计"),19,Gold);
         Label(p,35,365,315,128,L($"On time    {onTime}\nLate    {late}\nMissed    {simulation.orders.Length-onTime-late}",
             $"准时    {onTime}\n迟到    {late}\n未送达    {simulation.orders.Length-onTime-late}"),21,Fog,false,true);
         if(simulation.contractEarned) Label(p,35,494,316,30,L("Contract complete","合同达成"),19,Gold);
@@ -49,7 +50,8 @@ public partial class Dispatch
 
     void Timeline(RectTransform p)
     {
-        Label(p,370,100,670,36,L("Review     /     Wait   ·   Pickup   ·   Delivery   |   Deadline","复盘     /     等待   ·   取餐   ·   配送   |   截止"),20,Fog);
+        string title=simulation.endless==null?L("Review","复盘"):L("Final wave","末波");
+        Label(p,370,100,670,36,title+L("     /     Wait   ·   Pickup   ·   Delivery   |   Deadline","     /     等待   ·   取餐   ·   配送   |   截止"),20,Fog);
         float unit=500f/simulation.limits[simulation.level];
         for(int i=0;i<simulation.orders.Length;i++)
         {
@@ -74,14 +76,14 @@ public partial class Dispatch
         var detail=Label(p,370,474,678,68,"",17,Cream,false,true);
         Bind(()=>{
             var o=simulation.orders[reviewOrder];
-            string split=previousFinish.Length>reviewOrder && previousFinish[reviewOrder]>=0 && o.state==2 ?
+            string split=simulation.endless==null && previousFinish.Length>reviewOrder && previousFinish[reviewOrder]>=0 && o.state==2 ?
                 L("   vs best  ","   对比最佳  ")+(o.deliveredAt-previousFinish[reviewOrder]).ToString("+0.0;-0.0;0")+"s":"";
             float end=o.state==2?o.deliveredAt:simulation.clock;
             float sent=o.sentAt<0?end:o.sentAt;
             float picked=o.pickedAt<0?end:o.pickedAt;
-            string stamp=o.state==2?$"{o.deliveredAt:0.0}s":L("Missed","未送达");
+            string stamp=o.state==2?L("Delivered   ","送达   ")+$"{o.deliveredAt:0.0}s":L("Missed","未送达");
             detail.text=$"#{reviewOrder+1}    {Code(o.pickup)} > {Code(o.drop)}     {T(o.courier??"No rider")}     RM{o.payout:0.#} / {o.fee}     +RM{o.tips}\n"+
-                L("Delivered   ","送达   ")+stamp+L("    Due   ","    截止   ")+o.due+"s"+split+"\n"+
+                stamp+L("    Due   ","    截止   ")+o.due+"s"+split+"\n"+
                 L("Wait  ","等待  ")+$"{Mathf.Max(0,sent-o.release):0.0}s     "+L("Pickup  ","取餐  ")+$"{picked-sent:0.0}s     "+
                 L("Route  ","配送  ")+$"{end-picked:0.0}s";
         });

@@ -187,12 +187,18 @@ public sealed partial class CampusWorld : MonoBehaviour
         Arc(center,Mathf.Max(.035f,fraction),color,4);
     }
 
-    void Arc(Vector2 center,float fraction,Color color,int order)
+    public void Ring(Vector2 center,Color color)
+    {
+        Arc(center,1,new Color32(17,40,39,190),8,.32f);
+        Arc(center,1,color,9,.18f);
+    }
+
+    void Arc(Vector2 center,float fraction,Color color,int order,float width=.13f)
     {
         if(usedRings==rings.Count) rings.Add(Instantiate(routePrefab,routesRoot));
         var ring=rings[usedRings++];
         ring.enabled=true;
-        ring.startWidth=ring.endWidth=.13f;
+        ring.startWidth=ring.endWidth=width;
         ring.sortingOrder=order;
         ring.startColor=ring.endColor=color;
         float sweep=fraction*2*Mathf.PI;

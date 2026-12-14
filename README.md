@@ -4,7 +4,9 @@ Open this project in Unity **2022.3.62f3**, load [MainMenu](Assets/Scenes/MainMe
 
 ## Explore the campus
 
-All five scenes share one XMUM map. Dormitory Run opens at the D6 rotunda and Lunch Rush follows the south academic crescent from ACC to A3. Press **M** to see the entire campus and press it again to return to your shift. Dinner Peak and Endless open at dusk with lit windows. In full campus views, order cards sit along the margin nearest their pickup district and show the pickup code above the destination.
+All five scenes share one XMUM map. Dormitory Run opens at the D6 rotunda and Lunch Rush follows the south academic crescent from ACC to A3. Gold pads mark the stops available in your shift. Press **M** to see the entire campus and press it again to return to your shift. Dinner Peak and Endless open at dusk with lit windows and bridge lanterns.
+
+On the full map, order cards sit along the margin nearest their pickup district. A warm canteen badge shows how many orders are waiting there. Hover over a card to highlight its pickup in mint and its destination in gold.
 
 The main gate faces A3 across the south avenue. A1, A2, A4 and A5 follow the crescent on either side. Look for the yellow duck on the lawn between A3 and Furong Lake. The café’s round terrace extends into the west bay below LY3, with the red pavilion farther west in the woods. The crimson bridge crosses the narrow part of the lake. East of the bridge, the D residences surround the round D6 dining hall. The courts and running track lie south of B1 beside the palm-lined boulevard.
 
@@ -27,7 +29,7 @@ The preview shows delivery order, remaining travel time, tightest deadline margi
 | Lunch Rush | 96 s | RM46 / 62 / 74 | Order A1 and A2 stops around class dismissal at 28–48 s. |
 | Dinner Peak | 150 s | RM48 / 64 / 76 | Coordinate three couriers around bridge traffic at 56–78 s. |
 
-Naiwa carries one order and moves at 1.8×. Lulu carries two and earns a bonus for same-stop batches. Dinner Peak and Endless add Feidudu with two slots, faster empty returns and better bridge speed. The two special dispatches have separate records. Endless generates waves from your seed and ends on the third late or missed order.
+Naiwa carries one order and moves at 1.8×. Lulu carries two and earns a bonus for same-stop batches. Dinner Peak and Endless add Feidudu with two slots, faster empty returns and better bridge speed. The two special dispatches have separate records. Endless generates waves from your seed and ends on the third late or missed order. Revenue covers the whole run. Delivery counts and the timeline cover the final wave.
 
 Dash gives 2.1× speed and traffic immunity for 1.8 seconds with a seven-second cooldown. Hit traffic while dashing to earn RM1 per clear. Coffee resets the cooldown and charges Fever by 25%. On-time deliveries charge 20%, or 30% and RM3 when less than three seconds remain. Late and missed orders break the streak. Full charge gives ten seconds of Golden Fever with 1.55× speed, half Dash cooldowns and double tips. Base fees alone determine stars. The first two stars and each completed Endless wave offer perks. After all permanent upgrades are acquired, repeatable supply cards grant immediate benefits.
 
@@ -69,6 +71,10 @@ CAMPUS_SHOTS="$PWD/Builds/ReportScreenshots" \
 "$UNITY" -batchmode -quit -projectPath "$PWD" -executeMethod BuildGame.Build -campusTarget mac -logFile -
 ```
 
-The player capture needs a graphical session. It also renders a daytime map without menus or labels to `Builds/ReportScreenshots/campus-plan.png` at one screen pixel per source pixel. It uses an isolated career prefix, checks text overflow, order card bounds and roof badge clearance, captures both sector overviews, drives a swipe and a physical traffic collision, and logs `CAMPUS_CAPTURE_COMPLETE` on success. The final `endless-layout-test.png` is a UI stress test. The capture script skips to a seeded 12-order wave to check the densest layout. The regular app goes to `Builds/Mac/CampusRush_v3.app`. The capture build and the release have separate destinations. Builds, screenshots and logs are local outputs excluded by Git.
+The capture player needs a graphical session and uses an isolated career prefix. It checks text overflow, card bounds, canteen counts and badge clearance, then exercises a swipe and a traffic collision. Desktop captures finish by clicking **Quit** and logging `CAMPUS_CAPTURE_COMPLETE` on shutdown.
+
+The screenshots include both sector overviews, hover markers and bilingual Endless results. `campus-plan.png` shows the daytime map without overlays at one screen pixel per source pixel. `endless-layout-test.png` checks a seeded 12-order wave. For 16:9, repeat the player command with `-screen-height 720` and set `CAMPUS_SHOTS` to `$PWD/Builds/ReportScreenshots-16x9`.
+
+The release app goes to `Builds/Mac/CampusRush_v3.app`. Successful release builds remove Unity’s debug and backup folders from the target directory. Capture builds keep their own output under `Builds/Capture`. Builds, screenshots and logs are local outputs excluded by Git.
 
 The editor verifier checks the five scenes, prefab scripts, sliced sprites, animation graphs, font glyphs, bilingual key parity, career reset, 24 clips, five reference shifts, seeded waves, route timing and arcade behavior. It also validates persistent tiles on all 25 layers, building placements, edge costs, the bridge centerline and dry walking paths. The expected reference totals in RM are 50, 76 and 80 for the campaign, plus 44 for each special shift.

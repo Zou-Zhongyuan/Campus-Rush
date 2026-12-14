@@ -47,8 +47,19 @@ public partial class Dispatch
                 Navigation(Current,preview,Gold,home);
             }
         }
-        world.EndFrame();
         RenderPage();
+        world.EndFrame();
+    }
+
+    void HighlightStops(Order order,RectTransform card)
+    {
+        Vector2 cursor=Input.mousePosition;
+#if CAMPUS_CAPTURE
+        if(captureActive) cursor=captureHover?RectTransformUtility.WorldToScreenPoint(null,captureHover.position):Vector2.zero;
+#endif
+        if(!RectTransformUtility.RectangleContainsScreenPoint(card,cursor)) return;
+        world.Ring(simulation.positions[order.pickup],Mint);
+        world.Ring(simulation.positions[order.drop],Gold);
     }
 
     Vector2 RiderPoint(int index)

@@ -94,6 +94,27 @@ internal static partial class XmumPixelArchitect
             stamps.Add((key,cols,rows,indices));
         }
 
+        // Let lit panes shine through the wash while the surrounding walls stay in shade.
+        public void WindowMasks()
+        {
+            foreach(var night in stamps.Where(s=>s.key.EndsWith("_lit",StringComparison.Ordinal)).ToArray())
+            {
+                string key=night.key.Substring(0,night.key.Length-4);
+                var day=stamps.First(s=>s.key==key);
+                var shade=new Canvas(night.columns,night.rows);
+                for(int i=0;i<night.cells.Length;i++)
+                {
+                    if(night.cells[i]==day.cells[i]) continue;
+                    var a=cuts[day.cells[i]];
+                    var b=cuts[night.cells[i]];
+                    int x=i%night.columns*16,y=i/night.columns*16;
+                    for(int p=0;p<256;p++)
+                        if(a[p].Equals(b[p])) shade.Dot(x+p%16,y+p/16,0xFFFFFF);
+                }
+                Add(key+"_shade",shade);
+            }
+        }
+
         public CampusTileSet Save()
         {
             // Extrude two copies of the outer texel on each edge. Fractional
@@ -218,6 +239,7 @@ internal static partial class XmumPixelArchitect
         atlas.Add("gate",Gate());
         atlas.Add("sports",Sports());
         Grounds(atlas);
+        atlas.WindowMasks();
         return atlas.Save();
     }
 }

@@ -9,10 +9,16 @@ public partial class Dispatch
     readonly List<Rect> occupied=new List<Rect>();
     readonly Dictionary<Order,Vector2> foodPositions=new Dictionary<Order,Vector2>();
     readonly List<Order> pickupGroup=new List<Order>();
+    const float PendingWidth=58;
     bool FullMap => simulation.level==2 || overview;
     float StripCenter => W/2;
     float DetourCenter => W/2-260;
     Vector2 RoofPoint(int node) => Map(simulation.positions[node]+world.terrain.RoofOffset(node));
+    Rect RoofClearance(int node)
+    {
+        bool canteen=FullMap && System.Array.IndexOf(simulation.canteens,node)>=0;
+        return Centered(RoofPoint(node),canteen?PendingWidth+12:64,33);
+    }
     static Rect Centered(Vector2 center,float w,float h) => new Rect(center.x-w/2,center.y-h/2,w,h);
     void Reserve(Vector2 center,float w,float h) => occupied.Add(Centered(center,w,h));
     bool ClearSpace(Vector2 center,float w,float h)
@@ -31,7 +37,7 @@ public partial class Dispatch
         if(simulation.CrossingChoice(Current)) Reserve(new Vector2(DetourCenter,H-211),250,52);
         if(Arcade.Fever && !FullMap) Reserve(new Vector2(W/2,133),352,46);
         for(int i=0;i<simulation.names.Length;i++)
-            if(simulation.names[i]!="Junction") Reserve(RoofPoint(i),64,33);
+            if(simulation.names[i]!="Junction") occupied.Add(RoofClearance(i));
         if(FullMap)
         {
             PlaceColumn(true);

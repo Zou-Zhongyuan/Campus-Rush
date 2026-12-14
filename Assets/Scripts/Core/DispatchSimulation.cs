@@ -357,7 +357,8 @@ public sealed class DispatchSimulation
             if(endless!=null && endless.Strikes<3) { arcade?.WaveCleared(); NextEndlessWave(); return; }
             running=false; finished=true;
             Settled?.Invoke();
-            Sound?.Invoke(EarnedStars()>0?"win":"late",.8f);
+            bool cleared=endless!=null?endless.Wave>1:EarnedStars()>0;
+            Sound?.Invoke(cleared?"win":"late",.8f);
         }
     }
     internal (int node,float eta,int from,float departure) NextRoadNode(Rider rider)

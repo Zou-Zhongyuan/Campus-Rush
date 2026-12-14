@@ -53,15 +53,32 @@ public partial class Dispatch
         // Keep the full gesture hit area while exposing more of each roof.
         string code=Code(node);
         float width=code.Length==2?35:45;
-        var tag=Panel(page,0,0,width,21,Glass,"pill");
-        var text=Label(tag,0,0,width,21,code,15,Cream,true);
+        bool canteen=simulation.canteens.Contains(node);
+        int shown=0;
+        var tag=ImageAt(page,0,0,width,21,Glass,"pill");
+        tag.name="Roof "+code;
+        tag.pixelsPerUnitMultiplier=3;
+        var text=Label(tag.rectTransform,0,0,width,21,code,15,Cream,true);
         Bind(()=>{
+            int count=0;
+            if(FullMap && canteen)
+                foreach(var order in simulation.orders)
+                    if(order.pickup==node && Pending(order)) count++;
+            if(count!=shown)
+            {
+                shown=count;
+                float w=count>0?PendingWidth:width;
+                tag.rectTransform.sizeDelta=new Vector2(w,21);
+                text.rectTransform.sizeDelta=new Vector2(w-10,21);
+                Move(text.rectTransform,w*.5f,10.5f);
+                text.text=count>0?$"{code} · {count}":code;
+            }
             Vector2 p=RoofPoint(node);
-            Move(tag,p.x,p.y);
+            Move(tag.rectTransform,p.x,p.y);
             bool selected=simulation.selected.Any(o=>o.drop==node);
             bool active=simulation.orders.Any(o=>o.drop==node && o.state==1);
-            text.color=selected || active ? Ink:Cream;
-            tag.GetComponent<Image>().color=selected?Gold:active?Mint:Glass;
+            text.color=selected || active || count>0 ? Ink:Cream;
+            tag.color=selected?Gold:count>0?new Color32(255,218,135,255):active?Mint:Glass;
         });
     }
 
@@ -108,6 +125,7 @@ public partial class Dispatch
             if(!chosen && pickupIndex==order.pickup) card.GetComponent<Image>().color=new Color32(27,94,103,255);
             due.color=left<=6?Coral:Fog;
             due.text=$"RM{order.fee}  {Mathf.CeilToInt(left)}s";
+            if(stroke==null) HighlightStops(order,card);
         });
     }
 

@@ -186,6 +186,15 @@ public static class ArcadeVerification
         foreach(var o in sim.orders) o.state=2;
         sim.Advance(1);
         Check(sim.endless.Wave==2 && sim.arcade.Choices.Length==3,"Endless draft");
+        string cue=null;
+        sim.Sound=(name,volume)=>cue=name;
+        sim.Advance(sim.limits[2]);
+        Check(sim.finished && cue=="win","Endless wave two settlement");
+        sim=Shift(2);
+        sim.StartEndless(305);
+        sim.Sound=(name,volume)=>cue=name;
+        sim.Advance(sim.limits[2]);
+        Check(sim.finished && cue=="late","Endless wave one settlement");
     }
 }
 #endif

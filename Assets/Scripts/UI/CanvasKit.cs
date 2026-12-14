@@ -142,7 +142,7 @@ public partial class Dispatch
         W=canvasRoot.rect.width/scale;
         H=canvasRoot.rect.height/scale;
         string key=$"{screen}/{PresentedDraft}/{paused}/{simulation.running}/{simulation.finished}/{Localization.Chinese}/{Screen.width}/{Screen.height}";
-        if(currentLayout!=key)
+        if(currentLayout!=key || !page || !Mathf.Approximately(page.localScale.x,scale))
         {
             currentLayout=key;
             bindings.Clear();

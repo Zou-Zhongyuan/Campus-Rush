@@ -4,10 +4,13 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 public partial class Dispatch
 {
     string captureFolder;
+    RectTransform captureHover;
 
     IEnumerator Frame(string name)
     {
@@ -69,6 +72,21 @@ public partial class Dispatch
 
     void CheckMapUI(string name)
     {
+        var roofs=new List<Rect>();
+        for(int i=0;i<simulation.names.Length;i++)
+        {
+            if(simulation.names[i]=="Junction") continue;
+            string code=Code(i);
+            var tag=(RectTransform)page.Find("Roof "+code);
+            int count=FullMap?Array.FindAll(simulation.orders,o=>o.pickup==i && Pending(o)).Length:0;
+            string expected=count>0?$"{code} · {count}":code;
+            if(!tag || tag.GetComponentInChildren<TMPro.TMP_Text>().text!=expected)
+                throw new InvalidOperationException($"Missing roof label {expected} in {name}");
+            var bounds=Centered(Center(tag),tag.rect.width,tag.rect.height);
+            if(roofs.Exists(other=>other.Overlaps(bounds)))
+                throw new InvalidOperationException($"Overlapping roof label {code} in {name}");
+            roofs.Add(bounds);
+        }
         var visible=new List<Rect>();
         foreach(var pair in bubbles)
         {
@@ -78,7 +96,7 @@ public partial class Dispatch
             if(box.xMin<0 || box.yMin<105 || box.xMax>W || box.yMax>H-114 || visible.Exists(r=>r.Overlaps(box)))
                 throw new InvalidOperationException("Clipped or overlapping order in "+name);
             for(int i=0;i<simulation.names.Length;i++)
-                if(simulation.names[i]!="Junction" && box.Overlaps(Centered(RoofPoint(i),58,27)))
+                if(simulation.names[i]!="Junction" && box.Overlaps(RoofClearance(i)))
                     throw new InvalidOperationException("Order covers "+Code(i)+" in "+name);
             visible.Add(box);
         }
@@ -109,9 +127,11 @@ public partial class Dispatch
             }
             yield return wait;
         }
-        Debug.Log("CAMPUS_CAPTURE_COMPLETE");
+        CaptureComplete();
         Application.Quit(0);
     }
+
+    static void CaptureComplete() => Debug.Log("CAMPUS_CAPTURE_COMPLETE");
 
     IEnumerator ReportScreens()
     {
@@ -246,9 +266,23 @@ public partial class Dispatch
         yield return Frame("endless-rush");
         simulation.Advance(5.1f);
         yield return Frame("endless-wave");
+        captureHover=bubbles[simulation.orders[0]];
+        yield return Frame("endless-hover");
+        captureHover=null;
+        for(int i=0;i<3;i++) simulation.ReferenceDispatch(5.1f,i,false,i+1);
+        simulation.Advance(simulation.limits[2]);
+        if(!PresentedDraft || simulation.TotalRevenue<=0) throw new InvalidOperationException("Missing first wave revenue");
+        ChoosePerk(0);
+        simulation.Advance(simulation.limits[2]);
+        if(!simulation.finished || simulation.endless.Wave!=2) throw new InvalidOperationException("Missing Endless results");
+        yield return Frame("endless-result");
+        Localization.SetChinese(true,false);
+        yield return Frame("endless-result-zh");
+        Localization.SetChinese(false,false);
 
         // Layout stress fixture, isolated in the capture build. Generate a
         // full 12-order wave and release every card before the first deadline.
+        BeginEndless(305);
         for(int i=1;i<10;i++)
         {
             foreach(var order in simulation.orders) order.state=2;
@@ -260,6 +294,25 @@ public partial class Dispatch
         Refresh();
         yield return Frame("endless-layout-test");
         if(foodPositions.Count!=12) throw new InvalidOperationException("Expected twelve visible cards");
+#if UNITY_STANDALONE && !UNITY_EDITOR
+        Home();
+        for(int i=0;i<5;i++) yield return null;
+        var quit=Array.Find(page.GetComponentsInChildren<Button>(),button=>button.name==T("Quit"));
+        if(!quit || !quit.IsInteractable()) throw new InvalidOperationException("Missing Quit button");
+        var click=new PointerEventData(EventSystem.current) {
+            position=RectTransformUtility.WorldToScreenPoint(null,quit.transform.position)
+        };
+        var hits=new List<RaycastResult>();
+        EventSystem.current.RaycastAll(click,hits);
+        if(hits.Count==0 || hits[0].gameObject!=quit.gameObject)
+            throw new InvalidOperationException("Quit button is blocked");
+        Debug.Log("Testing title screen Quit");
+        Application.quitting+=CaptureComplete;
+        ExecuteEvents.Execute(quit.gameObject,click,ExecuteEvents.pointerClickHandler);
+        yield return new WaitForSecondsRealtime(2);
+        Application.quitting-=CaptureComplete;
+        throw new InvalidOperationException("Quit button did not close the player");
+#endif
     }
 
     static Vector2 Center(RectTransform rect) => new Vector2(rect.anchoredPosition.x,-rect.anchoredPosition.y);

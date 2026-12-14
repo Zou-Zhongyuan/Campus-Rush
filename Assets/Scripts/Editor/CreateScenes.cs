@@ -154,15 +154,27 @@ public static class CreateScenes
                         if(art[x,y] && layer.GetTile(new Vector3Int(origin.x+x,origin.y+y,0))!=art[x,y])
                             throw new InvalidOperationException($"Incorrect {key} tile at {x},{y} in {path}");
                 }
-                foreach(var site in CampusGridMapper.Sites)
+                var sites=CampusGridMapper.Sites;
+                var active=Enumerable.Range(0,terrain.sector==2?sites.Length:4)
+                    .Select(node=>CampusGridMapper.Master(terrain.sector,node)).ToHashSet();
+                var pad=terrain.kit["pad"][0,0];
+                for(int i=0;i<sites.Length;i++)
                 {
+                    var site=sites[i];
                     if(site.art==null) continue;
                     var art=terrain.kit[site.art];
                     var center=(Vector2)site.origin+new Vector2(art.width-1,art.height-1)*.5f;
                     if(Vector2.Distance(center,site.center)>.71f)
                         throw new InvalidOperationException($"Misaligned {site.art} in {path}");
                     CheckStamp(terrain.buildings,site.art+suffix,site.origin);
-                    if(!terrain.diorama) CheckStamp(terrain.roads,"pad",site.pad);
+                    if(suffix=="_lit") CheckStamp(terrain.atmosphere,site.art+"_shade",site.origin);
+                    var cell=(Vector3Int)site.pad;
+                    var street=site.pad-CampusGridMapper.RoadOrigin;
+                    if(terrain.roads.GetTile(cell)!=terrain.kit["streets"][street.x,street.y])
+                        throw new InvalidOperationException($"Replaced street under {site.art} in {path}");
+                    bool expected=!terrain.diorama && active.Contains(i);
+                    if((terrain.decor.GetTile(cell)==pad)!=expected)
+                        throw new InvalidOperationException($"Incorrect delivery pad at {site.pad} in {path}");
                 }
                 var gate=CampusGridMapper.Gate;
                 var cafe=CampusGridMapper.Cafe;
@@ -173,6 +185,7 @@ public static class CreateScenes
                     throw new InvalidOperationException($"Check A3 south gate and lakeside cafe in {path}");
                 CheckStamp(terrain.buildings,"gate",gate);
                 CheckStamp(terrain.buildings,"cafe"+suffix,cafe);
+                if(suffix=="_lit") CheckStamp(terrain.atmosphere,"cafe_shade",cafe);
                 CheckStamp(terrain.buildings,"pavilion",CampusGridMapper.Pavilion);
                 CheckStamp(terrain.decor,"duck",CampusGridMapper.Duck);
                 CheckStamp(terrain.roads,"sports",CampusGridMapper.Sports);

@@ -30,6 +30,7 @@ internal static partial class XmumPixelArchitect
         for(int j=0;j<paper.pixels.Length;j++) paper.pixels[j]=RGB(Grain());
         atlas.Add("margin",paper);
         var rim=new Canvas(3,3);
+        var duskRim=new Canvas(3,3);
         for(int j=0;j<48;j++)
         for(int i=0;i<48;i++)
         {
@@ -37,6 +38,7 @@ internal static partial class XmumPixelArchitect
             float dy=Mathf.Max(0,Mathf.Abs(j-23.5f)-7.5f);
             float d=Mathf.Sqrt(dx*dx+dy*dy)+random.Next(-1,2);
             rim.Dot(i,j,d<2?Grass:d<4?0xC9D284:d<6?0xDEDB9C:d<8?0xECE1B2:Grain());
+            duskRim.pixels[j*48+i]=new Color(1,1,1,Mathf.Clamp01(1-d/8));
         }
         atlas.Add("rim",rim);
         var lake=new Canvas(1,1);
@@ -52,9 +54,6 @@ internal static partial class XmumPixelArchitect
             atlas.Add("lake"+frame,a);
         }
         var pad=new Canvas(1,1);
-        // Road markers belong to active shifts. Back each marker with
-        // asphalt because it replaces one whole tile of the street layer.
-        pad.Box(0,0,16,16,Asphalt);
         pad.Oval(8,7,8,7,Ink);
         pad.Oval(8,8,7,6,Gold);
         pad.Oval(8,8,5,4,Deep);
@@ -73,6 +72,7 @@ internal static partial class XmumPixelArchitect
         atlas.Add("lamp",lamp);
         atlas.Add("shore",Shore());
         atlas.Add("streets",StreetPlan());
+        atlas.Add("dusk_rim",duskRim);
     }
 
     static Vector2 WorldPixel(int x,int y,Vector2Int origin) =>
