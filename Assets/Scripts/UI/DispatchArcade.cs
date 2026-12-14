@@ -74,15 +74,37 @@ public partial class Dispatch
         animate(0);
     }
 
+    readonly List<RectTransform> livePopups=new List<RectTransform>();
+
+    // Run after the roof badges, order cards and rider markers have reserved
+    // their current screen rectangles, including during a camera transition.
+    void PlacePopups()
+    {
+        livePopups.RemoveAll(rect=>!rect);
+        foreach(var rect in livePopups)
+        {
+            float extra=rect==clearReward?36:0;
+            float width=rect.rect.width+extra+6;
+            var position=rect.anchoredPosition;
+            position.y=-position.y;
+            position.x-=extra/2;
+            var center=FreeCenter(position,width,42);
+            Reserve(center,width,42);
+            Move(rect,center.x+extra/2,center.y);
+        }
+    }
+
     RectTransform Popup(Vector2 point,string text,Color tint)
     {
         if(!page || screen!=View.Game) return null;
-        var start=Map(point);
         float width=text=="!"?32:Mathf.Min(212,text.Length*11+28);
         var bubble=Panel(page,0,0,width,36,Ink,"pill");
         Label(bubble,4,0,width-8,36,text,18,tint,true);
-        AnimateUi(bubble,.88f,t=>Move(bubble,Mathf.Clamp(start.x,width/2,W-width/2),
-            Mathf.Max(130,start.y-60-(reducedMotion?0:28*t))));
+        livePopups.Add(bubble);
+        AnimateUi(bubble,.88f,t=>{
+            var origin=Map(point);
+            Move(bubble,origin.x,origin.y-60-(reducedMotion?0:28*t));
+        });
         return bubble;
     }
 
@@ -124,12 +146,19 @@ public partial class Dispatch
     void FeverFrame()
     {
         var rim=ImageAt(page,0,0,W,H,Gold,"rim");
-        var banner=Panel(page,W/2-171,simulation.level==2?H/2+25:114,342,38,Gold,"pill");
+        var banner=Panel(page,W/2-171,114,342,38,Gold,"pill");
         var text=Label(banner,6,0,330,38,"",17,Ink,true);
         Bind(()=>{
             rim.enabled=Arcade.Fever;
             banner.gameObject.SetActive(Arcade.Fever);
-            if(Arcade.Fever) text.text=L("GOLDEN FEVER RUSH","黄金狂热")+ $"    {Arcade.FeverEnd-simulation.clock:0.0}s";
+            if(!Arcade.Fever) return;
+            // Keep the lake visible by using the heat readout in wide views.
+            float width=FullMap?188:342;
+            banner.sizeDelta=new Vector2(width,FullMap?34:38);
+            Move(banner,FullMap?W/2+76:W/2,FullMap?43:133);
+            text.rectTransform.sizeDelta=new Vector2(width-8,34);
+            Move(text.rectTransform,width/2,FullMap?17:19);
+            text.text=L("GOLDEN FEVER RUSH","黄金狂热")+ $"    {Arcade.FeverEnd-simulation.clock:0.0}s";
         });
     }
 

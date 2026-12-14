@@ -101,8 +101,14 @@ public partial class Dispatch
                         simulation.riderIndex=j;
             for(int node=0;node<simulation.positions.Length;node++)
             {
-                var roof=Map(simulation.positions[node]+Vector2.up*4.3f);
-                if(Math.Abs(roof.x-p.x)<46 && Math.Abs(roof.y-p.y)<52) stroke.Visit(node);
+                if(simulation.names[node]=="Junction") continue;
+                var roof=RoofPoint(node);
+                var bounds=world.terrain.Footprint(node);
+                var topLeft=Map(new Vector2(bounds.xMin,bounds.yMax));
+                var bottomRight=Map(new Vector2(bounds.xMax,bounds.yMin));
+                if((Math.Abs(roof.x-p.x)<31 && Math.Abs(roof.y-p.y)<17) ||
+                    (p.x>topLeft.x && p.x<bottomRight.x && p.y>topLeft.y && p.y<bottomRight.y))
+                    stroke.Visit(node);
             }
         }
         lastPointer=to;
@@ -132,7 +138,9 @@ public partial class Dispatch
             bool visible=stroke!=null && dragged;
             previewPill.gameObject.SetActive(visible);
             if(!visible) return;
-            Move(previewPill,Mathf.Clamp(pointer.x,180,W-180),Mathf.Clamp(pointer.y-61,131,H-145));
+            var center=FreeCenter(pointer+Vector2.down*61,350,50);
+            Reserve(center,350,50);
+            Move(previewPill,center.x,center.y);
             previewText.text=simulation.selected.Count==0?L("Swipe through a bubble","划过订单气泡"):Timing();
             previewText.color=CanSend?Mint:Coral;
         });

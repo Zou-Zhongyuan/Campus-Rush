@@ -124,8 +124,10 @@ public partial class Dispatch
         return card;
     }
     Image Meter(Transform parent,float x,float y,float w,float h,Color color,string shape="pill")
+        => Meter(parent,x,y,w,h,color,out _,shape);
+    Image Meter(Transform parent,float x,float y,float w,float h,Color color,out Image track,string shape="pill")
     {
-        ImageAt(parent,x,y,w,h,Slate,shape);
+        track=ImageAt(parent,x,y,w,h,Slate,shape);
         var bar=ImageAt(parent,x,y,w,h,color,shape);
         bar.type=Image.Type.Filled;
         bar.fillMethod=shape=="ring"?Image.FillMethod.Radial360:Image.FillMethod.Horizontal;

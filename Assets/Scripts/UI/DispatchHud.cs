@@ -36,6 +36,7 @@ public partial class Dispatch
         coinLayer=Box(page,0,0,W,H,"Flying coins");
         bubbles.Clear();
         docks.Clear();
+        Bind(LayoutMap);
         for(int i=0;i<simulation.names.Length;i++)
             if(simulation.names[i]!="Junction") Nameplate(i);
         for(int i=0;i<simulation.orders.Length;i++) FoodBubble(simulation.orders[i],i);
@@ -44,6 +45,7 @@ public partial class Dispatch
         DispatchBar();
         FeverFrame();
         GesturePreview();
+        Bind(PlacePopups);
     }
 
     void Nameplate(int node)
@@ -51,8 +53,7 @@ public partial class Dispatch
         var tag=Panel(page,0,0,58,27,Glass,"pill");
         var text=Label(tag,0,0,58,27,Code(node),16,Cream,true);
         Bind(()=>{
-            bool waiting=simulation.level==2 && simulation.orders.Any(o=>o.pickup==node && Pending(o));
-            Vector2 p=Map(simulation.positions[node]+Vector2.up*(waiting?2.25f:4.5f));
+            Vector2 p=RoofPoint(node);
             Move(tag,p.x,p.y);
             bool selected=simulation.selected.Any(o=>o.drop==node);
             bool active=simulation.orders.Any(o=>o.drop==node && o.state==1);
@@ -66,33 +67,34 @@ public partial class Dispatch
         var card=Panel(page,0,0,88,94,Glass);
         bubbles.Add(order,card);
         card.GetComponent<Image>().raycastTarget=true;
-        var ring=Meter(card,20,5,48,48,Mint,"ring");
-        ImageAt(card,29,14,30,30,Color.white,Food[index%4]);
+        var ring=Meter(card,20,5,48,48,Mint,out var track,"ring");
+        var icon=ImageAt(card,29,14,30,30,Color.white,Food[index%4]);
+        var hub=Label(card,44,5,59,19,Code(order.pickup),15,Mint,true);
         var text=Label(card,2,51,84,22,"#"+(index+1)+" > "+Code(order.drop),16,Cream,true);
         var due=Label(card,2,72,84,18,"",13,Fog,true);
+        bool? wasFull=null;
         Bind(()=>{
             card.gameObject.SetActive(Pending(order));
             if(!Pending(order)) return;
-            int slot=0,groupSize=0;
-            foreach(var candidate in simulation.orders)
+            if(wasFull!=FullMap)
             {
-                if(candidate.pickup!=order.pickup || !Pending(candidate)) continue;
-                if(candidate==order) slot=groupSize;
-                groupSize++;
+                wasFull=FullMap;
+                hub.gameObject.SetActive(FullMap);
+                card.sizeDelta=FullMap?new Vector2(110,76):new Vector2(88,94);
+                void Place(RectTransform element,float x,float y,float w,float h)
+                {
+                    element.sizeDelta=new Vector2(w,h);
+                    Move(element,x,y);
+                }
+                float d=FullMap?36:48,x0=FullMap?24:44,y0=FullMap?24:29;
+                Place(track.rectTransform,x0,y0,d,d);
+                Place(ring.rectTransform,x0,y0,d,d);
+                Place(icon.rectTransform,x0,y0,d-15,d-15);
+                Place(text.rectTransform,FullMap?73:44,FullMap?34:62,FullMap?59:84,22);
+                Place(due.rectTransform,FullMap?55:44,FullMap?58:81,FullMap?104:84,18);
             }
-            Vector2 anchor=Map(simulation.positions[order.pickup]);
-            int columns=Math.Min(groupSize,3);
-            float x=Mathf.Clamp(anchor.x,columns*48,W-columns*48)+(slot%3-(columns-1)*.5f)*94;
-            float y=anchor.y-(simulation.level==2?132:201)-100*(slot/3);
-            if(simulation.level==2 && order.pickup==0 && groupSize>1)
-            {
-                x-=50;
-                y+=32;
-            }
-            if(simulation.level==2 && order.pickup==18) x+=25;
-            if(simulation.level==2 && order.pickup==22) y-=55;
-            if(y<155) y=anchor.y+85+100*(slot/3);
-            Move(card,x,y+(reducedMotion?0:Mathf.Sin(Time.time*4+index)*3));
+            Vector2 pos=foodPositions[order];
+            Move(card,pos.x,pos.y+(reducedMotion?0:Mathf.Sin(Time.time*4+index)*3));
             float left=order.due-simulation.clock;
             ring.fillAmount=Mathf.Clamp01(left/(order.due-order.release));
             ring.color=Color.Lerp(Coral,Mint,Mathf.Clamp01((left-5)/13f));
@@ -173,12 +175,14 @@ public partial class Dispatch
             charge.fillAmount=badge.fillAmount=1-Mathf.Clamp01(left/Arcade.Cooldown);
             boostText.text=left>0?$"{left:0.0}s":L("DASH","冲刺");
             var p=Map(RiderPoint(index)+Vector2.up*.4f);
-            Move(marker,p.x,p.y-27);
-            bool nearLabel=false;
-            if(r.route.Count>0)
-                foreach(var site in simulation.positions)
-                    if(Vector2.Distance(Map(site+Vector2.up*4.5f),p+Vector2.down*27)<36) { nearLabel=true; break; }
-            marker.gameObject.SetActive(r.route.Count>0 && !nearLabel);
+            Vector2 badgePos=p+Vector2.down*27;
+            bool visible=r.route.Count>0 && ClearSpace(badgePos,28,28);
+            marker.gameObject.SetActive(visible);
+            if(visible)
+            {
+                Move(marker,badgePos.x,badgePos.y);
+                Reserve(badgePos,28,28);
+            }
             outline.enabled=Current==r;
             slots.text=new string('●',r.Load)+new string('○',r.capacity-r.Load);
             status.text=r.route.Count==0?L("Ready","就绪")+"   /   "+Code(r.node):
@@ -201,11 +205,11 @@ public partial class Dispatch
 
     void DispatchBar()
     {
-        var strip=Panel(page,W/2-378,H-179,756,54,Glass);
+        var strip=Panel(page,StripCenter-378,H-179,756,54,Glass);
         var caption=Label(strip,16,0,475,54,"",17,Cream);
         var swap=ButtonAt(strip,502,7,115,40,L("Swap   R","换序   R"),()=>simulation.reversed=!simulation.reversed);
         var send=ButtonAt(strip,627,7,120,40,L("Send","发车"),Send,true);
-        var detour=ButtonAt(page,W/2-120,H-233,240,44,"",()=>simulation.southRoad=!simulation.southRoad);
+        var detour=ButtonAt(page,StripCenter-120,H-233,240,44,"",()=>simulation.southRoad=!simulation.southRoad);
         var stage=ButtonAt(strip,500,7,247,40,"",()=>{
             int stop=Current.node==0?2:0;
             simulation.StageRider(Current,stop);
