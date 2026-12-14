@@ -1,212 +1,186 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
+using static CampusGridMapper;
 
 public sealed class CampusTerrain : MonoBehaviour
 {
     public Tilemap ground, roads, buildings, decor, atmosphere;
     public Sprite[] city;
+    public CampusTileSet kit;
     public int sector;
     public bool diorama;
-    readonly Dictionary<string,Tile> tiles=new Dictionary<string,Tile>();
     readonly List<Vector3Int> ripples=new List<Vector3Int>();
-    readonly List<Vector3Int> lamps=new List<Vector3Int>();
-    readonly HashSet<Vector3Int> lanes=new HashSet<Vector3Int>();
     readonly Dictionary<int,List<Vector3Int>> facades=new Dictionary<int,List<Vector3Int>>();
     int wave;
+    bool Evening => sector==2 && !diorama;
     static Vector3Int Cell(int x,int y) => new Vector3Int(x,y,0);
-    static readonly Vector3Int Up=Vector3Int.up, Right=Vector3Int.right;
-
-    Tile Art(string name,Sprite sprite=null)
-    {
-        if(tiles.TryGetValue(name,out var tile)) return tile;
-        tile=ScriptableObject.CreateInstance<Tile>();
-        tile.sprite=sprite ? sprite : Resources.Load<Sprite>("UiArt/"+name);
-        tile.colliderType=Tile.ColliderType.Grid;
-        tile.flags=TileFlags.None;
-        tiles.Add(name,tile);
-        return tile;
-    }
-    Tile City(int i) => Art(city[i].name,city[i]);
+    static Vector3Int Cell(Vector2Int p) => Cell(p.x,p.y);
+    Tile Single(string name) => kit[name][0,0];
 
     void Awake()
     {
-        var sim=new DispatchSimulation();
-        sim.Setup(sector);
-        CampusGridMapper.Apply(sim);
-        Paint(sim);
+        if(ground.GetUsedTilesCount()==0) Paint();
+        else Index();
     }
 
-    internal void Paint(DispatchSimulation sim)
+    void Stamp(Tilemap layer,string key,int x,int y)
     {
-        var random=new System.Random(305+sector);
+        var art=kit[key];
+        for(int j=0;j<art.height;j++)
+        for(int i=0;i<art.width;i++)
+            if(art[i,j]) layer.SetTile(Cell(x+i,y+j),art[i,j]);
+    }
+
+    public void Paint()
+    {
+        var random=new System.Random(305);
         var area=new BoundsInt(-54,-32,0,108,64,1);
         var baseTiles=new TileBase[area.size.x*area.size.y];
         int index=0;
         foreach(var p in area.allPositionsWithin)
         {
-            int x=p.x, y=p.y;
-            // Furong Lake has stepped banks and smaller ponds beyond the dispatch district.
-            int shore=sector==2 ? 0 : -6;
-            int depth=sector==2 ? 5 : 4;
-            float d=Mathf.Pow((x+6f)/(sector==2?20:16),2)+Mathf.Pow((y-shore+depth*.5f)/(depth*.63f),2);
-            if(d<1)
-            {
-                baseTiles[index++]=Art("lake0");
-                if(random.Next(3)!=0) ripples.Add(p);
-            }
-            else if(d<1.44f && y>=shore-depth*.5f) baseTiles[index++]=Art("bank");
-            else baseTiles[index++]=Art(random.Next(11)==0 ? "lawn2" :
-                Mathf.PerlinNoise((x+57)*.16f,(y+52)*.16f)>.51f ? "lawn1":"lawn0");
+            float patch=Mathf.PerlinNoise((p.x+57)*.18f,(p.y+52)*.18f);
+            int roll=random.Next(30);
+            baseTiles[index++]=Single(roll==0?"lawn3":roll<8?"lawn2":patch>.54f?"lawn1":"lawn0");
         }
         ground.SetTilesBlock(area,baseTiles);
-        foreach(var path in sim.campusRoutes.Values)
-        for(int i=1;i<path.Length;i++)
+        Stamp(ground,"shore",LakeOrigin.x,LakeOrigin.y);
+        var lake=kit["shore"];
+        var water=lake[-15-LakeOrigin.x,-1-LakeOrigin.y];
+        for(int y=0;y<lake.height;y++)
+        for(int x=0;x<lake.width;x++)
+            if(lake[x,y]==water && random.Next(4)==0)
+                ground.SetTile(Cell(LakeOrigin.x+x,LakeOrigin.y+y),Single("lake0"));
+
+        Stamp(roads,"streets",RoadOrigin.x,RoadOrigin.y);
+        Stamp(roads,"sports",17,-18);
+        string suffix=Evening?"_lit":"";
+        foreach(var site in Sites)
         {
-            var a=Vector3Int.RoundToInt(path[i-1]);
-            var b=Vector3Int.RoundToInt(path[i]);
-            var step=Vector3Int.RoundToInt(((Vector3)(b-a)).normalized);
-            for(var p=a;;p+=step)
+            if(site.art==null) continue;
+            Stamp(buildings,site.art+suffix,site.origin.x,site.origin.y);
+            roads.SetTile(Cell(site.pad),Single("pad"));
+        }
+        Stamp(buildings,"dome"+suffix,-18,0);
+        Stamp(buildings,"pavilion",-25,-2);
+        Stamp(buildings,"gate",29,-20);
+        Stamp(decor,"duck",-3,-4);
+
+        bool Clear(int x,int y,int width=1)
+        {
+            for(int i=0;i<width;i++)
+            for(int j=0;j<2;j++)
             {
-                lanes.Add(p);
-                if(p==b) break;
+                var p=Cell(x+i,y+j);
+                if(roads.HasTile(p) || buildings.HasTile(p) || decor.HasTile(p) ||
+                    Bank(new Vector2(p.x,p.y))<1.1f) return false;
             }
+            return true;
         }
-        // Promenades and service roads continue past the playable blocks.
-        int boulevard=sector==2?-17:-12;
-        for(int x=-54;x<54;x++)
+        for(int y=-16;y<23;y+=3)
+            foreach(int x in new[]{28,31,34})
+                if(Clear(x,y)) Stamp(decor,"palm_royal",x,y);
+        foreach(int x in new[]{-30,-22,-20,-14,-13,-7,3,9,10,16,24,27})
+            foreach(int y in new[]{-17,-9,-4,1,8,14})
+                if(Clear(x,y)) Stamp(decor,"palm_royal",x,y);
+        for(int x=-28;x<=26;x+=3)
+            if(Clear(x,-16)) Stamp(decor,"palm_royal",x,-16);
+        foreach(var site in Sites)
         {
-            lanes.Add(Cell(x,boulevard));
-            lanes.Add(Cell(x,sector==2?16:11));
-        }
-        for(int y=-32;y<32;y++)
-        foreach(int side in new[]{-1,1}) lanes.Add(Cell(side*(sector==2?30:20),y));
-        foreach(var p in lanes)
-        {
-            bool horizontal=lanes.Contains(p+Right)||lanes.Contains(p-Right);
-            bool vertical=lanes.Contains(p+Up)||lanes.Contains(p-Up);
-            if(horizontal)
+            if(site.art==null) continue;
+            foreach(int side in new[]{-1,1})
             {
-                bool crossing=lanes.Contains(p+Right*2+Up)||lanes.Contains(p-Right*2+Up);
-                roads.SetTile(p,City(crossing?76:75));
-                roads.SetTile(p+Up,City(crossing?64:63));
-            }
-            if(vertical)
-            {
-                bool crossing=lanes.Contains(p+Up*2+Right)||lanes.Contains(p-Up*2+Right);
-                roads.SetTile(p,City(crossing?73:61));
-                roads.SetTile(p+Right,City(crossing?74:62));
-            }
-        }
-        foreach(var p in lanes)
-        {
-            if((lanes.Contains(p+Right)||lanes.Contains(p-Right)) && (lanes.Contains(p+Up)||lanes.Contains(p-Up)))
-                foreach(var delta in new[]{Vector3Int.zero,Right,Up,Up+Right}) roads.SetTile(p+delta,City(77));
-        }
-        if(sector==2)
-            for(int y=-8;y<=1;y++)
-            {
-                roads.SetTile(Cell(-10,y),Art("bridge"));
-                roads.SetTile(Cell(-9,y),Art("bridge"));
-            }
-        if(sector==1) decor.SetTile(Cell(-2,5),City(84));
-        for(int i=0;i<sim.names.Length;i++)
-        {
-            if(sim.names[i]=="Junction") continue;
-            var p=Vector3Int.RoundToInt(sim.positions[i]);
-            bool food=System.Array.IndexOf(sim.canteens,i)>=0;
-            Block(p,i,sim.names[i].EndsWith("Hostel"),food);
-            roads.SetTile(p,Art("pad"));
-        }
-        if(sector<2)
-        {
-            foreach(int x in new[]{-16,-8,0,8,16}) Block(Cell(x,11),-1,x%16==0,false);
-            if(sector==0)
-            {
-                Block(Cell(-12,3),-1,false,false);
-                Block(Cell(12,3),-1,true,false);
+                int x=site.pad.x+side*3,y=site.pad.y+1;
+                if(Clear(x,y)) { Stamp(decor,"lamp",x,y); break; }
             }
         }
         foreach(var p in area.allPositionsWithin)
         {
-            if(!Free(p) || !Free(p+Up)) continue;
-            bool avenue=roads.HasTile(p-Vector3Int.up)||roads.HasTile(p+Up*2);
-            if(avenue && (p.x+72)%6==0) Lamp(p);
-            else if(random.Next(avenue?4:8)==0)
+            int x=p.x,y=p.y;
+            if(y==area.yMax-1 || !Clear(x,y)) continue;
+            bool avenue=roads.HasTile(p-Vector3Int.up) || roads.HasTile(p+2*Vector3Int.up);
+            if(avenue && (x+72)%7==0) Stamp(decor,"lamp",x,y);
+            else if(random.Next(avenue?5:13)==0)
             {
-                int kind=random.Next(3)==0?79:80;
-                decor.SetTile(p,City(kind));
-                decor.SetTile(p+Up,City(kind-12));
-            }
-            else if(random.Next(16)==0) decor.SetTile(p,City(random.Next(70,72)));
-            else if(avenue && Free(p+Right) && Free(p+Right*2) && random.Next(4)==0)
-                for(int n=0;n<3;n++) decor.SetTile(p+Right*n,City(81+n));
-        }
-        Light(area);
-    }
-
-    bool Free(Vector3Int p) => !roads.HasTile(p) && !buildings.HasTile(p) && !decor.HasTile(p)
-        && ground.GetTile(p)!=Art("lake0") && ground.GetTile(p)!=Art("bank");
-
-    void Block(Vector3Int p,int node,bool dorm,bool food)
-    {
-        var cells=new List<Vector3Int>();
-        if(node>=0) facades.Add(node,cells);
-        int[] roof={0,1,1,1,2};
-        int[] wall={36,37,40,38,41};
-        for(int x=0;x<5;x++)
-        {
-            for(int row=0;row<5;row++)
-            {
-                var cell=p+Cell(x-2,6-row);
-                int tile=row<3 ? roof[x]+12*row : wall[x]+12*(row-3);
-                buildings.SetTile(cell,City(tile+(dorm?6:0)));
-                cells.Add(cell);
-            }
-            if(!roads.HasTile(p+Cell(x-2,1))) roads.SetTile(p+Cell(x-2,1),City(88));
-        }
-        if(food)
-        {
-            for(int x=0;x<2;x++)
-            {
-                decor.SetTile(p+Cell(x-1,2),City(103+x));
-                decor.SetTile(p+Cell(x-1,3),City(91+x));
+                if(x<area.xMax-1 && random.Next(3)!=0 && Clear(x,y,2)) Stamp(decor,"raintree",x,y);
+                else Stamp(decor,"palm_royal",x,y);
             }
         }
-        Lamp(p+Cell(2,1));
-    }
-
-    void Lamp(Vector3Int p)
-    {
-        decor.SetTile(p,City(98));
-        decor.SetTile(p+Up,City(86));
-        lamps.Add(p+Up);
-    }
-
-    void Light(BoundsInt area)
-    {
-        var sky=new TileBase[area.size.x*area.size.y];
-        System.Array.Fill(sky,Art("wash"));
-        atmosphere.SetTilesBlock(area,sky);
-        bool evening=sector==2 && !diorama;
-        atmosphere.color=evening ? new Color32(52,32,109,88) :
-            sector==0 ? new Color32(255,191,88,34) : new Color32(255,250,190,12);
-        if(!evening) return;
-        foreach(var lamp in lamps)
+        System.Array.Fill(baseTiles,Single("wash"));
+        atmosphere.SetTilesBlock(area,baseTiles);
+        atmosphere.color=Evening ? new Color32(61,43,115,63) :
+            !diorama && sector==0 ? new Color32(255,198,86,22) : new Color32(255,249,200,7);
+        if(Evening)
         {
-            var halo=new GameObject("Lantern").AddComponent<SpriteRenderer>();
-            halo.transform.SetParent(atmosphere.transform,false);
-            halo.transform.position=lamp;
-            halo.transform.localScale=Vector3.one*4.5f;
-            halo.sprite=Art("glow").sprite;
-            halo.sortingOrder=9;
+            var lantern=kit["lamp"][0,1];
+            if(!lantern) throw new System.InvalidOperationException("Missing XMUM lamp tile");
+            var glow=Resources.Load<Sprite>("UiArt/glow");
+            foreach(var p in area.allPositionsWithin)
+            {
+                if(decor.GetTile(p)!=lantern) continue;
+                var halo=new GameObject("Lantern").AddComponent<SpriteRenderer>();
+                halo.transform.SetParent(atmosphere.transform,false);
+                halo.transform.position=p;
+                halo.transform.localScale=Vector3.one*3.8f;
+                halo.sprite=glow;
+                halo.sortingOrder=9;
+            }
         }
+        Index();
+    }
+
+    // Never mutate the serialized tilemaps here. Only active dispatch nodes
+    // need pulse lists. A node number means different things in each shift.
+    void Index()
+    {
+        ripples.Clear();
+        facades.Clear();
+        var lake=kit["shore"];
+        var ripple=Single("lake0");
+        for(int y=0;y<lake.height;y++)
+        for(int x=0;x<lake.width;x++)
+        {
+            var p=Cell(LakeOrigin.x+x,LakeOrigin.y+y);
+            if(ground.GetTile(p)==ripple) ripples.Add(p);
+        }
+        for(int node=0;node<(sector==2?Sites.Length:4);node++)
+        {
+            var site=Sites[Master(sector,node)];
+            if(site.art==null) continue;
+            var cells=facades[node]=new List<Vector3Int>();
+            var art=kit[site.art];
+            for(int y=0;y<art.height;y++)
+            for(int x=0;x<art.width;x++)
+            {
+                var p=Cell(site.origin)+Cell(x,y);
+                if(buildings.HasTile(p)) cells.Add(p);
+            }
+        }
+    }
+
+    public Rect Footprint(int node)
+    {
+        var site=Sites[Master(sector,node)];
+        if(site.art==null) return new Rect(site.pad,Vector2.zero);
+        var art=kit[site.art];
+        return new Rect((Vector2)site.origin-Vector2.one*.5f,new Vector2(art.width,art.height));
+    }
+
+    public Vector2 RoofOffset(int node)
+    {
+        var site=Sites[Master(sector,node)];
+        var bounds=Footprint(node);
+        // Leave the clock and lantern crown visible above the badge.
+        float height=site.art=="a3"?.42f:site.art=="d6"?.45f:.59f;
+        return new Vector2(bounds.center.x,bounds.yMin+bounds.height*height)-site.pad;
     }
 
     internal void Pulse(int node,float scale)
     {
         if(!facades.TryGetValue(node,out var cells)) return;
-        Vector3 foot=cells[4]+new Vector3(2,-.5f);
+        var bounds=Footprint(node);
+        var foot=new Vector3(bounds.center.x,bounds.yMin);
         Vector3 stretch=new Vector3(1-(scale-1)*.36f,scale,1);
         foreach(var cell in cells)
         {
@@ -220,13 +194,7 @@ public sealed class CampusTerrain : MonoBehaviour
         int frame=reduced?0:Mathf.FloorToInt(time/.45f)%2;
         if(frame==wave) return;
         wave=frame;
-        var tile=Art("lake"+frame);
+        var tile=Single("lake"+frame);
         foreach(var p in ripples) ground.SetTile(p,tile);
-    }
-
-    void OnDestroy()
-    {
-        foreach(var tile in tiles.Values)
-            if(Application.isPlaying) Destroy(tile); else DestroyImmediate(tile);
     }
 }

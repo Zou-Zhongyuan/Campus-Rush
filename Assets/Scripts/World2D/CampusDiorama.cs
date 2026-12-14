@@ -48,9 +48,13 @@ public sealed partial class CampusWorld
             }
             var walker=walkers[i];
             walker.GetComponent<Animator>().enabled=!reduced;
-            float t=Mathf.PingPong((reduced?0:Time.time*.049f)+i*.376f,1);
-            walker.position=i%4==0?new Vector3(-9,Mathf.Lerp(-9,2,t),0):
-                new Vector3(Mathf.Lerp(-21,15,t),i%4==1?-9:i%4==2?3:2,0);
+            int lanes=CampusGridMapper.Walks.Length,lane=i%lanes;
+            int count=1+(walkers.Length-1-lane)/lanes;
+            float phase=lane*.37f+(reduced?0:Time.time*.063f);
+            float t=(i/lanes+.08f+Mathf.PingPong(phase+.23f,.84f))/count;
+            var path=CampusGridMapper.Walks[lane];
+            var feet=demo.RoadPosition(path,t,out _);
+            walker.position=feet+Vector2.up*.45f;
         }
     }
 }

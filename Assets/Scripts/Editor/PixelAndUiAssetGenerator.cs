@@ -9,7 +9,7 @@ internal static class PixelAndUiAssetGenerator
 {
     const string Sheet = "Assets/Sprites/KenneyTinyCity/tilemap_packed.png";
     const string Folder = "Assets/Resources/UiArt/";
-    internal static Sprite[] Bake()
+    internal static Sprite[] Bake(out CampusTileSet kit)
     {
         var importer = (TextureImporter)AssetImporter.GetAtPath(Sheet);
         Configure(importer, 16);
@@ -24,12 +24,13 @@ internal static class PixelAndUiAssetGenerator
         var sprites = AssetDatabase.LoadAllAssetsAtPath(Sheet).OfType<Sprite>().ToDictionary(s=>s.name);
         if (sprites.Count!=132) throw new InvalidOperationException("Tiny City slice count");
         Directory.CreateDirectory(Folder);
-        Terrain();
+        kit=XmumPixelArchitect.Bake();
+        Lights();
         Interface();
         return Enumerable.Range(0,132).Select(i=>sprites["tilemap_packed_"+i]).ToArray();
     }
 
-    static void Configure(TextureImporter importer,int ppu)
+    internal static void Configure(TextureImporter importer,int ppu)
     {
         importer.textureType=TextureImporterType.Sprite;
         importer.spritePixelsPerUnit=ppu;
@@ -62,32 +63,8 @@ internal static class PixelAndUiAssetGenerator
         importer.SaveAndReimport();
     }
 
-    static void Terrain()
+    static void Lights()
     {
-        for(int variant=0;variant<3;variant++)
-        {
-            Color lawn=Hex(variant==1 ? 0x8ac878 : 0x92cf7e);
-            Make("lawn"+variant,(x,y)=>{
-                if(variant==2 && ((x==6 || x==9) && y==9 || x==7 && y==7)) return Hex(0xfff1b5);
-                if((x==6 || x==8) && y==8 || x==7 && y==7 || x==12 && y==3) return Hex(0x69b975);
-                return x==2 && y==12 ? Hex(0xb1df80) : lawn;
-            });
-        }
-        for(int frame=0;frame<2;frame++)
-            Make("lake"+frame,(x,y)=>{
-                int u=(x+y*5+frame*3)%16;
-                if(y==4 && u<6 || y==11 && u<3) return Hex(frame==0?0x80e6dd:0x65d4d1);
-                return y==3 && u<5 ? Hex(0x39aec0) : Hex(0x48bfca);
-            });
-        Make("bank",(x,y)=>Hex(y>7 ? 0x83c76f : y>5 ? 0x609f64 : y>1 ?
-            (x%8==0?0xaa9680:0xe5c89e) : 0x398da1));
-        Make("bridge",(x,y)=>{
-            int edge=Math.Min(x,15-x);
-            if(edge<3) return Hex(edge==0?0x642d39 : y%7==0?0xffcf82 : edge==1?0xfb7351:0xbc4135);
-            return Hex(y%4==0 ? 0xac6441 : y%4==1 ? 0xf7c684 : 0xe6a065);
-        });
-        Make("pad",(x,y)=>Hex(Radius(x,y,16)>5.2f && Radius(x,y,16)<7 ? 0xffdc75 : 0x53657f));
-        Make("wash",(x,y)=>Color.white);
         Make("glow",(x,y)=>new Color(1,.73f,.25f,.64f*Mathf.Pow(Mathf.Clamp01(1-Radius(x,y,16)/8),2)));
     }
 

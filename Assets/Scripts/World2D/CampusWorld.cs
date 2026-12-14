@@ -26,14 +26,48 @@ public sealed partial class CampusWorld : MonoBehaviour
     public void BeginFrame(int level,bool overview,bool instant)
     {
         if(!camera2D) camera2D=GetComponent<Camera>();
-        var target=new Vector3(0,level==2?.45f:1,-10);
-        float height=level==2 ? 20 : 14;
-        float width=level==2 ? 29 : 19;
-        if(terrain && terrain.diorama) { height=13; width=16; target.x=-8; target.y=0; }
+        var target=new Vector3(0,-1,-10);
+        float height=27.5f,width=40;
+        if(terrain && terrain.diorama)
+        {
+            // The title card occupies the left 504 logical pixels. Fit the
+            // west pavilion and east shore in the remaining postcard area.
+            float logicalWidth=Mathf.Max(1280,800*camera2D.aspect);
+            float fraction=504/logicalWidth;
+            height=15;
+            width=19.5f/(1-fraction);
+            target.x=-7.5f-fraction*Mathf.Max(width,height*camera2D.aspect);
+            target.y=-1.5f;
+        }
+        else if(overview)
+        {
+            height=30; width=44; target.y=-2;
+        }
+        else if(level==0)
+        {
+            target.x=16.8f; target.y=8.6f;
+            height=14.2f; width=15;
+        }
+        else if(level==1)
+        {
+            target.x=-10; target.y=-6.3f;
+            height=16.1f; width=26.2f;
+        }
         float blend=!framed || instant ? 1 : 1-Mathf.Exp(-8*Time.unscaledDeltaTime);
-        transform.position=Vector3.Lerp(transform.position,target,blend);
-        float size=Mathf.Max(height,width/camera2D.aspect)*(overview?1.24f:1);
-        camera2D.orthographicSize=Mathf.Lerp(camera2D.orthographicSize,size,blend);
+        float size=Mathf.Max(height,width/camera2D.aspect);
+        // Align resting tile edges to physical pixels, retaining a continuous
+        // camera while zooming. Preserve framing on very small viewports.
+        int pixels=Mathf.FloorToInt(camera2D.pixelHeight/(2*size));
+        if(pixels>=12)
+        {
+            size=camera2D.pixelHeight/(2f*pixels);
+            target.x=(Mathf.Round((target.x+.5f)*pixels)-.5f*pixels)/pixels;
+            target.y=(Mathf.Round((target.y+.5f)*pixels)-.5f*pixels)/pixels;
+        }
+        transform.position=Vector3.Distance(transform.position,target)<.005f ? target :
+            Vector3.Lerp(transform.position,target,blend);
+        camera2D.orthographicSize=Mathf.Abs(camera2D.orthographicSize-size)<.005f ? size :
+            Mathf.Lerp(camera2D.orthographicSize,size,blend);
         framed=true;
         usedLines=usedUnits=usedRings=0;
         if(terrain) terrain.Animate(Time.time,instant);

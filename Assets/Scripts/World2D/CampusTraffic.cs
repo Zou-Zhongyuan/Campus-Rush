@@ -119,13 +119,21 @@ public sealed partial class CampusWorld
         item.body.useFullKinematicContacts=true;
         item.body.gravityScale=0;
         obj.AddComponent<CircleCollider2D>().radius=.48f;
-        item.sprite=obj.AddComponent<SpriteRenderer>();
+        // Keep the two-tile car centered over the physical bridge lane.
+        var art=obj;
+        if(!coffee && index==122)
+        {
+            art=new GameObject("Car");
+            art.transform.SetParent(obj.transform,false);
+            art.transform.localPosition=Vector3.left*.5f;
+        }
+        item.sprite=art.AddComponent<SpriteRenderer>();
         item.sprite.sortingOrder=10;
         item.sprite.sprite=coffee?Resources.Load<Sprite>("UiArt/coffee"):terrain.city[index];
         if(coffee || index==122)
         {
             var extra=new GameObject("Detail").AddComponent<SpriteRenderer>();
-            extra.transform.SetParent(obj.transform,false);
+            extra.transform.SetParent(item.sprite.transform,false);
             extra.sprite=coffee?Resources.Load<Sprite>("UiArt/ring"):terrain.city[123];
             extra.transform.localPosition=coffee?Vector3.zero:Vector3.right;
             extra.sortingOrder=10;
