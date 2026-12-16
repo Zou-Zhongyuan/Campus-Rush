@@ -16,9 +16,9 @@ The main gate faces A3 across the south avenue. A1, A2, A4 and A5 follow the cre
 | --- | --- |
 | Quick send | Click a food bubble for automatic rider selection. |
 | Plan a batch | Drag from a rider, a dock card or a food bubble. Sweep through orders, then visit their buildings in delivery order. Release to send. Right-click cancels. |
-| Keyboard dispatch | 1–9 select or deselect orders, 0 selects order 10, Q highlights the next pickup, Tab cycles riders, R swaps stops and Space sends. |
+| Keyboard dispatch | 1–9 and 0 toggle orders 1–10. Use - and = for orders 11 and 12 in Endless. The numeric keypad also works, with - and + for the last two. Q highlights the next pickup, Tab cycles riders, R swaps stops and Space sends. |
 | Boost | Click a moving rider or the Dash button, or press Left Shift. The selected rider takes priority. |
-| Plan ahead | F toggles Focus at 35% speed, M changes the map view, ? opens help and Esc pauses. |
+| Plan ahead | F toggles Focus at 35% speed, M changes the map view, / or ? toggles help and Esc pauses. |
 | Perks | Click a supply card or press Z, X or C. Time runs at 8% during a draft. |
 
 The preview shows delivery order, remaining travel time, tightest deadline margin and projected base fees. Late orders pay half. Empty couriers return automatically and can redirect at a junction. For Dinner Peak, stage an idle rider at another hub or compare the bridge with the south road when planning the single LY3 to ACC delivery. ACC is the Academic Conference Centre.

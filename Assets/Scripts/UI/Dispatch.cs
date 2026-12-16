@@ -133,6 +133,12 @@ public partial class Dispatch : MonoBehaviour
             else screen=View.Title;
             return;
         }
+        if(Input.GetKeyDown(KeyCode.Slash) || Input.GetKeyDown(KeyCode.Question))
+        {
+            if(screen==View.HowTo) screen=helpReturn;
+            else if(screen==View.Game && !simulation.finished) OpenHelp();
+            return;
+        }
         if(screen!=View.Game || paused || simulation.finished) return;
         if(!simulation.running)
         {
