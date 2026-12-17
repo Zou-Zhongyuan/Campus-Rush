@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#102c29">
+  <title>Campus Rush · 校园配送挑战</title>
+  <meta name="description" content="在厦大马来西亚分校的像素地图上安排配送路线。在线体验战役、特别派送和无尽模式，或下载 Windows 与 macOS 版。">
+  <link rel="icon" href="burger.png">
+  <link rel="stylesheet" href="b08812019008.style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1><img src="burger.png" width="35" height="35" alt="">Campus <em>Rush</em></h1>
+      <nav aria-label="游戏导航"><a href="#help">玩法</a><a href="#get">下载</a>
+        <button id="fullscreen" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3H3v4M13 3h4v4M3 13v4h4M17 13v4h-4"/></svg>全屏</button>
+      </nav>
+    </header>
+    <div id="stage">
+      <canvas id="game" width="1280" height="800" tabindex="0" aria-label="Campus Rush 游戏。按数字键选单，空格发车，斜杠显示帮助。"></canvas>
+      <div id="loader">
+        <img src="burger.png" width="64" height="64" alt="">
+        <p id="status" role="status">正在加载校园地图</p>
+        <progress id="bar" max="1" value="0" aria-label="游戏加载进度"></progress>
+        <button id="retry" hidden>重新加载</button>
+      </div>
+    </div>
+    <div class="controls" aria-label="键盘快捷键">
+      <span><kbd>1–9</kbd> 选单</span><span><kbd>空格</kbd> 发车</span><span><kbd>Shift</kbd> 冲刺</span><span><kbd>M</kbd> 地图</span><span><kbd>/</kbd> 帮助</span><span><kbd>Esc</kbd> 暂停</span>
+    </div>
+    <p class="small-screen">建议使用电脑浏览器和鼠标。小屏幕可横放设备，轻点订单快速派送。</p>
+    <section id="help">
+      <h2>第一班车怎么发？</h2>
+      <ol>
+        <li><b>选择语言</b>进入 Settings，点 English / 简体中文，再返回标题页。</li>
+        <li><b>进入战役</b>选择 Start campaign，打开首个班次 Dormitory Run。按空格开始，第一单发车后才计时。</li>
+        <li><b>先送 D5</b>点第 3 个餐品气泡，或按 <kbd>3</kbd> 再按空格。接着用 Lulu 把两份送往 D1 的订单拼在一起。</li>
+      </ol>
+      <p>切回页面后，先点一下游戏画面再用键盘。按 <kbd>/</kbd> 查看完整操作。无尽模式的第 10、11、12 单分别用 <kbd>0</kbd>、<kbd>−</kbd>、<kbd>=</kbd> 选择。进度保存在当前浏览器中。</p>
+    </section>
+    <section id="get">
+      <h2>下载桌面版 <small>v3.1.1</small></h2>
+      <div class="downloads">
+        <a href="https://github.com/Zou-Zhongyuan/Campus-Rush/releases/download/v3.1.1/CampusRush_v3.1.1_Windows_x64.zip">Windows x64 ↓</a>
+        <a href="https://github.com/Zou-Zhongyuan/Campus-Rush/releases/download/v3.1.1/CampusRush_v3.1.1_macOS.zip">macOS ↓</a>
+        <a href="https://github.com/Zou-Zhongyuan/Campus-Rush/releases/download/v3.1.1/SHA256SUMS.txt">SHA-256 校验文件</a>
+      </div>
+      <p><b>Windows</b>　完整解压 ZIP，在 Windows 文件夹中打开 CampusRush.exe。请保留同目录的数据文件夹。</p>
+      <p><b>Mac</b>　支持 Intel 和 Apple 芯片。解压后将 CampusRush_v3.app 拖入“应用程序”。此包仅做本地签名，未经 Apple 公证。若开发者身份无法验证，请先核对下载来源和校验值，仅在确认可信时按 <a href="https://support.apple.com/zh-cn/102445">Apple 的说明</a>操作。</p>
+    </section>
+    <footer>
+      <a href="https://zou-zhongyuan.github.io/projects.html#campus-rush">← 返回作品集</a>
+      <a href="https://github.com/Zou-Zhongyuan/Campus-Rush">GitHub 源码 ↗</a>
+      <a href="https://github.com/Zou-Zhongyuan/Campus-Rush/blob/main/Assets/ASSET_CREDITS.md">素材来源</a>
+      <a href="OFL.txt">字体许可</a>
+    </footer>
+  </main>
+  <script src="8b9b8513f23e.game.js"></script>
+</body>
+</html>
