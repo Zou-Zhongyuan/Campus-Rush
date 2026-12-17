@@ -85,3 +85,9 @@ The editor verifier checks the five scenes, prefab scripts, sliced sprites, anim
 ### GitHub Actions
 
 Run `python3 Tools/verify_assets.py -v` to check scene references, shift data, audio checksums and localization. Run `dotnet run --project Tools/DispatchTests/DispatchTests.csproj` with the .NET 10 SDK to test seeded waves and dispatch keys. These tests compile the game's keyboard handler and wave generator with simulated keyboard input and minimal scene dependencies. They run outside Assets and are excluded from the player. Use the Unity editor commands above to verify the full simulation, rendering and player build.
+
+### Test the Windows release
+
+Run **Windows release smoke test** from the Actions tab to check the distributed player on a disposable Windows runner. The workflow verifies the pinned ZIP digest, starts the game with Direct3D 11 software rendering, opens the campaign and toggles the guide. It dispatches the D5 order, checks that the Fever meter increases, pauses, returns to the title and selects Quit. Download the `windows-player` artifact for the game frames and Unity log. The runner may have no audio device, so use a physical machine to check playback and hardware GPU performance.
+
+When publishing a new Windows build, update both `VERSION` and `SHA256` in [Tools/windows_player.py](Tools/windows_player.py). The test does not run an unchecked latest download.

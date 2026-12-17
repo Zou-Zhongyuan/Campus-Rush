@@ -110,6 +110,14 @@ def exercise(player, evidence):
     frame(player, evidence, "04a-guide", (260, 635, 290, 655), gold)
     key(player, 0xBF)
     frame(player, evidence, "04b-resume", (828, 49, 841, 72), slate)
+    # The first shift waits for dispatch. An on-time D5 delivery fills
+    # the first fifth of the Fever meter. This also exercises the game clock.
+    meter = (644, 72, 656, 79)
+    frame(player, evidence, "04c-empty-meter", meter, (39, 65, 58))
+    key(player, ord("3"))
+    time.sleep(0.4)
+    key(player, 0x20)
+    frame(player, evidence, "04d-delivered", meter, gold)
     key(player, 0x1B)  # Escape
     frame(player, evidence, "05-pause", (478, 297, 515, 317), gold)
     click(player, 640, 562)
@@ -141,10 +149,16 @@ def main():
             player.wait(timeout=10)
         output = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
         print(output[:4000])
-    if "Campus UI font " not in output or re.search(
-        r"Exception:|Crash!!!|Fatal error|Failed to initialize|shader is not supported", output, re.I
-    ):
-        raise RuntimeError("Unity startup or runtime error. See Player.log.")
+    if "Campus UI font " not in output or "Input System module state changed to: Shutdown." not in output:
+        raise RuntimeError("Missing UI initialization or clean Unity shutdown in Player.log.")
+    for line in output.splitlines():
+        # Hosted VMs may lack an audio endpoint. FMOD explicitly reports
+        # whether its silent output backend took over successfully.
+        if line.startswith("FMOD failed to initialize any audio devices, running on emulated software output with no sound."):
+            print("::warning::No audio device. The runner used silent playback.")
+            continue
+        if re.search(r"Exception:|Crash!!!|Fatal error|Failed to initialize|shader is not supported", line, re.I):
+            raise RuntimeError(f"Unity reported: {line}")
 
 
 if __name__ == "__main__":
