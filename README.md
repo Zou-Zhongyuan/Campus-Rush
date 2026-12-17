@@ -1,4 +1,6 @@
-# Campus Rush v3.1 · XMUM
+# Campus Rush v3.1.1 · XMUM
+
+[Download for Windows x64 or macOS](https://github.com/Zou-Zhongyuan/Campus-Rush/releases/latest). Extract the whole archive before launching the game.
 
 Open this project in Unity **2022.3.62f3**, load [MainMenu](Assets/Scenes/MainMenu.unity) and enter Play Mode. Select **Start campaign**, open Dormitory Run and start the shift. The first dispatch in the introductory shift waits for your input. Try sending Naiwa to D5 first, then drag Lulu through both D1 bubbles.
 
@@ -69,6 +71,7 @@ CAMPUS_SHOTS="$PWD/Builds/ReportScreenshots" \
   Builds/Capture/Mac/CampusRush_v3.app/Contents/MacOS/* -campusCapture \
   -screen-fullscreen 0 -screen-width 1280 -screen-height 800 -logFile "$PWD/Builds/report-player.log"
 "$UNITY" -batchmode -quit -projectPath "$PWD" -executeMethod BuildGame.Build -campusTarget mac -logFile -
+"$UNITY" -batchmode -quit -projectPath "$PWD" -buildTarget Win64 -executeMethod BuildGame.Build -campusTarget windows -logFile -
 ```
 
 The capture player needs a graphical session and uses an isolated career prefix. It checks text overflow, card bounds, canteen counts and badge clearance, then exercises a swipe and a traffic collision. Desktop captures finish by clicking **Quit** and logging `CAMPUS_CAPTURE_COMPLETE` on shutdown.
