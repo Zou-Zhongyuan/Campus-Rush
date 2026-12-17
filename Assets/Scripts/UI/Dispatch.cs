@@ -76,7 +76,12 @@ public partial class Dispatch : MonoBehaviour
         guideEnabled=!PlayerPrefs.HasKey(TutorialKey);
         screen=initialLevel==3 ? View.Endless : initialLevel>=0 ? View.Game : View.Title;
         reloadWorld=false;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        WebGLInput.captureAllKeyboardInput=false;
+        Application.targetFrameRate=-1;
+#else
         Application.targetFrameRate = 60;
+#endif
         InitialiseMusic();
         InitialiseCanvas();
 #if CAMPUS_CAPTURE

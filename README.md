@@ -1,5 +1,7 @@
 # Campus Rush v3.1.1 · XMUM
 
+[Play Campus Rush in your browser](https://zou-zhongyuan.github.io/Campus-Rush/) with WebGL 2 on a desktop computer. Click the game to focus it. Choose English or 简体中文 in Settings. Progress is stored in this browser.
+
 [Download for Windows x64 or macOS](https://github.com/Zou-Zhongyuan/Campus-Rush/releases/latest). Extract the whole archive before launching the game.
 
 Open this project in Unity **2022.3.62f3**, load [MainMenu](Assets/Scenes/MainMenu.unity) and enter Play Mode. Select **Start campaign**, open Dormitory Run and start the shift. The first dispatch in the introductory shift waits for your input. Try sending Naiwa to D5 first, then drag Lulu through both D1 bubbles.
@@ -44,7 +46,7 @@ Settings includes English and Simplified Chinese, separate volume sliders, reduc
 | Simulation | [DispatchSimulation](Assets/Scripts/Core/DispatchSimulation.cs) calculates routes, arrivals, deadlines and receipts. Arcade mode defaults off for reference checks. [ArcadeDirector](Assets/Scripts/Core/ArcadeDirector.cs) integrates speed intervals for both preview and live movement. |
 | Levels and progression | [ShiftData](Assets/Scripts/Core/ShiftData.cs) reads [shift definitions](Assets/Data/ShiftsConfig.json) and [orders](Assets/Data/OrderSchedule.csv). [EndlessController](Assets/Scripts/Levels/EndlessController.cs) generates the seeded waves. |
 | World | Each scene contains a Grid with five pre-painted Tilemaps, visible in Scene view before Play. [CampusTerrain](Assets/Scripts/World2D/CampusTerrain.cs) indexes the existing facades and ripples on load and paints only if the ground is empty. [CampusGridMapper](Assets/Scripts/World2D/CampusGridMapper.cs) replaces display paths after the original graph has been priced. Riders and pedestrians use the [animation controllers](Assets/Animations). [RoadContact](Assets/Scripts/World2D/RoadContact.cs) handles physics triggers. |
-| Input and UI | [DispatchGesture](Assets/Scripts/UI/DispatchGesture.cs) samples pointer segments. [Slingshot](Assets/Scripts/Core/Slingshot.cs) ranks drops. [CanvasKit](Assets/Scripts/UI/CanvasKit.cs) builds the UGUI pages and binds their live fields. [UiFontProvider](Assets/Scripts/UI/UiFontProvider.cs) uses local OS fonts and dynamic TMP atlases. Install a Simplified Chinese system font for Chinese text. |
+| Input and UI | [DispatchGesture](Assets/Scripts/UI/DispatchGesture.cs) samples pointer segments. [Slingshot](Assets/Scripts/Core/Slingshot.cs) ranks drops. [CanvasKit](Assets/Scripts/UI/CanvasKit.cs) builds the UGUI pages and binds their live fields. [UiFontProvider](Assets/Scripts/UI/UiFontProvider.cs) uses dynamic TMP atlases. Desktop builds rely on local OS fonts for Chinese. The web build includes a font subset. |
 | Audio and testing | [DispatchAudio](Assets/Scripts/Audio/DispatchAudio.cs) mixes the score and cues. [CreateScenes](Assets/Scripts/Editor/CreateScenes.cs) checks assets and regression suites. [DispatchCapture](Assets/Scripts/UI/DispatchCapture.cs) runs only in a capture build. |
 
 ## Assets and reproduction
@@ -81,6 +83,24 @@ The screenshots include both sector overviews, hover markers and bilingual Endle
 The release app goes to `Builds/Mac/CampusRush_v3.app`. Successful release builds remove Unity’s debug and backup folders from the target directory. Capture builds keep their own output under `Builds/Capture`. Builds, screenshots and logs are local outputs excluded by Git.
 
 The editor verifier checks the five scenes, prefab scripts, sliced sprites, animation graphs, font glyphs, bilingual key parity, career reset, 24 clips, five reference shifts, seeded waves, route timing and arcade behavior. It also validates persistent tiles on all 25 layers, building placements, edge costs, the bridge centerline and dry walking paths. The expected reference totals in RM are 50, 76 and 80 for the campaign, plus 44 for each special shift.
+
+### WebGL and GitHub Pages
+
+Use the same Unity editor with WebGL Build Support installed. Set `UNITY` as above. The build stages a browser font during compilation, restores the WebGL compression settings and removes the temporary asset afterwards.
+
+```sh
+"$UNITY" -batchmode -quit -projectPath "$PWD" -buildTarget WebGL -executeMethod BuildGame.Build -campusTarget webgl -logFile -
+python3 Tools/WebGL/stage.py Builds/WebGL Builds/Pages
+python3 -m http.server 8000 --bind 127.0.0.1 --directory Builds/Pages
+```
+
+Start with an empty staging directory. Open http://127.0.0.1:8000/ and test language selection, dispatch, audio and full screen. Publish the contents of `Builds/Pages`, including `.nojekyll` and `OFL.txt`, at the root of the `gh-pages` branch. The loader decompresses the hashed Unity files on static hosts.
+
+After changing the game's character set, refresh [CampusWeb.ttf](Tools/WebGL/CampusWeb.ttf) with FontTools 4.69.1 and [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) (Git blob `fb0637bafbcd804fe32152370a1225990745b4bc`). Keep the [SIL Open Font License](Tools/WebGL/OFL.txt) with the font.
+
+```sh
+python3 Tools/WebGL/subset_font.py '/path/to/NotoSansSC[wght].ttf'
+```
 
 ### GitHub Actions
 

@@ -14,9 +14,18 @@ public static class UiFontProvider
         {
             if(font) return font;
             Resources.Load<Shader>("CampusText");
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // Browsers cannot open an arbitrary OS font file by family name.
+            var web=Resources.Load<Font>("CampusWeb");
+            if(!web) throw new System.InvalidOperationException("Missing CampusWeb font. Build using BuildGame.Build.");
+            font=TMP_FontAsset.CreateFontAsset(web);
+            font.isMultiAtlasTexturesEnabled=true;
+            font.atlasPopulationMode=AtlasPopulationMode.Dynamic;
+#else
             font=Open(new[]{"Avenir Next","Segoe UI","Arial","Liberation Sans"},new[]{"Avenir Next.ttc","segoeui.ttf","Arial.ttf","LiberationSans-Regular.ttf"});
             var han=Open(new[]{"PingFang SC","Microsoft YaHei","SimHei","Heiti SC","Hiragino Sans GB","Noto Sans CJK SC"},new[]{"PingFang.ttc","msyh.ttc","STHeiti Medium.ttc","simhei.ttf","Hiragino Sans GB.ttc","NotoSansCJK-Regular.ttc","Arial Unicode.ttf"});
             font.fallbackFontAssetTable=new List<TMP_FontAsset>{han};
+#endif
             return font;
         }
     }

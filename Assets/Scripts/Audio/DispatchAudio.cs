@@ -16,7 +16,14 @@ public partial class Dispatch
     {
         string track=ShiftTracks[index];
         if(music.clip && music.clip.name==track) return;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // Web Audio decodes asynchronously. UpdateMusicMix will retry next frame.
+        var next=clips[track];
+        if(next.loadState!=AudioDataLoadState.Loaded) return;
+        music.clip=next;
+#else
         music.clip=Resources.Load<AudioClip>("Audio/"+track);
+#endif
         music.Play();
     }
     float musicLevel, cueUntil, musicGain=1;
@@ -55,6 +62,14 @@ public partial class Dispatch
     void InitialiseMusic()
     {
         reducedMotion=PlayerPrefs.GetInt(SettingKey("display.reduceMotion"),0)!=0;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // Preload each small clip once, before the first gesture or delivery.
+        foreach(var sound in Resources.LoadAll<AudioClip>("Audio"))
+        {
+            clips[sound.name]=sound;
+            if(sound.loadState==AudioDataLoadState.Unloaded) sound.LoadAudioData();
+        }
+#endif
         var player=new GameObject("Shift Music");
         player.transform.SetParent(transform,false);
         music=player.AddComponent<AudioSource>();
