@@ -33,3 +33,7 @@
 # OS files
 .DS_Store
 Thumbs.db
+
+# Standalone dispatch tests live outside the Unity project assets.
+!Tools/DispatchTests/DispatchTests.csproj
+Tools/DispatchTests/bin/

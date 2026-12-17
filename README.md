@@ -16,9 +16,9 @@ The main gate faces A3 across the south avenue. A1, A2, A4 and A5 follow the cre
 | --- | --- |
 | Quick send | Click a food bubble for automatic rider selection. |
 | Plan a batch | Drag from a rider, a dock card or a food bubble. Sweep through orders, then visit their buildings in delivery order. Release to send. Right-click cancels. |
-| Keyboard dispatch | 1–9 select or deselect orders, 0 selects order 10, Q highlights the next pickup, Tab cycles riders, R swaps stops and Space sends. |
+| Keyboard dispatch | 1–9 and 0 toggle orders 1–10. Use - and = for orders 11 and 12 in Endless. The numeric keypad also works, with - and + for the last two. Q highlights the next pickup, Tab cycles riders, R swaps stops and Space sends. |
 | Boost | Click a moving rider or the Dash button, or press Left Shift. The selected rider takes priority. |
-| Plan ahead | F toggles Focus at 35% speed, M changes the map view, ? opens help and Esc pauses. |
+| Plan ahead | F toggles Focus at 35% speed, M changes the map view, / or ? toggles help and Esc pauses. |
 | Perks | Click a supply card or press Z, X or C. Time runs at 8% during a draft. |
 
 The preview shows delivery order, remaining travel time, tightest deadline margin and projected base fees. Late orders pay half. Empty couriers return automatically and can redirect at a junction. For Dinner Peak, stage an idle rider at another hub or compare the bridge with the south road when planning the single LY3 to ACC delivery. ACC is the Academic Conference Centre.
@@ -78,3 +78,7 @@ The screenshots include both sector overviews, hover markers and bilingual Endle
 The release app goes to `Builds/Mac/CampusRush_v3.app`. Successful release builds remove Unity’s debug and backup folders from the target directory. Capture builds keep their own output under `Builds/Capture`. Builds, screenshots and logs are local outputs excluded by Git.
 
 The editor verifier checks the five scenes, prefab scripts, sliced sprites, animation graphs, font glyphs, bilingual key parity, career reset, 24 clips, five reference shifts, seeded waves, route timing and arcade behavior. It also validates persistent tiles on all 25 layers, building placements, edge costs, the bridge centerline and dry walking paths. The expected reference totals in RM are 50, 76 and 80 for the campaign, plus 44 for each special shift.
+
+### GitHub Actions
+
+Run `python3 Tools/verify_assets.py -v` to check scene references, shift data, audio checksums and localization. Run `dotnet run --project Tools/DispatchTests/DispatchTests.csproj` with the .NET 10 SDK to test seeded waves and dispatch keys. These tests compile the game's keyboard handler and wave generator with simulated keyboard input and minimal scene dependencies. They run outside Assets and are excluded from the player. Use the Unity editor commands above to verify the full simulation, rendering and player build.

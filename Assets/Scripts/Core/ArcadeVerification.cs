@@ -26,11 +26,33 @@ public static class ArcadeVerification
 
     public static void Run()
     {
+        KeyboardOrders();
         Routes();
         Boosts();
         Rewards();
         Perks();
         Debug.Log("V3 verified slingshot routing, Turbo Dash, 2D overlap and scatter, espresso, Fever and six perks.");
+    }
+
+    static void KeyboardOrders()
+    {
+        var endless=new EndlessController(42);
+        Order[] wave=null;
+        for(int i=0;i<10;i++) wave=endless.Generate(new[]{0,2},5);
+        Check(wave.Length==12,"full Endless wave");
+        var row=new[]{KeyCode.Alpha1,KeyCode.Alpha2,KeyCode.Alpha3,KeyCode.Alpha4,KeyCode.Alpha5,
+            KeyCode.Alpha6,KeyCode.Alpha7,KeyCode.Alpha8,KeyCode.Alpha9,KeyCode.Alpha0,KeyCode.Minus,KeyCode.Equals};
+        for(int n=0;n<wave.Length;n++)
+        {
+            var pad=n==11?KeyCode.KeypadPlus:n==10?KeyCode.KeypadMinus:KeyCode.Keypad0+(n+1)%10;
+            for(int i=0;i<wave.Length;i++)
+            {
+                Check(Dispatch.OrderPressed(i,k=>k==row[n])==(n==i),"number row "+(n+1));
+                Check(Dispatch.OrderPressed(i,k=>k==pad)==(n==i),"keypad "+(n+1));
+            }
+        }
+        Check(!Dispatch.OrderPressed(12,k=>true),"order out of range");
+        Debug.Log("Verified keyboard and keypad mappings for all 12 Endless orders.");
     }
 
     static void Routes()
