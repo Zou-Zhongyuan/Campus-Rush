@@ -78,3 +78,7 @@ The screenshots include both sector overviews, hover markers and bilingual Endle
 The release app goes to `Builds/Mac/CampusRush_v3.app`. Successful release builds remove Unity’s debug and backup folders from the target directory. Capture builds keep their own output under `Builds/Capture`. Builds, screenshots and logs are local outputs excluded by Git.
 
 The editor verifier checks the five scenes, prefab scripts, sliced sprites, animation graphs, font glyphs, bilingual key parity, career reset, 24 clips, five reference shifts, seeded waves, route timing and arcade behavior. It also validates persistent tiles on all 25 layers, building placements, edge costs, the bridge centerline and dry walking paths. The expected reference totals in RM are 50, 76 and 80 for the campaign, plus 44 for each special shift.
+
+### GitHub Actions
+
+Run `python3 Tools/verify_assets.py -v` to check scene references, shift data, audio checksums and localization. Run `dotnet run --project Tools/DispatchTests/DispatchTests.csproj` with the .NET 10 SDK to test seeded waves and dispatch keys. These tests compile the game's keyboard handler and wave generator with simulated keyboard input and minimal scene dependencies. They run outside Assets and are excluded from the player. Use the Unity editor commands above to verify the full simulation, rendering and player build.

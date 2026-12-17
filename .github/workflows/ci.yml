@@ -1,0 +1,27 @@
+name: Campus Rush checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - name: Check scene references, shifts, localization and audio
+        run: python Tools/verify_assets.py -v
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Exercise the game keyboard handler and seeded waves
+        run: dotnet run --project Tools/DispatchTests/DispatchTests.csproj --configuration Release
