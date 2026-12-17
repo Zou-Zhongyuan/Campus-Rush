@@ -43,7 +43,7 @@ public static class BuildGame
             target = target,
             extraScriptingDefines = capture ? new[] { "CAMPUS_CAPTURE" } : Array.Empty<string>()
         };
-        var report = BuildPipeline.BuildPlayer(options);
+        var report = target == BuildTarget.WebGL ? BuildBrowser(options) : BuildPipeline.BuildPlayer(options);
         if (report.summary.result != BuildResult.Succeeded)
             throw new InvalidOperationException("Campus Rush build failed: " + report.summary.result);
         if (!capture)
@@ -58,5 +58,33 @@ public static class BuildGame
             }
         }
         Debug.Log($"Campus Rush {(capture ? "capture" : "release")} build succeeded: {options.locationPathName}");
+    }
+
+    static BuildReport BuildBrowser(BuildPlayerOptions options)
+    {
+        // Pages cannot set Content-Encoding for Unity assets. Use the loader's gzip fallback.
+        var compression = PlayerSettings.WebGL.compressionFormat;
+        var fallback = PlayerSettings.WebGL.decompressionFallback;
+        var hashes = PlayerSettings.WebGL.nameFilesAsHashes;
+        const string font = "Assets/Resources/CampusWeb.ttf";
+        if (File.Exists(font) || File.Exists(font + ".meta"))
+            throw new InvalidOperationException("Refusing to overwrite " + font);
+        File.Copy("Tools/WebGL/CampusWeb.ttf", font);
+        try
+        {
+            AssetDatabase.ImportAsset(font, ImportAssetOptions.ForceSynchronousImport);
+            if (!Resources.Load<Font>("CampusWeb")) throw new InvalidOperationException("Web font import failed");
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+            PlayerSettings.WebGL.decompressionFallback = true;
+            PlayerSettings.WebGL.nameFilesAsHashes = true;
+            return BuildPipeline.BuildPlayer(options);
+        }
+        finally
+        {
+            PlayerSettings.WebGL.compressionFormat = compression;
+            PlayerSettings.WebGL.decompressionFallback = fallback;
+            PlayerSettings.WebGL.nameFilesAsHashes = hashes;
+            AssetDatabase.DeleteAsset(font);
+        }
     }
 }
