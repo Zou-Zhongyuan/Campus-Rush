@@ -1,6 +1,6 @@
 # Campus Rush v3.1.1 · XMUM
 
-[Play Campus Rush in your browser](https://zou-zhongyuan.github.io/Campus-Rush/) with WebGL 2 on a desktop computer. Click the game to focus it. Choose English or 简体中文 in Settings. Progress is stored in this browser.
+[Play Campus Rush in your browser](https://zou-zhongyuan.github.io/Campus-Rush/) with WebGL 2 on a phone, tablet or computer. Choose English or 简体中文 on the touch panel or in Settings. Progress is stored in this browser.
 
 [Download for Windows x64 or macOS](https://github.com/Zou-Zhongyuan/Campus-Rush/releases/latest). Extract the whole archive before launching the game.
 
@@ -13,6 +13,15 @@ All five scenes share one XMUM map. Dormitory Run opens at the D6 rotunda and Lu
 On the full map, order cards sit along the margin nearest their pickup district. A warm canteen badge shows how many orders are waiting there. Hover over a card to highlight its pickup in mint and its destination in gold.
 
 The main gate faces A3 across the south avenue. A1, A2, A4 and A5 follow the crescent on either side. Look for the yellow duck on the lawn between A3 and Furong Lake. The café’s round terrace extends into the west bay below LY3, with the red pavilion farther west in the woods. The crimson bridge crosses the narrow part of the lake. East of the bridge, the D residences surround the round D6 dining hall. The courts and running track lie south of B1 beside the palm-lined boulevard.
+
+## Touch controls
+
+Portrait puts the controls below the campus. Landscape moves them beside the map. Use the expand icon for a distraction-free view and tap it again to restore the page.
+
+- Tap **Start campaign**, **Dormitory Run**, then **Start shift**. Time waits for your first dispatch. Tap the D5 bubble to send a rider immediately.
+- For a batch, drag one finger from Lulu through both D1 bubbles and release. Lifting outside the map or interrupting the drag cancels it.
+- For precise selection, tap up to two order cards in the panel. Swipe the order row sideways to reach more orders. Tap a selected card again to remove it. The game suggests a rider. You can choose another, swap the delivery order, then tap **Send**.
+- Select a moving rider to use **Dash**. **Focus**, **Map**, **Pause** and upgrades work from the same panel.
 
 ## Dispatch controls
 
@@ -95,6 +104,8 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory Builds/Pages
 ```
 
 Start with an empty staging directory. Open http://127.0.0.1:8000/ and test language selection, dispatch, audio and full screen. Publish the contents of `Builds/Pages`, including `.nojekyll` and `OFL.txt`, at the root of the `gh-pages` branch. The loader decompresses the hashed Unity files on static hosts.
+
+To exercise the compiled game on an emulated touchscreen, install Chrome, Node.js and the optional `playwright-core` package. Run `node Tools/WebGL/test_touch.mjs` against the local server. Add `--full` to deliver all eight orders, choose upgrades and enter the next shift. Pass a different URL to test a published build.
 
 After changing the game's character set, refresh [CampusWeb.ttf](Tools/WebGL/CampusWeb.ttf) with FontTools 4.69.1 and [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) (Git blob `fb0637bafbcd804fe32152370a1225990745b4bc`). Keep the [SIL Open Font License](Tools/WebGL/OFL.txt) with the font.
 

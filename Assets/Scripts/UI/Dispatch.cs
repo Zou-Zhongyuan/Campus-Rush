@@ -130,6 +130,9 @@ public partial class Dispatch : MonoBehaviour
         feverActive=Arcade.Fever;
         UpdateMusicMix();
         if(captureActive) return;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        if(ReadTouchControls()) return;
+#endif
         if(Input.GetKeyDown(KeyCode.Escape))
         {
             if(screen==View.Game && !simulation.finished) SetPaused(!paused);
