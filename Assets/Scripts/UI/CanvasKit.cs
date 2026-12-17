@@ -164,5 +164,8 @@ public partial class Dispatch
             }
         }
         foreach(var update in bindings) update();
+#if UNITY_WEBGL && !UNITY_EDITOR
+        RenderTouchControls();
+#endif
     }
 }

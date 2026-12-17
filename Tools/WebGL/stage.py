@@ -32,14 +32,16 @@ for key, tail in [('loader', 'loader.js'), ('framework', 'framework.js.unityweb'
     shutil.copyfile(file, site / 'Build' / file.name)
     manifest[key] = 'Build/' + file.name
 
-shutil.copyfile(project / 'Assets/Resources/UiArt/burger.png', site / 'burger.png')
+for icon in ['burger.png', 'rice.png', 'boba.png', 'coffee.png']:
+    shutil.copyfile(project / 'Assets/Resources/UiArt' / icon, site / icon)
+shutil.copyfile(project / 'Assets/Sprites/KenneyTinyCity/tilemap_packed.png', site / 'riders.png')
 shutil.copyfile(base / 'OFL.txt', site / 'OFL.txt')
 (site / '.nojekyll').touch()
 template = base / 'site'
 page = (template / 'index.html').read_text()
 if f"v{manifest['version']}" not in page:
     raise SystemExit('Update desktop download links to match the new game version.')
-for name in ['game.js', 'style.css']:
+for name in ['touch.js', 'game.js', 'style.css']:
     data = (template / name).read_text()
     if name == 'game.js':
         data = data.replace('/* BUILD_FILES */ null', json.dumps(manifest))

@@ -32,50 +32,80 @@ public partial class Dispatch
     void GestureInput()
     {
         if(currentLayout==null || !world || !page || !page.gameObject.activeSelf || docks.Count!=simulation.riders.Length) return;
-        Vector2 mouse=UiPoint(Input.mousePosition);
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // The browser can deliver a complete tap between two Unity frames.
+        // Consume the ordered pointer stream instead of also firing emulated mouse events.
+        if(touchEnabled && ReadMapTouches()) return;
+#endif
         if(Input.GetMouseButtonDown(1)) { CancelStroke(); simulation.selected.Clear(); return; }
-        if(Input.GetMouseButtonDown(0))
+        if(Input.GetMouseButtonDown(0)) BeginPointer(Input.mousePosition);
+        if(stroke==null) return;
+        if(Input.GetMouseButton(0) || Input.GetMouseButtonUp(0)) Sweep(UiPoint(Input.mousePosition));
+        if(Input.GetMouseButtonUp(0)) ReleasePointer();
+    }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+    bool ReadMapTouches()
+    {
+        bool handled=false;
+        while(true)
         {
-            foreach(var entry in bubbles)
-                if(Pending(entry.Key) && RectTransformUtility.RectangleContainsScreenPoint(entry.Value,Input.mousePosition))
-                {
-                    StartStroke(-1,entry.Key,mouse);
-                    return;
-                }
-            for(int i=0;i<docks.Count;i++)
+            int phase=CampusTouchPoint(out float x,out float y);
+            if(phase<=0) return handled || phase==0;
+            handled=true;
+            if(phase==4) { CancelStroke(); continue; }
+            var pixel=new Vector2(x*Screen.width,(1-y)*Screen.height);
+            if(phase==1) BeginPointer(pixel);
+            else if(stroke!=null)
             {
-                var r=simulation.riders[i];
-                bool dock=RectTransformUtility.RectangleContainsScreenPoint(docks[i],Input.mousePosition);
-                if(dock && mouse.x>docks[i].anchoredPosition.x+90) return;
-                bool onMap=Vector2.Distance(mouse,Map(RiderPoint(i)+Vector2.up*.4f))<26;
-                if(!dock && !onMap) continue;
-                if(onMap && r.route.Count>0 && !r.Returning) { Dash(i); return; }
-                simulation.riderIndex=i;
-                if(simulation.selected.Count==0 && simulation.CanAssign(r)) StartStroke(i,null,mouse);
+                Sweep(UiPoint(pixel));
+                if(phase==3) ReleasePointer();
+            }
+        }
+    }
+#endif
+
+    void BeginPointer(Vector2 pixel)
+    {
+        Vector2 mouse=UiPoint(pixel);
+        foreach(var entry in bubbles)
+            if(Pending(entry.Key) && RectTransformUtility.RectangleContainsScreenPoint(entry.Value,pixel))
+            {
+                StartStroke(-1,entry.Key,mouse);
                 return;
             }
-        }
-        if(stroke==null) return;
-        if(Input.GetMouseButton(0) || Input.GetMouseButtonUp(0)) Sweep(mouse);
-        if(Input.GetMouseButtonUp(0))
+        for(int i=0;i<docks.Count;i++)
         {
-            if(!dragged && originBubble==null)
-            {
-                if(originRider>=0 && simulation.riders[originRider].Returning) Dash(originRider);
-            }
-            else if(stroke.Launch())
-            {
-                Play("slingshot_send",.85f);
-                if(!reducedMotion) world.Burst(simulation.Marker(Current),18,Mint,4);
-                flashUntil=Time.unscaledTime+.34f;
-            }
-            else if(originBubble!=null && Pending(originBubble))
-            {
-                simulation.selected.Clear();
-                ToggleOrder(originBubble);
-            }
-            stroke=null;
+            var r=simulation.riders[i];
+            bool dock=RectTransformUtility.RectangleContainsScreenPoint(docks[i],pixel);
+            if(dock && mouse.x>docks[i].anchoredPosition.x+90) return;
+            bool onMap=Vector2.Distance(mouse,Map(RiderPoint(i)+Vector2.up*.4f))<26;
+            if(!dock && !onMap) continue;
+            if(onMap && r.route.Count>0 && !r.Returning) { Dash(i); return; }
+            simulation.riderIndex=i;
+            if(simulation.selected.Count==0 && simulation.CanAssign(r)) StartStroke(i,null,mouse);
+            return;
         }
+    }
+
+    void ReleasePointer()
+    {
+        if(!dragged && originBubble==null)
+        {
+            if(originRider>=0 && simulation.riders[originRider].Returning) Dash(originRider);
+        }
+        else if(stroke.Launch())
+        {
+            Play("slingshot_send",.85f);
+            if(!reducedMotion) world.Burst(simulation.Marker(Current),18,Mint,4);
+            flashUntil=Time.unscaledTime+.34f;
+        }
+        else if(originBubble!=null && Pending(originBubble))
+        {
+            simulation.selected.Clear();
+            ToggleOrder(originBubble);
+        }
+        stroke=null;
     }
 
     // Sample the whole pointer segment so a fast swipe still collects small targets.

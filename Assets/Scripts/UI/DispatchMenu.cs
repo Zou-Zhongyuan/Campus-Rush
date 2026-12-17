@@ -164,6 +164,12 @@ public partial class Dispatch
             Refresh();
         });
         ButtonAt(p,326,235,284,48,T("Preview delivery sound"),()=>Play("deliver"));
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // Unity's canvas-only fullscreen would hide the touch controls.
+        if(touchEnabled)
+            ButtonAt(p,32,295,282,48,L("Toggle full view","切换铺满模式"),CampusTouchExpand);
+        else
+#endif
         ButtonAt(p,32,295,282,48,T(Screen.fullScreen?"Use windowed display":"Use fullscreen display"),
             ()=>{Screen.fullScreen=!Screen.fullScreen; Refresh();});
         ButtonAt(p,326,295,284,48,T(reducedMotion?"Reduced motion   ·   On":"Reduced motion   ·   Off"),()=>{
