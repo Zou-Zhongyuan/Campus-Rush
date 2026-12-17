@@ -1,0 +1,43 @@
+name: Windows release smoke test
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/windows-player.yml
+      - Tools/windows_player.py
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/windows-player.yml
+      - Tools/windows_player.py
+
+permissions:
+  contents: read
+
+jobs:
+  player:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Install screenshot support
+        run: "python -m pip install --only-binary=:all: Pillow"
+      - name: Fetch, verify and exercise the public Windows build
+        env:
+          HOST_TYPE: ${{ runner.environment }}
+        run: python -u Tools/windows_player.py
+      - name: Keep game frames and Unity log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-player
+          path: ${{ runner.temp }}/campus-player/evidence/
+          retention-days: 14
+          if-no-files-found: warn
