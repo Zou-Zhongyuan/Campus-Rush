@@ -1,4 +1,4 @@
-# Campus Rush v3.1 asset register
+# Campus Rush v3.1.1 asset register
 
 | Shipped content | Creator and source | Terms |
 | --- | --- | --- |
