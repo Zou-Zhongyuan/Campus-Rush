@@ -248,14 +248,14 @@ internal static class CampusPrefabs
         {
             var importer=AssetImporter.GetAtPath(part.Source) as TextureImporter;
             var sprite=AssetDatabase.LoadAssetAtPath<Sprite>(part.Source);
-            // The paper and wash are opaque RGBA. Unity can discard their constant alpha channel.
+            // Unity may discard the constant alpha channel on the opaque paper.
             using(var png=File.OpenRead(part.Source))
             {
                 png.Position=25; // PNG IHDR colour type 6 = RGBA.
                 Require(png.ReadByte()==6,"Expected RGBA in "+part.Source);
             }
             Require(importer && sprite && importer.alphaIsTransparency &&
-                (part.Wash || part.Key=="campus_ground_base" || importer.DoesSourceTextureHaveAlpha()) &&
+                (part.Key=="campus_ground_base" || importer.DoesSourceTextureHaveAlpha()) &&
                 importer.textureType==TextureImporterType.Sprite && importer.spriteImportMode==SpriteImportMode.Single &&
                 importer.filterMode==FilterMode.Bilinear && importer.wrapMode==TextureWrapMode.Clamp && !importer.mipmapEnabled &&
                 importer.textureCompression==TextureImporterCompression.Uncompressed && importer.maxTextureSize==2048 &&
@@ -270,9 +270,43 @@ internal static class CampusPrefabs
                 (!(part.Building || part.Landmark) || prefab.GetComponent<BoxCollider2D>()),part.PathName);
             if(part.Building) CheckBuilding(prefab.GetComponent<CampusBuilding>(),part);
         }
+        VerifyWalks(parts.Single(p=>p.Key=="furong_lake"),parts.Single(p=>p.Key=="crimson_bridge"));
         var lamp=AssetDatabase.LoadAssetAtPath<SpriteRenderer>(Library+"DuskLantern.prefab");
         Require(lamp && lamp.sprite==Resources.Load<Sprite>("UiArt/glow") && lamp.sortingOrder==9,"DuskLantern");
         Debug.Log($"Verified {parts.Length} campus sprites and {parts.Length+1} linked prefab assets.");
+    }
+
+    // Check the actual water cutout as well as CampusVerification's analytic shore.
+    static void VerifyWalks(Part lake,Part deck)
+    {
+        var texture=new Texture2D(2,2);
+        try
+        {
+            Color32[] Read(Part part)
+            {
+                Require(texture.LoadImage(File.ReadAllBytes(part.Source)),part.Source);
+                return texture.GetPixels32();
+            }
+            var water=Read(lake);
+            var bridge=Read(deck);
+            bool Opaque(Part part,Color32[] pixels,int x,int y) =>
+                x>=part.x0 && x<part.x1 && y>=part.y0 && y<part.y1 &&
+                pixels[(part.y1-1-y)*(part.x1-part.x0)+x-part.x0].a>=128;
+            foreach(var walk in Walks)
+            for(int i=1;i<walk.Length;i++)
+            {
+                int samples=Mathf.CeilToInt(Vector2.Distance(walk[i-1],walk[i])*42);
+                for(int j=0;j<=samples;j++)
+                {
+                    var p=Vector2.Lerp(walk[i-1],walk[i],(float)j/samples);
+                    int x=Mathf.FloorToInt(p.x*18+720), y=Mathf.FloorToInt(546-p.y*21);
+                    if(Opaque(lake,water,x,y))
+                        Require(walk==Bridge && Opaque(deck,bridge,x,y),$"Walker off deck at ({x},{y})");
+                }
+            }
+            Debug.Log("Verified walker feet against lake and bridge PNG alpha.");
+        }
+        finally { Object.DestroyImmediate(texture); }
     }
 
     static void CheckBuilding(CampusBuilding b,Part part)

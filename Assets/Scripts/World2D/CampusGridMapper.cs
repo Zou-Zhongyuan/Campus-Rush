@@ -25,8 +25,8 @@ public static class CampusGridMapper
         new Site("ly1",357,349), new Site("ly4",704,319),
         new Site("ly6",352,207), new Site("ly7",463,207),
         new Site("ly8",702,206), new Site("ly9",847,206),
-        new Site("d1",1191,255), new Site("d2",1244,440),
-        new Site("d3",1092,440), new Site("d4",884,297), new Site("d5",979,241),
+        new Site("d1",1177,248), new Site("d2",1244,440),
+        new Site("d3",1092,440), new Site("d4",878,297), new Site("d5",979,241),
         new Site("d6",1114,298), new Site("a3",654,817), new Site("a4",790,820),
         new Site("a5",903,841), new Site("acc",196,867)
     };
@@ -72,7 +72,7 @@ public static class CampusGridMapper
         path.Add(knots[knots.Length-1]);
         return path.ToArray();
     }
-    public static readonly Vector2[] Bridge=Lane(652,527,667,514,694,487,730,462,769,447,803,440,812,429);
+    public static readonly Vector2[] Bridge=Lane(652,527,667,514,694,491,730,466,769,451,803,443,812,429);
     public static readonly Vector2[][] Walks={
         Bridge,
         Lane(433,448,426,417,434,385,458,356,486,347,510,350,546,364,580,372,612,370,643,349),
@@ -81,22 +81,17 @@ public static class CampusGridMapper
         Lane(1031,540,1041,570,1042,603,1033,627,1004,641,962,634,918,617,868,626,841,620)
     };
 
+#if UNITY_EDITOR
     // The west lobe sits higher than the stadium-side bay. Keep the two
     // peninsulas at the ends of the bridge and the cove at the cafe.
     static Vector2[] Shoreline()
     {
-        float[] xy={464,449,483,434,512,441,551,443,590,426,630,426,
+        return Lane(464,449,483,434,512,441,551,443,590,426,630,426,
             668,405,697,382,733,376,769,390,789,414,796,446,820,454,
             860,460,896,446,928,451,947,469,946,500,985,524,1008,549,
             1014,585,997,611,956,615,913,604,870,616,815,601,738,613,
             688,602,671,582,677,551,675,519,627,507,568,513,520,522,
-            488,503,466,481,464,449};
-        for(int i=0;i<xy.Length;i+=2)
-        {
-            Vector2 p=Plan(xy[i],xy[i+1]);
-            xy[i]=p.x; xy[i+1]=p.y;
-        }
-        return Curve(xy);
+            488,503,466,481,464,449);
     }
     static readonly Vector2[] shore=Shoreline();
     public static float Bank(Vector2 p)
@@ -113,6 +108,8 @@ public static class CampusGridMapper
         }
         return (wet?-1:1)*Mathf.Sqrt(sq);
     }
+
+#endif
 
     static readonly Vector2[] South=Lane(196,867,232,887,284,912,308,928,340,896,
         390,867,450,847,520,833,586,824,654,817,715,814,790,820,846,827,903,841,964,859,1018,886);
@@ -154,7 +151,7 @@ public static class CampusGridMapper
             result[b*100+a]=reversed;
         }
         void Crescent(int a,int b) => Path(a,b,Along(South,Pad(a),Pad(b)));
-        var turn=Lane(1168,270,1176,259,1191,255);
+        var turn=Lane(1168,270,1174,260,1177,248);
         if(level==0)
         {
             Path(0,1,Along(Dining,Pad(0),Fork));
@@ -184,8 +181,8 @@ public static class CampusGridMapper
             Path(18,13,Along(Dining,Pad(18),Fork),turn);
             Path(15,14,Lane(1092,440,1162,440,1244,440));
             Path(1,15,Along(East,Pad(1),Plan(1043,441)),Lane(1043,441,1064,440,1092,440));
-            Path(1,16,Along(North,Pad(1),Plan(886,332)),Lane(886,332,872,320,884,297));
-            Path(16,17,Lane(884,297,894,252,914,242,979,241));
+            Path(1,16,Along(North,Pad(1),Plan(886,332)),Lane(886,332,872,320,878,297));
+            Path(16,17,Lane(878,297,894,252,914,242,979,241));
             Path(1,18,Lane(991,379,1023,340,1068,285,1090,294,1114,298));
             Crescent(6,19); Crescent(19,20); Crescent(20,21); Crescent(5,22);
             Path(22,2,Lane(196,867,216,831,256,798,300,771,303,732,360,701,432,665,519,639,

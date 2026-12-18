@@ -59,6 +59,10 @@ public partial class Dispatch
             RenderTexture.active=target;
             frame.ReadPixels(new Rect(0,0,width,height),0,0);
             frame.Apply();
+            Color lake=frame.GetPixel(850,height-560);
+            Color roof=frame.GetPixel(1115,height-225);
+            if(lake.b<=lake.r || roof.r<=roof.b || (lake-roof).maxColorComponent<.12f)
+                throw new InvalidOperationException("Missing daytime campus layers in camera capture.");
             File.WriteAllBytes(Path.Combine(captureFolder,"campus-plan.png"),frame.EncodeToPNG());
             Debug.Log($"CAPTURE campus-plan {width}x{height}");
         }
