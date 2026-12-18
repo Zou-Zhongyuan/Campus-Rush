@@ -1,4 +1,4 @@
-# Campus Rush v3.1 · XMUM Campus Edition
+# Campus Rush v3.3 · XMUM Campus Edition
 
 A real-time 2D campus food delivery dispatch game set across Xiamen University Malaysia (XMUM), pairing route-planning strategy with an arcade Dash, Coffee, Fever, and Perk layer.
 
@@ -6,7 +6,7 @@ A real-time 2D campus food delivery dispatch game set across Xiamen University M
 
 | Property | Details |
 | --- | --- |
-| **Version** | `v3.1.0` |
+| **Version** | `v3.3.0` |
 | **Engine** | `Unity 2022.3.62f3` |
 | **Release Platforms** | `macOS` / `Windows x64` (plus `WebGL` build target) |
 | **Languages** | `English` / `简体中文` |
@@ -14,15 +14,15 @@ A real-time 2D campus food delivery dispatch game set across Xiamen University M
 
 ---
 
-## Overview & What's New in v3.1
+## Overview & What's New in v3.3
 
 In **Campus Rush**, you act as the campus dispatcher—not an individual rider. You read incoming canteen orders, match capacities and speeds across your courier crew, plan single or multi-stop routes around campus bottlenecks, and commit before deadlines erode your margin.
 
-**Highlights in v3.1 · XMUM Campus Edition:**
-- **Unified XMUM Tan Kah Kee Campus Map:** All five scenes share one deterministic pixel-art map of Xiamen University Malaysia, pre-painted across five Tilemap layers with bespoke architecture, Furong Lake, the crimson bridge, and campus landmarks.
-- **Daytime & Dusk Lighting:** Daytime shifts open in bright sunlight, while **Dinner Peak** and **Endless Rush** shift to dusk with illuminated building windows and glowing bridge lanterns.
+**Highlights in v3.3 · XMUM Campus Edition:**
+- **Modular XMUM campus** — All five scenes share the team’s original `full-campus.png` illustration, separated into transparent sprites and assembled as five layers of linked Unity prefabs.
+- **Daytime & Dusk Lighting:** Daytime shifts open in bright sunlight, while **Dinner Peak** and **Endless Rush** shift to dusk with warm entrance lights and glowing bridge lanterns.
 - **Bilingual UGUI / TMP HUD:** Full runtime English and Simplified Chinese interface powered by local OS fonts and dynamic TextMesh Pro atlases.
-- **Slingshot & Drag Batch Planning:** Dispatch with one-click quick sends, drag-and-sweep multi-order batch routes, or full keyboard shortcuts with live ETA and deadline-margin previews.
+- **Slingshot & Drag Batch Planning:** Dispatch with click-to-select orders and explicit Send confirmation, drag-and-sweep multi-order batch routes, or full keyboard shortcuts with live ETA and deadline-margin previews.
 - **Arcade Dispatch Layer:** Adds **Dash**, **Coffee**, **Golden Fever**, and a **Perk Draft** system with piecewise-exact speed integration shared between live movement and route previews.
 - **Procedural CC0 Audio Bank:** 4 music tracks and 20 sound cues synthesized deterministically in Python with SHA-256 build verification.
 - **Automated Verification & Capture QA Pipeline:** Editor regression verification and a graphical capture player that audits layout bounds, text overflow, gestures, traffic collisions, and bilingual results at 16:10 and 16:9.
@@ -31,15 +31,10 @@ In **Campus Rush**, you act as the campus dispatcher—not an individual rider. 
 
 ## Play Now
 
-### Prebuilt Releases (`v3.1.0`)
+### Local desktop builds (`v3.3.0`)
 
-Download prebuilt desktop builds from the GitHub Release page: [Campus Rush v3.1.0 Release](https://github.com/Zou-Zhongyuan/Campus-Rush/releases/tag/v3.1.0).
-
-- **macOS (`CampusRush_v3.1_macOS.zip`):** Extract and open `CampusRush_v3.app`. Because this is an unsigned local build, if macOS Gatekeeper warns on first launch, right-click the app and choose **Open**, or clear the quarantine attribute in Terminal:
-  ```sh
-  xattr -dr com.apple.quarantine CampusRush_v3.app
-  ```
-- **Windows x64 (`CampusRush_v3.1_Windows_x64.zip`):** Extract the archive and run `CampusRush.exe`.
+- **macOS** — Open `Builds/Mac/CampusRush_v3.app`.
+- **Windows x64** — Extract the complete Windows folder and launch `CampusRush.exe`. Keep the data folder, Mono runtime and DLLs alongside the executable.
 
 ### Run in Unity Editor
 
@@ -52,11 +47,11 @@ Download prebuilt desktop builds from the GitHub Release page: [Campus Rush v3.1
 
 ## Explore the XMUM Campus
 
-All five scenes share one XMUM campus layout. **Dormitory Run** opens at the **D6** dining hall rotunda, and **Lunch Rush** follows the south academic crescent from **ACC** (Academic Conference Centre) to **A3**. **Dinner Peak** and **Endless Rush** open at dusk with lit windows and bridge lanterns.
+All five scenes share one XMUM campus layout. **Dormitory Run** opens at the **D6** dining hall rotunda, and **Lunch Rush** follows the south academic crescent from **ACC** (Academic Conference Centre) to **A3**. **Dinner Peak** and **Endless Rush** open at dusk with warm entrance lights and bridge lanterns.
 
-- **South Avenue & Academic Crescent:** The **Main Gate** faces **A3** across the south avenue, with **A1**, **A2**, **A4**, and **A5** curving along either side and **ACC** anchoring the west end.
-- **Furong Lake & Landmarks:** Spot the **yellow duck** on the lawn between **A3** and **Furong Lake**. The **lakeside café** extends its round terrace into the west bay below **LY3**, with the **red pavilion** tucked farther west in the woods.
-- **Crimson Bridge & East Campus:** The **crimson bridge** spans the narrow waist of Furong Lake. East of the bridge, the **D1–D5** dormitories surround the round **D6** dining hall, while **B1** sits north of the **sports courts and running track** beside the palm-lined boulevard.
+- **South Avenue & Academic Crescent:** The **south entrance** faces **A3** across the south avenue, with **A1**, **A2**, **A4**, and **A5** curving along either side and **ACC** anchoring the west end.
+- **Furong Lake** — The lakeside café terrace extends into the bay below LY3. Follow the path west to the red pavilion in the woods.
+- **Crimson Bridge & East Campus:** The **crimson bridge** spans the narrow waist of Furong Lake. East of the bridge, the **D1–D5** dormitories surround the round **D6** dining hall, while **B1** sits north of the **sports courts and running track** beside the tree-lined boulevard.
 - **Map & HUD Overlays:**
   - **Gold shift pads** mark the active delivery stops available in your current shift.
   - Press **`M`** to toggle between your sector view and the **full-campus map** overview.
@@ -71,7 +66,7 @@ All five scenes share one XMUM campus layout. **Dormitory Run** opens at the **D
 
 | Action | Mouse or Keyboard |
 | --- | --- |
-| **Quick send** | Click a food bubble for automatic rider selection. |
+| **Select and send** | Click a bubble to select or deselect it. Choose a rider, add a second order if capacity allows, then click **Send** or press `Space`. |
 | **Plan a batch** | Drag from a rider, a dock card, or a food bubble. Sweep through orders, then visit their buildings in delivery order. Release to send. **Right-click** cancels. |
 | **Keyboard dispatch** | `1–9` select/deselect orders 1–9, `0` selects order 10, `Q` cycles the next pickup stop, `Tab` cycles riders, `R` swaps stop order, `Space` sends. |
 | **Dash boost** | Click a moving rider, click the **Dash** button, or press `Left Shift` (the selected rider takes priority). |
@@ -129,18 +124,18 @@ CampusRush_v2/
 ├── Assets/
 │   ├── Animations/          # RiderUnit & Pedestrian AnimatorControllers (Idle/Move/Dash)
 │   ├── Data/                # ShiftsConfig.json, OrderSchedule.csv, Localization_EN_ZH.json
-│   ├── Prefabs/             # RiderUnit, RouteLine, DeliveryBurstFX
-│   ├── Resources/           # Baked runtime audio (24 WAVs), UI/campus atlases, shaders, localization mirror
+│   ├── Prefabs/             # Campus/, RiderUnit, RouteLine, DeliveryBurstFX
+│   ├── Resources/           # Baked runtime audio (24 WAVs), UI and courier sprites, shaders, localization mirror
 │   ├── Scenes/              # MainMenu, Level1_DormitoryRun, Level2_LunchRush, Level3_DinnerPeak, EndlessRush
 │   ├── Scripts/
 │   │   ├── Audio/           # Procedural music & SFX mixing
 │   │   ├── Core/            # DispatchSimulation, ArcadeDirector, ShiftData, Slingshot
-│   │   ├── Editor/          # BuildGame, CreateScenes, XmumPixelArchitect & art/verification tools
+│   │   ├── Editor/          # BuildGame, CreateScenes, CampusPrefabs & art/verification tools
 │   │   ├── Levels/          # EndlessController & wave generation
 │   │   ├── UI/              # CanvasKit, DispatchGesture, DispatchKeys, DispatchCredits, DispatchCapture, UiFontProvider
 │   │   └── World2D/         # CampusTerrain, CampusGridMapper, RoadContact
 │   ├── Sprites/             # Kenney Tiny City tilemap_packed.png & License.txt
-│   ├── Tiles/               # Xmum.asset reusable daylight & dusk Tile library
+│   ├── Art/Campus/          # Buildings, Landmarks, Decor, Ground and Placement.json
 │   └── ASSET_CREDITS.md     # Full asset & licence register
 ├── ProjectSettings/         # Unity 2022.3.62f3 project & player settings
 ├── Tools/                   # generate_shift_audio.py & shift_audio.sha256
@@ -154,9 +149,9 @@ CampusRush_v2/
 | --- | --- |
 | **Simulation** | [`DispatchSimulation.cs`](Assets/Scripts/Core/DispatchSimulation.cs) computes road graphs, arrivals, deadlines, payouts, and receipts (with arcade mode defaulting off for deterministic reference checks). [`ArcadeDirector.cs`](Assets/Scripts/Core/ArcadeDirector.cs) integrates piecewise-constant speed intervals identically for route previews and live rider movement. |
 | **Levels & Progression** | [`ShiftData.cs`](Assets/Scripts/Core/ShiftData.cs) loads [`ShiftsConfig.json`](Assets/Data/ShiftsConfig.json) and [`OrderSchedule.csv`](Assets/Data/OrderSchedule.csv). [`EndlessController.cs`](Assets/Scripts/Levels/EndlessController.cs) generates seeded Endless waves. |
-| **2D World & Campus** | Each scene hosts a `Grid` with five pre-painted `Tilemap` layers visible in Scene view before Play. [`CampusTerrain.cs`](Assets/Scripts/World2D/CampusTerrain.cs) indexes existing facades and water ripples on load and paints only if ground is empty. [`CampusGridMapper.cs`](Assets/Scripts/World2D/CampusGridMapper.cs) maps display paths while preserving original graph costs. Riders and pedestrians use [`Assets/Animations`](Assets/Animations), and [`RoadContact.cs`](Assets/Scripts/World2D/RoadContact.cs) handles physics triggers. |
+| **2D world** | [CampusTerrain](Assets/Scripts/World2D/CampusTerrain.cs) holds references to scene objects. [CampusBuilding](Assets/Scripts/World2D/CampusBuilding.cs) uses renderer bounds for labels and gestures. Delivery feedback scales the building from its foundation. Reduced Motion freezes the two lake highlights. [RoadContact](Assets/Scripts/World2D/RoadContact.cs) handles traffic triggers. |
 | **Input & UI** | [`DispatchGesture.cs`](Assets/Scripts/UI/DispatchGesture.cs) samples pointer drag segments, [`Slingshot.cs`](Assets/Scripts/Core/Slingshot.cs) ranks drop order, and [`DispatchKeys.cs`](Assets/Scripts/UI/DispatchKeys.cs) handles keyboard shortcuts. [`CanvasKit.cs`](Assets/Scripts/UI/CanvasKit.cs) builds UGUI screens and binds live HUD fields. [`UiFontProvider.cs`](Assets/Scripts/UI/UiFontProvider.cs) renders via local OS fonts and dynamic TMP atlases (install a Simplified Chinese OS font for Chinese glyphs). |
-| **Audio, Build & QA** | [`DispatchAudio.cs`](Assets/Scripts/Audio/DispatchAudio.cs) mixes tracks and cues. [`XmumPixelArchitect.cs`](Assets/Scripts/Editor/XmumPixelArchitect.cs) generates the XMUM pixel atlas. [`CreateScenes.cs`](Assets/Scripts/Editor/CreateScenes.cs) builds scenes and runs editor regression suites. [`BuildGame.cs`](Assets/Scripts/Editor/BuildGame.cs) packages release and capture players, and [`DispatchCapture.cs`](Assets/Scripts/UI/DispatchCapture.cs) executes automated UI/gameplay capture checks only in capture builds. |
+| **Audio, Build & QA** | [`DispatchAudio.cs`](Assets/Scripts/Audio/DispatchAudio.cs) mixes tracks and cues. [`CreateScenes.cs`](Assets/Scripts/Editor/CreateScenes.cs) builds scenes and runs editor regression suites. [`BuildGame.cs`](Assets/Scripts/Editor/BuildGame.cs) packages release and capture players, and [`DispatchCapture.cs`](Assets/Scripts/UI/DispatchCapture.cs) executes automated UI/gameplay capture checks only in capture builds. |
 
 ---
 
@@ -167,9 +162,9 @@ CampusRush_v2/
   python3 Tools/generate_shift_audio.py
   ```
   This regenerates all 24 WAVs and updates [`Tools/shift_audio.sha256`](Tools/shift_audio.sha256). Every build verifies these SHA-256 checksums.
-- **Deterministic XMUM Pixel Art:** [`XmumPixelArchitect.cs`](Assets/Scripts/Editor/XmumPixelArchitect.cs) renders [`XmumBuildings.cs`](Assets/Scripts/Editor/XmumBuildings.cs), [`XmumLandmarks.cs`](Assets/Scripts/Editor/XmumLandmarks.cs), and [`XmumGrounds.cs`](Assets/Scripts/Editor/XmumGrounds.cs) in C#, slicing point-filtered `16 × 16` sprites at `16 PPU` with `2 px` edge padding outside each slice. [`Assets/Tiles/Xmum.asset`](Assets/Tiles/Xmum.asset) stores reusable Tile sub-assets and stamp layouts for daylight and dusk.
-- **Campus Coordinate Mapping:** [`CampusGridMapper.cs`](Assets/Scripts/World2D/CampusGridMapper.cs) aligns buildings from landmarks measured on the `1448 × 1086` Campus Rush v2 reference plan onto an `18 × 21 px` tile grid (leaving room for building labels). Delivery entrances have decoupled coordinates so roof art adjustments never shift stops, and sampled curves retain original simulation travel costs.
-- **Rebuilding Scenes & Localization:** Committed scenes and sprites run out of the box. After editing art generators or map layouts, run **Campus Rush > Create playable scenes** in the Unity Editor (or `CreateScenes.Run` in batchmode) to rewrite all five scene files. Edit [`Assets/Data/Localization_EN_ZH.json`](Assets/Data/Localization_EN_ZH.json) to update text—Unity automatically mirrors it into `Resources` on import. The project ships its own TMP settings, line-breaking rules, and SDF shader, so no TMP Essential Resources import is required.
+- **Inspect the campus before Play** — Open any scene and expand `Campus`. The five groups are `0_GroundAndLake`, `1_RoadsAndBridge`, `2_Buildings`, `3_DecorAndTrees` and `4_LightingAndAtmosphere`. Select or hide `Building_A3` to inspect the underlying lawn and plaza. Hide the bridge independently to see the restored lake. The [64 PNGs](Assets/Art/Campus) include the gold pad adapted from the earlier team asset. The [65 prefabs](Assets/Prefabs/Campus) also include a lantern using the existing UI glow.
+- **Registration** — [Placement.json](Assets/Art/Campus/Placement.json) records half-open crop bounds in the 1448 × 1086 source, measured from the top left. A bottom-center pivot maps to `((ax - 720) / 18, (546 - ay) / 21)`. At 18 PPU the Y scale is `18/21`. The pad has its own 64 × 64 source and is centered on each active stop. [CampusGridMapper](Assets/Scripts/World2D/CampusGridMapper.cs) binds display paths after travel times are computed.
+- **Editing and rebuilding** — Scenes are ready to play. [CampusPrefabs](Assets/Scripts/Editor/CampusPrefabs.cs) imports static PNGs, creates prefab assets and saves linked instances through **Campus Rush > Create playable scenes**. This rewrites the prefab library and all five scenes. Commit manual changes first and update placement data to carry layout changes through a rebuild. Edit [localization](Assets/Data/Localization_EN_ZH.json) in Data. Unity mirrors the text into Resources on import.
 
 ---
 
@@ -180,7 +175,7 @@ Close the Unity Editor before running batchmode commands from the project root o
 ```sh
 UNITY=/Applications/Unity/Hub/Editor/2022.3.62f3/Unity.app/Contents/MacOS/Unity
 
-# 1. Regenerate scenes & art (after editing pixel generators, coordinates, or paths)
+# 1. Reassemble the five scenes from static sprites and prefab placements
 "$UNITY" -batchmode -quit -projectPath "$PWD" -executeMethod CreateScenes.Run -logFile -
 
 # 2. Run the full Editor verification suite
@@ -207,7 +202,7 @@ CAMPUS_SHOTS="$PWD/Builds/ReportScreenshots-16x9" \
 
 ### QA Invariants & Output Folders
 
-- **Editor Verification (`CreateScenes.Verify`):** Validates all 5 enabled scenes, zero missing prefab scripts, 132 sliced Tiny City sprites, Rider/Pedestrian `Idle/Move/Dash` animation graphs, font glyphs, bilingual key parity, demo/career reset isolation, SHA-256 checksums for all 24 audio clips, persistent tiles across all 25 Tilemap layers, building placements, edge costs, bridge centerline, dry walking paths, seeded Endless waves, arcade timing, and exact reference shift totals (**RM50**, **RM76**, **RM80** for campaign; **RM44** each for S1 and S2).
+- **Editor Verification (`CreateScenes.Verify`):** Validates all 5 enabled scenes, zero missing prefab scripts, 132 sliced Tiny City sprites, Rider/Pedestrian `Idle/Move/Dash` animation graphs, font glyphs, bilingual key parity, demo/career reset isolation, SHA-256 checksums for all 24 audio clips, RGBA imports, prefab links, colliders, pad counts, sprite registration and water/deck alpha, edge costs, bridge centerline, dry walking paths, seeded Endless waves, arcade timing, and exact reference shift totals (**RM50**, **RM76**, **RM80** for campaign; **RM44** each for S1 and S2).
 - **Capture Player (`-campusCapture`):** Requires a graphical session and runs under an isolated career prefix. It audits text overflow, card bounds, canteen counts, and badge clearance, exercises a swipe dispatch and a traffic collision, and exits cleanly via **Quit** while logging `CAMPUS_CAPTURE_COMPLETE`. Generated screenshots cover both sector overviews, hover highlights, bilingual Endless results, `campus-plan.png` (clean daytime map at 1:1 source-to-screen pixels), and `endless-layout-test.png` (seeded 12-order wave).
 - **Build Outputs (gitignored):** Release builds write to `Builds/Mac/CampusRush_v3.app`, `Builds/Windows/CampusRush.exe`, and `Builds/WebGL` (automatically stripping Unity's debug and backup folders). Capture builds write to `Builds/Capture`.
 

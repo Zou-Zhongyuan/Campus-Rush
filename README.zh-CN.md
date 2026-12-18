@@ -1,4 +1,4 @@
-# Campus Rush v3.1 · 厦大马来西亚分校版（XMUM Campus Edition）
+# Campus Rush v3.3 · 厦大马来西亚分校版（XMUM Campus Edition）
 
 一款以厦门大学马来西亚分校（XMUM）为舞台的 2D 实时校园外卖调度游戏，将多站点路线规划策略与冲刺、咖啡、黄金狂热及天赋选卡等街机机制融为一体。
 
@@ -6,7 +6,7 @@
 
 | 项目属性 | 详情 |
 | --- | --- |
-| **版本** | `v3.1.0` |
+| **版本** | `v3.3.0` |
 | **引擎** | `Unity 2022.3.62f3` |
 | **发布平台** | `macOS` / `Windows x64`（另支持 `WebGL` 构建目标） |
 | **支持语言** | `English` / `简体中文` |
@@ -14,15 +14,15 @@
 
 ---
 
-## 游戏简介与 v3.1 更新亮点
+## 游戏简介与 v3.3 更新亮点
 
 在 **Campus Rush（校园急送）** 中，你扮演的是校园调度员而非单一骑手：需要实时读取各大食堂的新增订单，结合骑手载量与速度特长规划单单直达或批量顺路路线，避开下课人潮与湖桥拥堵，在截止时间前完成派送。
 
-**v3.1 · XMUM Campus Edition 核心特性：**
-- **统一确定性嘉庚风格校园地图：** 全部 5 个场景共用同一张像素风 XMUM 校园地图，跨 5 层 Tilemap 预绘，涵盖嘉庚建筑群、芙蓉湖、红桥与特色地标。
-- **日间与黄昏双时段光照：** 日间班次采用明亮日光；**晚餐高峰**与**无尽急送**切换至黄昏场景，呈现亮灯窗格与湖桥灯笼。
+**v3.3 · XMUM Campus Edition 核心特性：**
+- **模块化 XMUM 校园**。团队将初版校园插画 `full-campus.png` 离线拆为独立透明精灵，并在五个场景中分五层拼装为 Unity Prefab 实例。
+- **日间与黄昏双时段光照：** 日间班次采用明亮日光；**晚餐高峰**与**无尽急送**切换至黄昏场景，呈现入口暖光与湖桥灯笼。
 - **双语 UGUI / TMP 界面：** 运行时支持英文与简体中文无缝切换，采用系统本地字体与动态 TextMesh Pro 字体图集。
-- **弹射拖拽批量规划：** 支持一键快派、拖拽扫单批量规划以及完整键盘快捷键操作，并实时预览预计到达时间（ETA）与截止余量。
+- **弹射拖拽批量规划：** 支持点选订单后确认派送、拖拽扫单批量规划以及完整键盘快捷键操作，并实时预览预计到达时间（ETA）与截止余量。
 - **街机调度机制层：** 引入**冲刺（Dash）**、**咖啡（Coffee）**、**黄金狂热（Golden Fever）**与**天赋选卡（Perk Draft）**，路线预览与实时移动共享分段精确速度积分。
 - **程序化 CC0 音频库：** 4 首配乐与 20 个音效由 Python 脚本确定性合成，每次构建自动校验 SHA-256。
 - **自动化校验与截图 QA 管线：** 内置编辑器回归校验与图形化截图测试播放器，自动检测 16:10 与 16:9 下的文字溢出、卡片边界、手势派单、交通碰撞及双语结算界面。
@@ -31,15 +31,10 @@
 
 ## 立即游玩
 
-### 预构建发行版（`v3.1.0`）
+### 本地桌面构建（`v3.3.0`）
 
-前往 GitHub Release 页面下载桌面端预构建包：[Campus Rush v3.1.0 Release](https://github.com/Zou-Zhongyuan/Campus-Rush/releases/tag/v3.1.0)。
-
-- **macOS（`CampusRush_v3.1_macOS.zip`）：** 解压后打开 `CampusRush_v3.app`。由于这是未签名的本地构建，如首次启动时触发 macOS 门禁（Gatekeeper）提示，请右键点击应用选择**打开**，或在终端中移除隔离属性：
-  ```sh
-  xattr -dr com.apple.quarantine CampusRush_v3.app
-  ```
-- **Windows x64（`CampusRush_v3.1_Windows_x64.zip`）：** 解压压缩包后直接运行 `CampusRush.exe`。
+- **macOS** 在 `Builds/Mac/` 中打开 `CampusRush_v3.app`。
+- **Windows x64** 解压整个 Windows 文件夹后运行 `CampusRush.exe`，保留同级数据目录、Mono 运行库和 DLL 文件。
 
 ### 在 Unity 编辑器中运行
 
@@ -52,11 +47,11 @@
 
 ## 探索 XMUM 校园地图
 
-全部 5 个场景共享同一套 XMUM 校园布局。**宿舍速递（Dormitory Run）** 从 **D6** 圆形餐厅启程，**午餐高峰（Lunch Rush）** 沿着南侧教学楼弧线从 **ACC**（学术会议中心）延伸至 **A3**；**晚餐高峰（Dinner Peak）** 与 **无尽急送（Endless Rush）** 则在黄昏中开启，建筑亮起灯光、湖桥点亮灯笼。
+全部 5 个场景共享同一套 XMUM 校园布局。**宿舍速递（Dormitory Run）** 从 **D6** 圆形餐厅启程，**午餐高峰（Lunch Rush）** 沿着南侧教学楼弧线从 **ACC**（学术会议中心）延伸至 **A3**；**晚餐高峰（Dinner Peak）** 与 **无尽急送（Endless Rush）** 则在黄昏中开启，建筑入口亮起暖光、湖桥点亮灯笼。
 
-- **南大道与教学楼弧线：** **主校门（Main Gate）** 隔着南大道正对 **A3**，两侧沿弧线排布 **A1、A2、A4、A5**，西端衔接 **ACC（学术会议中心）**。
-- **芙蓉湖与校园地标：** 在 **A3** 与 **芙蓉湖（Furong Lake）** 之间的草坪上可以找到**小黄鸭**；**LY3** 下方西湾伸出圆形露台的**湖畔咖啡馆**，更西侧的林间则藏着**红色凉亭**。
-- **红桥与东区校园：** **红色湖桥**横跨芙蓉湖窄口。桥东是环绕 **D6** 圆形餐厅的 **D1–D5** 宿舍区；**B1** 位于棕榈大道旁**球场与跑道**北侧。
+- **南大道与教学楼弧线：** **南侧入口** 隔着南大道正对 **A3**，两侧沿弧线排布 **A1、A2、A4、A5**，西端衔接 **ACC（学术会议中心）**。
+- **芙蓉湖**。湖畔咖啡馆的圆露台伸入 LY3 南侧的湖湾。沿步道向西可以找到林间的红亭。
+- **红桥与东区校园：** **红色湖桥**横跨芙蓉湖窄口。桥东是环绕 **D6** 圆形餐厅的 **D1–D5** 宿舍区；**B1** 位于林荫道旁**球场与跑道**北侧。
 - **地图与界面标识：**
   - **金色班次停靠垫**标示当前班次可用的活跃站点。
   - 按 **`M`** 键可在当前分区视图与**全校总览地图**之间切换。
@@ -71,7 +66,7 @@
 
 | 操作 | 鼠标或键盘 |
 | --- | --- |
-| **一键快派** | 点击餐点气泡，系统自动匹配最优骑手派送。 |
+| **手动拼单** | 点击气泡选中或取消订单。选择骑手，按载量添加第二单，点击**派送**或按 `Space` 确认。 |
 | **批量路线规划** | 从骑手、底部骑手卡或餐点气泡开始拖拽，依次扫过订单并按送达顺序经过目标建筑，松手派单；**右键**取消。 |
 | **键盘调度** | `1–9` 选定/取消第 1–9 号订单，`0` 选定第 10 号订单，`Q` 切换下一个取件点，`Tab` 切换骑手，`R` 交换送达顺序，`Space`（空格）派送。 |
 | **冲刺加速** | 点击行进中的骑手、点击 **Dash（冲刺）** 按钮或按 `Left Shift`（优先触发当前选中骑手）。 |
@@ -129,18 +124,18 @@ CampusRush_v2/
 ├── Assets/
 │   ├── Animations/          # RiderUnit 与 Pedestrian 动画控制器（Idle/Move/Dash）
 │   ├── Data/                # ShiftsConfig.json、OrderSchedule.csv、Localization_EN_ZH.json
-│   ├── Prefabs/             # RiderUnit、RouteLine、DeliveryBurstFX
-│   ├── Resources/           # 运行时音频（24 个 WAV）、UI/校园图集、着色器、本地化镜像
+│   ├── Prefabs/             # Campus/、RiderUnit、RouteLine、DeliveryBurstFX
+│   ├── Resources/           # 运行时音频（24 个 WAV）、界面与骑手精灵、着色器、本地化镜像
 │   ├── Scenes/              # MainMenu、Level1_DormitoryRun、Level2_LunchRush、Level3_DinnerPeak、EndlessRush
 │   ├── Scripts/
 │   │   ├── Audio/           # 程序化配乐与音效混音
 │   │   ├── Core/            # DispatchSimulation、ArcadeDirector、ShiftData、Slingshot
-│   │   ├── Editor/          # BuildGame、CreateScenes、XmumPixelArchitect 及美术/校验工具
+│   │   ├── Editor/          # BuildGame、CreateScenes、CampusPrefabs 及美术/校验工具
 │   │   ├── Levels/          # EndlessController 无尽波次生成
 │   │   ├── UI/              # CanvasKit、DispatchGesture、DispatchKeys、DispatchCredits、DispatchCapture、UiFontProvider
 │   │   └── World2D/         # CampusTerrain、CampusGridMapper、RoadContact
 │   ├── Sprites/             # Kenney Tiny City tilemap_packed.png 与 License.txt
-│   ├── Tiles/               # Xmum.asset 日间与黄昏可复用 Tile 库
+│   ├── Art/Campus/          # 建筑、地标、树丛、地面与 Placement.json
 │   └── ASSET_CREDITS.md     # 完整资产与许可清单
 ├── ProjectSettings/         # Unity 2022.3.62f3 项目与播放器配置
 ├── Tools/                   # generate_shift_audio.py 与 shift_audio.sha256
@@ -154,9 +149,9 @@ CampusRush_v2/
 | --- | --- |
 | **核心仿真** | [`DispatchSimulation.cs`](Assets/Scripts/Core/DispatchSimulation.cs) 负责路网最短路、到达时间、截止判定、运费与回执核算（默认关闭街机模式以供参考校验）。[`ArcadeDirector.cs`](Assets/Scripts/Core/ArcadeDirector.cs) 以分段常数速度积分同步驱动预览与实时移动。 |
 | **关卡与进度** | [`ShiftData.cs`](Assets/Scripts/Core/ShiftData.cs) 解析 [`ShiftsConfig.json`](Assets/Data/ShiftsConfig.json) 与 [`OrderSchedule.csv`](Assets/Data/OrderSchedule.csv)。[`EndlessController.cs`](Assets/Scripts/Levels/EndlessController.cs) 生成可复现的种子无尽波次。 |
-| **二维世界与校园** | 每个场景均包含带 5 层预绘 `Tilemap` 的 `Grid`，进入运行前即可在 Scene 视图直接浏览。[`CampusTerrain.cs`](Assets/Scripts/World2D/CampusTerrain.cs) 加载时索引既有立面与水面波纹，仅在地面为空时重绘。[`CampusGridMapper.cs`](Assets/Scripts/World2D/CampusGridMapper.cs) 在保留原始仿真路权的同时映射校园展示路径。骑手与行人使用 [`Assets/Animations`](Assets/Animations)，[`RoadContact.cs`](Assets/Scripts/World2D/RoadContact.cs) 处理物理触发。 |
+| **二维校园** | [CampusTerrain](Assets/Scripts/World2D/CampusTerrain.cs) 保存场景对象引用。[CampusBuilding](Assets/Scripts/World2D/CampusBuilding.cs) 通过渲染边界定位名牌和手势区域，送达时建筑以地基为轴缩放。减少动态效果会冻结两帧湖面高光。[RoadContact](Assets/Scripts/World2D/RoadContact.cs) 负责交通触发。 |
 | **输入与界面** | [`DispatchGesture.cs`](Assets/Scripts/UI/DispatchGesture.cs) 采样指针拖拽轨迹，[`Slingshot.cs`](Assets/Scripts/Core/Slingshot.cs) 计算送达排序，[`DispatchKeys.cs`](Assets/Scripts/UI/DispatchKeys.cs) 处理键盘快捷键。[`CanvasKit.cs`](Assets/Scripts/UI/CanvasKit.cs) 构建 UGUI 页面并绑定实时字段；[`UiFontProvider.cs`](Assets/Scripts/UI/UiFontProvider.cs) 调用本地系统字体与动态 TMP 图集（显示中文需系统装有简体中文字体）。 |
-| **音频、构建与 QA** | [`DispatchAudio.cs`](Assets/Scripts/Audio/DispatchAudio.cs) 负责音乐与音效混音。[`XmumPixelArchitect.cs`](Assets/Scripts/Editor/XmumPixelArchitect.cs) 生成 XMUM 像素图集。[`CreateScenes.cs`](Assets/Scripts/Editor/CreateScenes.cs) 负责重建场景与回归校验。[`BuildGame.cs`](Assets/Scripts/Editor/BuildGame.cs) 打包发布版与截图版，[`DispatchCapture.cs`](Assets/Scripts/UI/DispatchCapture.cs) 仅在截图构建中执行自动化界面与玩法检查。 |
+| **音频、构建与 QA** | [`DispatchAudio.cs`](Assets/Scripts/Audio/DispatchAudio.cs) 负责音乐与音效混音。[`CreateScenes.cs`](Assets/Scripts/Editor/CreateScenes.cs) 负责重建场景与回归校验。[`BuildGame.cs`](Assets/Scripts/Editor/BuildGame.cs) 打包发布版与截图版，[`DispatchCapture.cs`](Assets/Scripts/UI/DispatchCapture.cs) 仅在截图构建中执行自动化界面与玩法检查。 |
 
 ---
 
@@ -167,9 +162,9 @@ CampusRush_v2/
   python3 Tools/generate_shift_audio.py
   ```
   即可重新生成全部 24 个 WAV 并刷新 [`Tools/shift_audio.sha256`](Tools/shift_audio.sha256)，每次构建均会核验这些校验和。
-- **确定性 XMUM 像素美术：** [`XmumPixelArchitect.cs`](Assets/Scripts/Editor/XmumPixelArchitect.cs) 通过 C# 驱动 [`XmumBuildings.cs`](Assets/Scripts/Editor/XmumBuildings.cs)、[`XmumLandmarks.cs`](Assets/Scripts/Editor/XmumLandmarks.cs) 与 [`XmumGrounds.cs`](Assets/Scripts/Editor/XmumGrounds.cs) 绘制图集，切分为点采样 `16 × 16` 精灵（`16 PPU`，每切片外扩 `2 px` 边距）。[`Assets/Tiles/Xmum.asset`](Assets/Tiles/Xmum.asset) 存储日间与黄昏复用的 Tile 子资产与印章布局。
-- **校园坐标映射：** [`CampusGridMapper.cs`](Assets/Scripts/World2D/CampusGridMapper.cs) 基于 `1448 × 1086` 的 Campus Rush v2 校园平面图测量地标，按 `18 × 21 px` 网格排布以留出建筑名称空间。每个配送入口拥有独立坐标，修改屋顶像素不会影响停靠点；采样道路曲线保持原始仿真路权不变。
-- **场景重建与本地化编辑：** 仓库中已提交可直接运行的场景与精灵。若修改了像素生成器或校园路径，可在 Unity 编辑器菜单运行 **Campus Rush > Create playable scenes**（或批处理调用 `CreateScenes.Run`）重写全部 5 个场景。修改文本请编辑 [`Assets/Data/Localization_EN_ZH.json`](Assets/Data/Localization_EN_ZH.json)，Unity 会在导入时自动同步到 `Resources`。项目自带 TMP 配置、断行规则与 SDF 着色器，无需导入 TMP 示例资源。
+- **在编辑模式检查校园**。打开任意场景，在 `Campus` 下展开 `0_GroundAndLake`、`1_RoadsAndBridge`、`2_Buildings`、`3_DecorAndTrees` 和 `4_LightingAndAtmosphere`。单独隐藏 `Building_A3` 可以看到补全的草坪与广场，隐藏红桥可以查看桥下水面。[64 张 PNG](Assets/Art/Campus) 包含由早期团队素材调整的接单金圈。[65 个预制体](Assets/Prefabs/Campus) 还包括复用 UI 暖光的路灯。
+- **坐标换算**。[Placement.json](Assets/Art/Campus/Placement.json) 记录 1448 × 1086 原图上以左上角为原点、右下边界不计入的裁切框。底部中心锚点映射到 `((ax - 720) / 18, (546 - ay) / 21)`，每单位 18 像素，Y 缩放为 `18/21`。金圈采用独立的 64 × 64 原素材，中心对准当前生效的站点。[CampusGridMapper](Assets/Scripts/World2D/CampusGridMapper.cs) 在计算完路网耗时后绑定显示路径。
+- **编辑与重建**。已提交的场景可以直接运行。选择 **Campus Rush > Create playable scenes** 时，[CampusPrefabs](Assets/Scripts/Editor/CampusPrefabs.cs) 导入静态 PNG、创建预制体并保存关联实例。该操作会重写校园预制体库和五个场景，请先保存手动修改，并将需要保留的布局调整同步到坐标清单。编辑 [Data 中的本地化文件](Assets/Data/Localization_EN_ZH.json) 后，Unity 导入时会自动同步至 Resources。
 
 ---
 
@@ -180,7 +175,7 @@ CampusRush_v2/
 ```sh
 UNITY=/Applications/Unity/Hub/Editor/2022.3.62f3/Unity.app/Contents/MacOS/Unity
 
-# 1. 重建场景与美术（修改像素生成、校园坐标或路径后执行）
+# 1. 用静态精灵和预制体坐标重新拼装五个场景
 "$UNITY" -batchmode -quit -projectPath "$PWD" -executeMethod CreateScenes.Run -logFile -
 
 # 2. 运行编辑器全量回归校验
@@ -207,7 +202,7 @@ CAMPUS_SHOTS="$PWD/Builds/ReportScreenshots-16x9" \
 
 ### QA 不变量与构建产物路径
 
-- **编辑器校验（`CreateScenes.Verify`）：** 检查全部 5 个启用场景、预制体零缺失脚本、132 张 Tiny City 切片精灵、骑手/行人 `Idle/Move/Dash` 动画状态机、字体字形、中英文键值一致性、演示与生涯重置隔离、全部 24 个音频的 SHA-256 校验和、全部 25 层 Tilemap 持久化瓦片、建筑定位、路权耗时、湖桥中线与干燥步行路径、种子无尽波次、街机时序，以及 5 个参考班次的满额收入（生涯 **RM50 / RM76 / RM80**，特别调度 S1/S2 各 **RM44**）。
+- **编辑器校验（`CreateScenes.Verify`）：** 检查全部 5 个启用场景、预制体零缺失脚本、132 张 Tiny City 切片精灵、骑手/行人 `Idle/Move/Dash` 动画状态机、字体字形、中英文键值一致性、演示与生涯重置隔离、全部 24 个音频的 SHA-256 校验和、RGBA 导入设置、预制体关联、碰撞体、金圈数量、精灵坐标、湖面与桥面透明度、路权耗时、湖桥中线与干燥步行路径、种子无尽波次、街机时序，以及 5 个参考班次的满额收入（生涯 **RM50 / RM76 / RM80**，特别调度 S1/S2 各 **RM44**）。
 - **截图播放器（`-campusCapture`）：** 需在图形化桌面会话中运行并使用独立存档前缀，自动检测文字溢出、卡片边界、食堂计数与角标间距，演练拖拽派单与交通碰撞，最终点击 **Quit** 退出并输出 `CAMPUS_CAPTURE_COMPLETE`。输出截图涵盖双分区总览、悬停高亮、双语无尽结算、`campus-plan.png`（1:1 像素无叠层日间总图）与 `endless-layout-test.png`（12 单种子波次布局测试）。
 - **输出目录（已由 Git 忽略）：** 发行版输出至 `Builds/Mac/CampusRush_v3.app`、`Builds/Windows/CampusRush.exe` 与 `Builds/WebGL`（成功后自动清理 Unity 调试与备份目录）；截图构建输出至 `Builds/Capture`。
 
