@@ -9,6 +9,9 @@ internal static class PixelAndUiAssetGenerator
 {
     const string Sheet = "Assets/Sprites/KenneyTinyCity/tilemap_packed.png";
     const string Folder = "Assets/Resources/UiArt/";
+    internal static readonly string[] Couriers={"swift","cargo","cruise"};
+    internal const int CourierPPU=72;
+
     internal static Sprite[] Bake(out CampusTileSet kit)
     {
         var importer = (TextureImporter)AssetImporter.GetAtPath(Sheet);
@@ -23,6 +26,16 @@ internal static class PixelAndUiAssetGenerator
         importer.SaveAndReimport();
         var sprites = AssetDatabase.LoadAllAssetsAtPath(Sheet).OfType<Sprite>().ToDictionary(s=>s.name);
         if (sprites.Count!=132) throw new InvalidOperationException("Tiny City slice count");
+        foreach(string art in Couriers)
+        {
+            var courier=(TextureImporter)AssetImporter.GetAtPath("Assets/Resources/CampusArt/"+art+".png");
+            if(!courier) throw new InvalidOperationException("Missing courier "+art);
+            Configure(courier,CourierPPU);
+            courier.spriteImportMode=SpriteImportMode.Single;
+            courier.alphaIsTransparency=true;
+            courier.filterMode=FilterMode.Bilinear;
+            courier.SaveAndReimport();
+        }
         Directory.CreateDirectory(Folder);
         kit=XmumPixelArchitect.Bake();
         Lights();

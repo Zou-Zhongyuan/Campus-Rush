@@ -20,6 +20,8 @@ public partial class Dispatch
         yield return new WaitForEndOfFrame();
         if(screen==View.Game && simulation.running && !simulation.finished && !paused && !PresentedDraft)
             CheckMapUI(name);
+        if(name=="title" || name=="level1-start" || name=="level1-dispatch" ||
+            name=="slingshot" || name=="level3-forecast") CheckCouriers(name);
         var frame=ScreenCapture.CaptureScreenshotAsTexture();
         File.WriteAllBytes(Path.Combine(captureFolder,name+".png"),frame.EncodeToPNG());
         Destroy(frame);
@@ -70,6 +72,26 @@ public partial class Dispatch
         }
     }
 
+    void CheckCouriers(string name)
+    {
+        bool title=name=="title";
+        var units=world.ridersRoot.GetComponentsInChildren<SpriteRenderer>();
+        if(units.Length!=(title?3:simulation.riders.Length))
+            throw new InvalidOperationException("Missing or multipart courier in "+name);
+        for(int i=0;i<units.Length;i++)
+        {
+            var unit=units[i];
+            var sprite=Resources.Load<Sprite>("CampusArt/"+(title?unit.name:simulation.riders[i].art));
+            var pos=Map(unit.bounds.center);
+            if(!sprite || unit.sprite!=sprite || pos.x<(title?504:0) || pos.x>W || pos.y<0 || pos.y>H)
+                throw new InvalidOperationException("Missing or off-screen courier in "+name);
+            for(int j=0;j<i;j++)
+                if(unit.bounds.Intersects(units[j].bounds)) throw new InvalidOperationException("Couriers overlap in "+name);
+            if(!title && !Array.Exists(docks[i].GetComponentsInChildren<Image>(),img=>img.sprite==sprite && img.preserveAspect))
+                throw new InvalidOperationException("Incorrect portrait in "+name);
+        }
+    }
+
     void CheckMapUI(string name)
     {
         var roofs=new List<Rect>();
@@ -100,6 +122,85 @@ public partial class Dispatch
                     throw new InvalidOperationException("Order covers "+Code(i)+" in "+name);
             visible.Add(box);
         }
+        if(GuideStep>0)
+        {
+            if(!guideCard || !guideCard.gameObject.activeInHierarchy)
+                throw new InvalidOperationException("Missing interactive guide in "+name);
+            var box=Centered(Center(guideCard),guideCard.rect.width,guideCard.rect.height);
+            if(box.xMin<0 || box.xMax>W || box.yMin<105 || box.yMax>H-121 ||
+                roofs.Exists(r=>r.Overlaps(box)) || visible.Exists(r=>r.Overlaps(box)) ||
+                box.Overlaps(Centered(Center(dispatchStrip),StripWidth,54)) ||
+                docks.Exists(d=>box.Overlaps(Centered(Center(d),d.rect.width*d.localScale.x,d.rect.height*d.localScale.y))))
+                throw new InvalidOperationException("Guide obscures map UI in "+name);
+            foreach(var text in guideCard.GetComponentsInChildren<TMPro.TMP_Text>())
+                if(!text.enableWordWrapping) throw new InvalidOperationException("Guide wrapping disabled in "+name);
+        }
+    }
+
+    void Tap(Vector2 point)
+    {
+        PointerDown(point);
+        TrackPointer(point,true);
+    }
+
+    void TapOrder(int index)
+    {
+        var order=simulation.orders[index];
+        var point=Center(bubbles[order]);
+        int before=simulation.selected.Count;
+        bool removing=simulation.selected.Contains(order);
+        PointerDown(point);
+        if(pendingBubble!=order || stroke!=null || simulation.selected.Count!=before)
+            throw new InvalidOperationException("Bubble press changed the existing selection.");
+        TrackPointer(point+Vector2.right*9,true);
+        if(stroke!=null || order.state!=0 || simulation.selected.Count!=before+(removing?-1:1) ||
+            simulation.selected.Contains(order)==removing)
+            throw new InvalidOperationException("Click did not toggle exactly one pending order.");
+    }
+
+    void ClickControl(string caption)
+    {
+        var button=Array.Find(page.GetComponentsInChildren<Button>(),b=>b.name==caption);
+        if(!button || !button.IsInteractable()) throw new InvalidOperationException("Missing button "+caption);
+        if(!button.GetComponentInChildren<TMPro.TMP_Text>().enableWordWrapping)
+            throw new InvalidOperationException("Button wrapping disabled on "+caption);
+        var click=new PointerEventData(EventSystem.current) {
+            position=RectTransformUtility.WorldToScreenPoint(null,button.transform.position)
+        };
+        var hits=new List<RaycastResult>();
+        EventSystem.current.RaycastAll(click,hits);
+        if(hits.Count==0 || hits[0].gameObject!=button.gameObject)
+            throw new InvalidOperationException("Blocked button "+caption);
+        ExecuteEvents.Execute(button.gameObject,click,ExecuteEvents.pointerClickHandler);
+    }
+
+    IEnumerator GuideFrame(string name,int step)
+    {
+        if(GuideStep!=step) throw new InvalidOperationException("Unexpected guide step in "+name);
+        yield return Frame(name);
+        Localization.SetChinese(true,false);
+        yield return Frame(name+"-zh");
+        Localization.SetChinese(false,false);
+        yield return null;
+        yield return null;
+    }
+
+    IEnumerator VerifyTwoClicks(int index,string name)
+    {
+        Tap(Center(docks[index]));
+        TapOrder(0);
+        if(!manualRiderChoice || simulation.riderIndex!=index) throw new InvalidOperationException("First click changed rider");
+        TapOrder(1);
+        if(!manualRiderChoice || simulation.riderIndex!=index || !CanSend || simulation.firstDispatchDone)
+            throw new InvalidOperationException("Second click changed rider or sent the pair");
+        yield return Frame(name);
+        ClickControl("Swap / R");
+        if(!simulation.reversed) throw new InvalidOperationException("Swap failed");
+        ClickControl("Send / Space");
+        if(manualRiderChoice || Current.Load!=2 || simulation.selected.Count!=0 ||
+            simulation.orders[0].courier!=Current.name || simulation.orders[1].courier!=Current.name)
+            throw new InvalidOperationException("Two-click dispatch failed in "+name);
+        Debug.Log("Verified two clicks and one send with "+Current.name+" in "+name);
     }
 
     IEnumerator RunReport()
@@ -158,18 +259,72 @@ public partial class Dispatch
         yield return Frame("guide");
         Localization.SetChinese(true,false);
         yield return Frame("guide-zh");
+        ClickControl(ReplayText);
         Localization.SetChinese(false,false);
-        screen=View.Game;
-        Setup(0);
-        yield return Frame("level1-guide");
+        yield return GuideFrame("level1-guide",0);
         SetPaused(true);
         yield return Frame("pause");
-        SetPaused(false);
+        ClickControl(ReplayText);
+        yield return Frame("reopened-guide");
+        ClickControl(SkipText);
+        yield return Frame("level1-skipped");
+        if(!simulation.running || GuideStep>=0) throw new InvalidOperationException("Intro skip failed");
+        var from=Center(bubbles[simulation.orders[2]]);
+        PointerDown(from);
+        TrackPointer(from+Vector2.right*10,false);
+        if(stroke==null || !dragged || simulation.firstDispatchDone)
+            throw new InvalidOperationException("Drag threshold did not start a preview");
+        TrackPointer(from+Vector2.right*11,true);
+        if(!simulation.firstDispatchDone) throw new InvalidOperationException("Bubble swipe failed");
+        yield return Frame("level1-after-swipe");
+        PointerDown(Center(docks[1]));
+        TrackPointer(Center(bubbles[simulation.orders[0]]),false);
+        TrackPointer(Center(bubbles[simulation.orders[1]]),true);
+        if(Current.art!="cargo" || Current.Load!=2 || stroke!=null)
+            throw new InvalidOperationException("Held rider swipe did not dispatch two orders.");
+        Debug.Log("Verified pointer-down on Lulu, swipe through both D1 bubbles, and release.");
+        RestartGuide();
         StartShift();
-        yield return Frame("level1-start");
+        yield return GuideFrame("level1-start",1);
+        TapOrder(2);
+        TapOrder(2);
+        if(simulation.firstDispatchDone || simulation.selected.Count!=0)
+            throw new InvalidOperationException("Toggle triggered an early dispatch");
+        TapOrder(2);
+        Tap(Center(docks[1]));
+        if(simulation.selected.Count!=1 || Current.art!="cargo") throw new InvalidOperationException("Card lost order");
+        Tap(Map(RiderPoint(0)+Vector2.up*CampusWorld.RiderLift));
+        if(!manualRiderChoice || Current.art!="swift") throw new InvalidOperationException("Map selection failed");
+        yield return GuideFrame("level1-naiwa",2);
+        ClickControl("Clear");
+        if(manualRiderChoice || GuideStep!=1) throw new InvalidOperationException("Clear failed");
+        TapOrder(2);
+        yield return null;
+        yield return null;
+        simulation.Advance(5);
+        ClickControl("Send / Space");
+        simulation.Advance(7);
+        yield return GuideFrame("level1-batch",3);
+        Tap(Center(docks[1]));
+        TapOrder(0);
+        Tap(Center(docks[0])+Vector2.right*130);
+        if(Current.art!="cargo" || !manualRiderChoice) throw new InvalidOperationException("DASH changed rider");
+        yield return GuideFrame("level1-one-selected",3);
+        TapOrder(1);
+        if(!manualRiderChoice || Current.art!="cargo") throw new InvalidOperationException("Lulu was replaced");
+        yield return GuideFrame("level1-dispatch",4);
+        ClickControl("Send / Space");
+        if(Current.Load!=2 || GuideStep!=-1 || manualRiderChoice) throw new InvalidOperationException("Lulu pair not sent");
+        Debug.Log("Verified bubble click, toggle, clear, map and card choice, swipe threshold, four guide steps and Lulu dispatch.");
+        RestartGuide();
+        StartShift();
+        yield return Frame("level1-guide-replay");
+        ClickControl(SkipText);
+        if(GuideStep>=0 || !simulation.running) throw new InvalidOperationException("Map skip failed");
+        RestartGuide();
+        StartShift();
         simulation.ReferenceDispatch(5,0,false,3);
         Preview(1,0,1);
-        yield return Frame("level1-dispatch");
         overview=true;
         yield return new WaitForSecondsRealtime(.9f);
         yield return Frame("level1-overview");
@@ -239,6 +394,12 @@ public partial class Dispatch
         Localization.SetChinese(true,false);
         yield return Frame("level3-zh");
         Localization.SetChinese(false,false);
+        simulation.Advance(12);
+        yield return Frame("level3-two-available");
+        yield return VerifyTwoClicks(2,"level3-feidudu");
+        Setup(2);
+        StartShift();
+        yield return Frame("level3-restart");
         simulation.ReferenceDispatch(5,2,false,1);
         simulation.ReferenceDispatch(15,0,false,2);
         simulation.ReferenceDispatch(26,2,false,3);
@@ -264,6 +425,9 @@ public partial class Dispatch
         Localization.SetChinese(false,false);
         BeginEndless(305);
         yield return Frame("endless-rush");
+        yield return VerifyTwoClicks(2,"endless-feidudu");
+        BeginEndless(305);
+        yield return Frame("endless-restart");
         simulation.Advance(5.1f);
         yield return Frame("endless-wave");
         captureHover=bubbles[simulation.orders[0]];

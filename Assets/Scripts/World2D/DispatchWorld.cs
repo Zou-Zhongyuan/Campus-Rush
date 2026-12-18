@@ -26,12 +26,13 @@ public partial class Dispatch
         if(!InGame) world.Diorama(reducedMotion);
         else
         {
+            LayoutRiders();
             for(int i=0;i<simulation.riders.Length;i++)
             {
                 var rider=simulation.riders[i];
                 Vector2 point=RiderPoint(i);
-                if(Mathf.Abs(point.x-rider.previousMapX)>.001f) rider.facesLeft=point.x<rider.previousMapX;
-                rider.previousMapX=point.x;
+                if(Mathf.Abs(riderPoints[i].x-rider.previousMapX)>.001f) rider.facesLeft=riderPoints[i].x<rider.previousMapX;
+                rider.previousMapX=riderPoints[i].x;
                 world.ShowRider(i,rider.art,point,rider.facesLeft,rider.route.Count,rider.dashUntil>simulation.clock,reducedMotion);
                 if(rider.route.Count>0 && !(CanSend && Current==rider)) Navigation(rider,rider.route,Time.unscaledTime<flashUntil?Gold:RiderColors[i]);
             }
@@ -62,15 +63,32 @@ public partial class Dispatch
         world.Ring(simulation.positions[order.drop],Gold);
     }
 
-    Vector2 RiderPoint(int index)
+    // Separate sprites at shared stops, including the instant a rider departs.
+    // Routing, collision checks and ETA continue to use simulation.Marker.
+    readonly Vector2[] riderPoints=new Vector2[RiderColors.Length];
+    readonly float[] riderOffsets=new float[RiderColors.Length];
+    Vector2 RiderPoint(int index) => riderPoints[index]+Vector2.right*riderOffsets[index];
+
+    void LayoutRiders()
     {
-        var r=simulation.riders[index];
-        var point=simulation.Marker(r);
-        if(r.route.Count==0)
-            for(int i=0;i<simulation.riders.Length;i++)
-                if(i!=index && simulation.riders[i].node==r.node && simulation.riders[i].route.Count==0)
-                    point.x+=i<index?1.25f:-1.25f;
-        return point;
+        var riders=simulation.riders;
+        for(int i=0;i<riders.Length;i++)
+        {
+            riderPoints[i]=simulation.Marker(riders[i]);
+            riderOffsets[i]=0;
+        }
+        for(int i=0;i<riders.Length;i++)
+        for(int j=i+1;j<riders.Length;j++)
+        {
+            Vector2 delta=riderPoints[j]-riderPoints[i];
+            if(Mathf.Abs(delta.y)>=2 || Mathf.Abs(delta.x)>=2.5f) continue;
+            // Preserve the 2.5-unit spacing between two parked riders.
+            float gap=2.5f*Mathf.Clamp01(2-Mathf.Abs(delta.y));
+            float shift=Mathf.Max(0,gap-Mathf.Abs(delta.x))*.5f;
+            if(delta.x<0) shift=-shift;
+            riderOffsets[i]-=shift;
+            riderOffsets[j]+=shift;
+        }
     }
 
     void Navigation(Rider rider,List<Stop> route,Color color,Stop returnPreview=null)
@@ -108,14 +126,13 @@ public partial class Dispatch
             bool preview=returnPreview!=null;
             bool empty=preview ? stop==returnPreview : rider.Returning;
             bool dim=!preview && simulation.selected.Count>0;
-            bool same=preview && empty && stop.Node==simulation.selected[0].pickup;
-            float offset=preview ? (empty ? 5.2f : -2.2f) : (empty ? 4.2f : -2f);
+            float offset=preview ? (empty ? 7.4f : -2.2f) : (empty ? 4.2f : -2f);
             // Reverse dotted geometry so its lane uses the same frame as the outbound trip.
             if(empty) leg.Reverse();
-            float width=preview ? (empty ? (same ? 2.5f : 3f) : 5.5f) :
+            float width=preview ? (empty ? 4.2f : 5.5f) :
                 dim ? 3.2f : empty ? 3f : 4.5f;
             Color core=color;
-            if(preview && empty) core=new Color32(122,102,168,(byte)(same ? 120 : 175));
+            if(preview && empty) core=new Color32(115,65,197,245);
             if(!preview) core.a=dim ? .42f : empty ? .65f : 1f;
             if(!empty && !dim)
                 world.Polyline(leg,new Color32(255,251,232,235),preview ? 8.5f : 6f,

@@ -1,8 +1,9 @@
-# Campus Rush v3.1 asset register
+# Campus Rush v3.2.0 asset register
 
 | Shipped content | Creator and source | Terms |
 | --- | --- | --- |
-| Buildings, characters, vehicles, trees, roads and props in [tilemap_packed.png](Sprites/KenneyTinyCity/tilemap_packed.png) | Kenney, [Tiny City 1.0](https://kenney.nl/assets/tiny-city), copied from the local pack with [its licence](Sprites/KenneyTinyCity/License.txt) | CC0 1.0 |
+| Courier sprites and portraits in `Assets/Resources/CampusArt/` — [Naiwa / 奶娃](Resources/CampusArt/swift.png), [Lulu / 噜噜](Resources/CampusArt/cargo.png), [Feidudu / 肥嘟嘟](Resources/CampusArt/cruise.png) | Original non-AI character art by the Campus Rush team, restored from `c973309` | First-party |
+| Buildings, pedestrians, traffic vehicles, trees, roads and props in [tilemap_packed.png](Sprites/KenneyTinyCity/tilemap_packed.png) | Kenney, [Tiny City 1.0](https://kenney.nl/assets/tiny-city), copied from the local pack with [its licence](Sprites/KenneyTinyCity/License.txt) | CC0 1.0 |
 | [UiArt](Resources/UiArt) light, badges, nine-slice shapes, food, bolt, star and coin | Campus Rush, [PixelAndUiAssetGenerator.cs](Scripts/Editor/PixelAndUiAssetGenerator.cs) | First-party |
 | [XMUM atlas](Resources/UiArt/Xmum.png) and [Tile assets](Tiles/Xmum.asset), including Tan Kah Kee architecture, dormitories, D6, B1, Furong Lake, bridge, lakeside café and terrace, pavilion, duck, stadium, courts, south gate, woodland and streets | Campus Rush, deterministic C# pixel drawing in [XmumPixelArchitect](Scripts/Editor/XmumPixelArchitect.cs), [buildings](Scripts/Editor/XmumBuildings.cs), [landmarks](Scripts/Editor/XmumLandmarks.cs) and [grounds](Scripts/Editor/XmumGrounds.cs). Each unique 16 × 16 cut is stored once. | First-party |
 | Rider and pedestrian motion, campus layouts and route effects | Campus Rush, [CourierAnimations](Scripts/Editor/CourierAnimations.cs), [World2D](Scripts/World2D), [CreateScenes](Scripts/Editor/CreateScenes.cs) and [RouteFlow](Resources/RouteFlow.shader) | First-party |

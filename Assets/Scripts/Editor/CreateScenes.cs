@@ -75,6 +75,25 @@ public static class CreateScenes
 
     static void VerifyVisualAssets()
     {
+        foreach(string art in PixelAndUiAssetGenerator.Couriers)
+        {
+            var sprite=Resources.Load<Sprite>("CampusArt/"+art);
+            var source=AssetImporter.GetAtPath("Assets/Resources/CampusArt/"+art+".png") as TextureImporter;
+            if(!sprite || !source || sprite.rect.size!=Vector2.one*144 ||
+                sprite.pixelsPerUnit!=PixelAndUiAssetGenerator.CourierPPU || !source.DoesSourceTextureHaveAlpha() ||
+                source.textureType!=TextureImporterType.Sprite || source.spriteImportMode!=SpriteImportMode.Single ||
+                !source.alphaIsTransparency || source.mipmapEnabled || source.filterMode!=FilterMode.Bilinear ||
+                source.wrapMode!=TextureWrapMode.Clamp)
+                throw new InvalidOperationException("Invalid courier sprite "+art);
+            var settings=new TextureImporterSettings();
+            source.ReadTextureSettings(settings);
+            if(settings.spriteMeshType!=SpriteMeshType.FullRect)
+                throw new InvalidOperationException("Expected full courier sprite rectangle for "+art);
+        }
+        var prefab=AssetDatabase.LoadAssetAtPath<SpriteRenderer>("Assets/Prefabs/RiderUnit.prefab");
+        if(!prefab || prefab.sprite!=Resources.Load<Sprite>("CampusArt/swift"))
+            throw new InvalidOperationException("RiderUnit must default to Naiwa.");
+        Debug.Log("Verified swift, cargo and cruise sprites and RiderUnit default.");
         const string sheet="Assets/Sprites/KenneyTinyCity/tilemap_packed.png";
         var importer=(TextureImporter)AssetImporter.GetAtPath(sheet);
         var sprites=AssetDatabase.LoadAllAssetsAtPath(sheet).OfType<Sprite>().ToDictionary(s=>s.name);
@@ -299,7 +318,7 @@ public static class CreateScenes
         var courier=new GameObject("RiderUnit");
         var sprite=courier.AddComponent<SpriteRenderer>();
         sprite.sortingOrder=12;
-        sprite.sprite=sheet[121];
+        sprite.sprite=Resources.Load<Sprite>("CampusArt/swift");
         courier.AddComponent<Animator>().runtimeAnimatorController=
             AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/Animations/RiderUnit.controller");
         var rider=SavePrefab(courier);

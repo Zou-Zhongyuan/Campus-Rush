@@ -22,12 +22,11 @@ public partial class Dispatch
         if(PresentedDraft) { PerkMenu(); return; }
         if(!simulation.running)
         {
+            if(GuideStep==0) { GuideIntro(); return; }
             var panel=Modal(DisplayShiftName,620,400);
             Label(panel,34,104,546,50,$"{simulation.limits[simulation.level]}s    /    {simulation.orders.Length} "+L("orders","单")
                 +"    /    RM "+simulation.StarTarget(0)+L(" to clear"," 过关"),22,Mint);
             Label(panel,34,162,548,108,simulation.challenge?T(ChallengeBriefs[simulation.level]):
-                GuideStep==0?L("Try the D5 bubble first. The clock waits for your first dispatch. Drag Lulu through both D1 bubbles to batch them.",
-                "先点 D5 气泡。首次发车前计时暂停。从噜噜划过两个 D1 气泡即可拼单。"):
                 T(ContractDetails[simulation.level]),21,Cream,false,true);
             ButtonAt(panel,32,307,185,58,T("Back to title"),Home);
             ButtonAt(panel,230,307,358,58,L("Start shift    /    Space","开始班次    /    空格"),StartShift,true,21);
@@ -44,6 +43,8 @@ public partial class Dispatch
         Dashboard();
         DispatchBar();
         FeverFrame();
+        guideCard=null;
+        if(Guiding) GuidePanel();
         GesturePreview();
         Bind(PlacePopups);
     }
@@ -92,6 +93,7 @@ public partial class Dispatch
         var hub=Label(card,44,5,59,19,Code(order.pickup),15,Mint,true);
         var text=Label(card,2,51,84,22,"#"+(index+1)+" > "+Code(order.drop),16,Cream,true);
         var due=Label(card,2,72,84,18,"",13,Fog,true);
+        var highlight=Guiding?GuideRim(card):null;
         bool? wasFull=null;
         Bind(()=>{
             card.gameObject.SetActive(Pending(order));
@@ -119,8 +121,11 @@ public partial class Dispatch
             ring.fillAmount=Mathf.Clamp01(left/(order.due-order.release));
             ring.color=Color.Lerp(Coral,Mint,Mathf.Clamp01((left-5)/13f));
             bool chosen=simulation.selected.Contains(order);
-            text.color=chosen?Gold:Cream;
-            card.GetComponent<Image>().color=chosen?new Color32(26,99,77,255):Glass;
+            bool target=highlight && GuideTarget(order);
+            if(highlight) highlight.enabled=target;
+            if(target) ring.color=Gold;
+            text.color=chosen || target?Gold:Cream;
+            card.GetComponent<Image>().color=chosen?new Color32(26,99,77,255):target?new Color32(81,58,20,255):Glass;
             card.localScale=Vector3.one*(reducedMotion?1:chosen?1.04f:1);
             if(!chosen && pickupIndex==order.pickup) card.GetComponent<Image>().color=new Color32(27,94,103,255);
             due.color=left<=6?Coral:Fog;
@@ -175,10 +180,12 @@ public partial class Dispatch
         docks.Add(card);
         card.GetComponent<Image>().raycastTarget=true;
         var outline=ImageAt(card,0,0,354,96,tint,"rim");
-        var portrait=Panel(card,14,16,64,64,tint);
-        var head=ImageAt(portrait,8,7,48,48,Color.white);
+        var highlight=Guiding?GuideRim(card):null;
+        var portrait=Panel(card,14,16,64,64,Color.Lerp(Cream,tint,.24f));
+        var head=ImageAt(portrait,4,4,56,56,Color.white);
         head.type=Image.Type.Simple;
-        head.sprite=world.terrain.city[index==0?121:index==1?108:120];
+        head.sprite=world.RiderSprite(r.art);
+        head.preserveAspect=true;
         Label(card,92,9,108,30,T(r.name),21,Cream);
         var slots=Label(card,200,9,63,30,"",17,tint);
         var status=Label(card,92,39,170,23,"",16,tint);
@@ -195,8 +202,7 @@ public partial class Dispatch
             float left=Mathf.Max(0,r.readyAt-simulation.clock);
             charge.fillAmount=badge.fillAmount=1-Mathf.Clamp01(left/Arcade.Cooldown);
             boostText.text=left>0?$"{left:0.0}s":L("DASH","冲刺");
-            var p=Map(RiderPoint(index)+Vector2.up*.4f);
-            Vector2 badgePos=p+Vector2.down*27;
+            Vector2 badgePos=Map(RiderPoint(index))+Vector2.down*16;
             bool visible=r.route.Count>0 && ClearSpace(badgePos,28,28);
             marker.gameObject.SetActive(visible);
             if(visible)
@@ -205,6 +211,8 @@ public partial class Dispatch
                 Reserve(badgePos,28,28);
             }
             outline.enabled=Current==r;
+            if(highlight) highlight.enabled=index==0 && GuideStep==2 || index==1 && GuideStep>=3 && BothDormOrdersPending;
+            card.GetComponent<Image>().color=Current==r?new Color32(24,76,62,250):Glass;
             slots.text=new string('●',r.Load)+new string('○',r.capacity-r.Load);
             status.text=r.route.Count==0?L("Ready","就绪")+"   /   "+Code(r.node):
                 (r.Returning?L("Return","返回"):L("Next","前往"))+"   /   "+Code(r.route[0].Node);
@@ -221,17 +229,26 @@ public partial class Dispatch
         float slack=estimates.Min(e=>e.order.due-e.eta);
         float payout=estimates.Sum(e=>simulation.Fee(e.order,e.eta));
         return string.Join("  >  ",estimates.Select(e=>Code(e.order.drop)))+
-            $"    ETA {estimates.Last().eta-simulation.clock:0.0}s    "+(slack<0?L("LATE","超时"):$"+{slack:0.0}s")+$"    RM{payout:0.#}";
+            $"   ETA {estimates.Last().eta-simulation.clock:0.0}s   "+(slack<0?L("Late ","超时 "):L("Spare ","余量 "))+
+            $"{Mathf.Abs(slack):0.0}s   RM{payout:0.#}";
     }
 
+    RectTransform dispatchStrip,detourButton;
+    const float StripWidth=828;
     void DispatchBar()
     {
-        var strip=Panel(page,StripCenter-378,H-179,756,54,Glass);
-        var caption=Label(strip,16,0,475,54,"",17,Cream);
-        var swap=ButtonAt(strip,502,7,115,40,L("Swap   R","换序   R"),()=>simulation.reversed=!simulation.reversed);
-        var send=ButtonAt(strip,627,7,120,40,L("Send","发车"),Send,true);
-        var detour=ButtonAt(page,DetourCenter-120,H-233,240,44,"",()=>simulation.southRoad=!simulation.southRoad);
-        var stage=ButtonAt(strip,500,7,247,40,"",()=>{
+        dispatchStrip=Panel(page,StripCenter-StripWidth/2,H-179,StripWidth,54,Glass);
+        var caption=Label(dispatchStrip,16,0,435,54,"",17,Cream,false,true);
+        var clear=ButtonAt(dispatchStrip,462,7,78,40,L("Clear","清空"),ClearSelection);
+        var swap=ButtonAt(dispatchStrip,548,7,108,40,L("Swap / R","换序 / R"),()=>simulation.reversed=!simulation.reversed);
+        var send=ButtonAt(dispatchStrip,664,7,155,40,L("Send / Space","发车 / Space"),Send,true);
+        foreach(var button in new[]{clear,swap,send})
+            button.GetComponentInChildren<TMP_Text>().enableWordWrapping=true;
+        var sendButton=send.GetComponent<Button>();
+        var highlight=Guiding?GuideRim(send):null;
+        if(highlight) highlight.color=Cream;
+        var detour=detourButton=ButtonAt(page,DetourCenter-120,H-233,240,44,"",()=>simulation.southRoad=!simulation.southRoad);
+        var stage=ButtonAt(dispatchStrip,572,7,247,40,"",()=>{
             int stop=Current.node==0?2:0;
             simulation.StageRider(Current,stop);
         });
@@ -239,7 +256,10 @@ public partial class Dispatch
             bool selecting=simulation.selected.Count>0;
             swap.gameObject.SetActive(selecting && (simulation.selected.Count==2 || Current.Load>0 && simulation.level==2));
             send.gameObject.SetActive(selecting);
-            send.GetComponent<Button>().interactable=CanSend;
+            clear.gameObject.SetActive(selecting);
+            Move(clear,swap.gameObject.activeSelf?501:617,27);
+            sendButton.interactable=CanSend;
+            if(highlight) highlight.enabled=GuideStep==2 || GuideStep==4;
             bool crossing=simulation.CrossingChoice(Current);
             detour.gameObject.SetActive(crossing);
             if(crossing)
@@ -251,12 +271,14 @@ public partial class Dispatch
             bool parking=!selecting && simulation.level==2 && Current.route.Count==0;
             stage.gameObject.SetActive(parking);
             if(parking) stage.GetComponentInChildren<TMP_Text>().text=L("Stage at  ","调往  ")+Code(Current.node==0?2:0);
-            caption.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,selecting||parking?475:724);
-            Move(caption.rectTransform,selecting||parking?254:378,27);
+            float width=selecting?435:parking?540:StripWidth-32;
+            caption.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,width);
+            Move(caption.rectTransform,16+width/2,27);
             caption.alignment=selecting||parking?TextAlignmentOptions.MidlineLeft:TextAlignmentOptions.Center;
             if(selecting) caption.text=Timing();
             else if(HazardActive) caption.text=simulation.level==1?L("Class dismissal   /   Dash through the crowd","下课人潮   /   冲刺开路"):L("Bridge traffic   /   Dash to clear","桥面拥堵   /   冲刺开路");
-            else if(GuideStep==0) caption.text=L("Click D5 first   /   Drag Lulu through both D1 bubbles","先点击 D5   /   再从噜噜划过两个 D1 气泡");
+            else if(GuideStep==1) caption.text=L("Clock paused   /   Click a bubble to select an order","计时暂停   /   点击气泡选单");
+            else if(GuideStep==3) caption.text=L("Click to select   /   Click again to deselect   /   Right-click to clear","点击选单   /   再点取消   /   右键清空");
             else
             {
                 var next=simulation.orders.FirstOrDefault(o=>o.release>simulation.clock);

@@ -498,8 +498,9 @@ public sealed class DispatchSimulation
             rider.departure=anchor.departure;
             rider.arrival=anchor.eta;
         }
-        if(!firstDispatchDone) FirstDispatch?.Invoke(selected[0],rider);
+        int count=selected.Count;
         rider.repositioning=false; rider.route=route; selected.Clear(); southRoad=false; reversed=false; firstDispatchDone=true;
+        Dispatched?.Invoke(count);
 
     }
 #if UNITY_EDITOR || CAMPUS_CAPTURE
@@ -849,6 +850,6 @@ public sealed class DispatchSimulation
     internal bool firstDispatchDone;
     public Action<string,float> Sound;
     internal Action<Order> Delivered;
-    internal Action<Order,Rider> FirstDispatch;
+    internal Action<int> Dispatched;
     public Action Settled, StarEarned;
 }

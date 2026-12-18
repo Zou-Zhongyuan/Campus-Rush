@@ -12,6 +12,10 @@ public sealed partial class CampusWorld
             demo=new DispatchSimulation();
             demo.Setup(2);
             CampusGridMapper.Apply(demo);
+            // Start all three couriers inside the title camera's lakeside view.
+            demo.riders[0].node=7;
+            demo.riders[1].node=6;
+            demo.riders[2].node=4;
             demo.running=true;
         }
         if(!reduced)

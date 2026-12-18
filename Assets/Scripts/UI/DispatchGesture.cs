@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using UnityEngine;
 using static DispatchSimulation;
 
@@ -9,13 +8,17 @@ public partial class Dispatch
     Vector2 press,lastPointer,pointer;
     int originRider;
     bool dragged;
-    Order originBubble;
+    const float DragThreshold=10f;
+    Order pendingBubble;
+    int pendingRider=-1;
     RectTransform previewPill;
     TMPro.TextMeshProUGUI previewText;
 
     void StartStroke(int rider,Order bubble,Vector2 point)
     {
-        originBubble=bubble;
+        pendingBubble=null;
+        pendingRider=-1;
+        manualRiderChoice=false;
         originRider=rider;
         press=lastPointer=pointer=point;
         dragged=false;
@@ -25,64 +28,93 @@ public partial class Dispatch
 
     void CancelStroke()
     {
-        if(stroke!=null) simulation.selected.Clear();
+        if(stroke!=null) ClearSelection();
+        pendingBubble=null;
+        pendingRider=-1;
         stroke=null;
+        dragged=false;
     }
 
     void GestureInput()
     {
         if(currentLayout==null || !world || !page || !page.gameObject.activeSelf || docks.Count!=simulation.riders.Length) return;
         Vector2 mouse=UiPoint(Input.mousePosition);
-        if(Input.GetMouseButtonDown(1)) { CancelStroke(); simulation.selected.Clear(); return; }
-        if(Input.GetMouseButtonDown(0))
-        {
-            foreach(var entry in bubbles)
-                if(Pending(entry.Key) && RectTransformUtility.RectangleContainsScreenPoint(entry.Value,Input.mousePosition))
-                {
-                    StartStroke(-1,entry.Key,mouse);
-                    return;
-                }
-            for(int i=0;i<docks.Count;i++)
+        if(Input.GetMouseButtonDown(1)) { CancelStroke(); ClearSelection(); return; }
+        if(Input.GetMouseButtonDown(0)) PointerDown(mouse);
+        if(Input.GetMouseButton(0) || Input.GetMouseButtonUp(0)) TrackPointer(mouse,Input.GetMouseButtonUp(0));
+    }
+
+    // Keep the existing preview until a press actually becomes a swipe.
+    void PointerDown(Vector2 mouse)
+    {
+        var pixel=new Vector2(mouse.x/W*Screen.width,(1-mouse.y/H)*Screen.height);
+        press=mouse;
+        dragged=false;
+        foreach(var entry in bubbles)
+            if(Pending(entry.Key) && RectTransformUtility.RectangleContainsScreenPoint(entry.Value,pixel))
             {
-                var r=simulation.riders[i];
-                bool dock=RectTransformUtility.RectangleContainsScreenPoint(docks[i],Input.mousePosition);
-                if(dock && mouse.x>docks[i].anchoredPosition.x+90) return;
-                bool onMap=Vector2.Distance(mouse,Map(RiderPoint(i)+Vector2.up*.4f))<26;
-                if(!dock && !onMap) continue;
-                if(onMap && r.route.Count>0 && !r.Returning) { Dash(i); return; }
-                simulation.riderIndex=i;
-                if(simulation.selected.Count==0 && simulation.CanAssign(r)) StartStroke(i,null,mouse);
+                pendingBubble=entry.Key;
                 return;
             }
-        }
-        if(stroke==null) return;
-        if(Input.GetMouseButton(0) || Input.GetMouseButtonUp(0)) Sweep(mouse);
-        if(Input.GetMouseButtonUp(0))
+        for(int i=0;i<docks.Count;i++)
         {
-            if(!dragged && originBubble==null)
-            {
-                if(originRider>=0 && simulation.riders[originRider].Returning) Dash(originRider);
-            }
-            else if(stroke.Launch())
-            {
-                Play("slingshot_send",.85f);
-                if(!reducedMotion) world.Burst(simulation.Marker(Current),18,Mint,4);
-                flashUntil=Time.unscaledTime+.34f;
-            }
-            else if(originBubble!=null && Pending(originBubble))
-            {
-                simulation.selected.Clear();
-                ToggleOrder(originBubble);
-            }
-            stroke=null;
+            if(!RectTransformUtility.RectangleContainsScreenPoint(docks[i],pixel)) continue;
+            if(mouse.x>docks[i].anchoredPosition.x+90) return; // DASH handles its own click.
+            ChooseRider(i);
+            if(simulation.CanAssign(Current)) pendingRider=i;
+            return;
         }
+        bool Over(RectTransform rect) => rect && rect.gameObject.activeSelf &&
+            RectTransformUtility.RectangleContainsScreenPoint(rect,pixel);
+        if(mouse.y<110 || mouse.y>H-121 || Over(guideCard) || Over(dispatchStrip) || Over(detourButton)) return;
+
+        // On the overview, the hit circles of two parked riders can intersect.
+        int nearest=-1;
+        float distance=30;
+        for(int i=0;i<docks.Count;i++)
+        {
+            float d=Vector2.Distance(mouse,Map(RiderPoint(i)+Vector2.up*CampusWorld.RiderLift));
+            if(d<distance) { distance=d; nearest=i; }
+        }
+        if(nearest<0) return;
+        if(!Fits(simulation.riders[nearest],1)) { Dash(nearest); return; }
+        ChooseRider(nearest);
+        pendingRider=nearest;
+    }
+
+    void TrackPointer(Vector2 mouse,bool released)
+    {
+        if(stroke==null)
+        {
+            if(pendingBubble==null && pendingRider<0) return;
+            if(Vector2.Distance(press,mouse)<DragThreshold)
+            {
+                if(released)
+                {
+                    if(pendingBubble!=null) ToggleOrder(pendingBubble);
+                    pendingBubble=null;
+                    pendingRider=-1;
+                }
+                return;
+            }
+            StartStroke(pendingRider,pendingBubble,press);
+        }
+        Sweep(mouse);
+        if(!released) return;
+        if(dragged && stroke.Launch())
+        {
+            Play("slingshot_send",.85f);
+            if(!reducedMotion) world.Burst(simulation.Marker(Current),18,Mint,4);
+            flashUntil=Time.unscaledTime+.34f;
+        }
+        stroke=null;
     }
 
     // Sample the whole pointer segment so a fast swipe still collects small targets.
     void Sweep(Vector2 to)
     {
         pointer=to;
-        if(!dragged && Vector2.Distance(press,to)<8) return;
+        if(!dragged && Vector2.Distance(press,to)<DragThreshold) return;
         dragged=true;
         int steps=Mathf.Max(1,Mathf.CeilToInt(Vector2.Distance(lastPointer,to)/9));
         for(int i=1;i<=steps;i++)

@@ -40,6 +40,8 @@ public partial class Dispatch
 #else
         ButtonAt(card,36,600,368,50,T("Credits & Licences"),()=>screen=View.Credits);
 #endif
+        var version=Panel(page,W-448,H-74,130,46,Glass,"pill");
+        Label(version,5,0,120,46,"v"+Application.version,18,Cream,true);
         var tag=Panel(page,W-306,H-74,274,46,Glass,"pill");
         ImageAt(tag,16,12,22,22,Mint,"coin");
         Label(tag,50,0,209,46,L("LIVE    /    FURONG LAKE","实时校园   /   芙蓉湖"),16,Cream);
@@ -97,7 +99,7 @@ public partial class Dispatch
         Bind(()=>start.interactable=int.TryParse(seedText,out _));
     }
 
-    void OpenHelp() { helpReturn=screen; screen=View.HowTo; }
+    void OpenHelp() { CancelStroke(); helpReturn=screen; screen=View.HowTo; }
     void OpenSettings() { confirmReset=false; settingsReturn=screen; screen=View.Settings; }
     void CloseSettings() { PlayerPrefs.Save(); screen=settingsReturn; }
     void Home() { paused=false; screen=View.Title; }
@@ -109,28 +111,48 @@ public partial class Dispatch
 
     void PauseMenu()
     {
-        var panel=Modal(L("Shift paused","已暂停"),460,448);
+        var panel=Modal(L("Shift paused","已暂停"),460,508);
         ButtonAt(panel,32,105,396,58,L("Resume    /    Esc","继续    /    Esc"),()=>SetPaused(false),true);
         ButtonAt(panel,32,175,396,50,T("Settings"),OpenSettings);
         ButtonAt(panel,32,237,396,50,L("How to play","玩法指南"),OpenHelp);
-        ButtonAt(panel,32,299,396,50,T("Restart shift"),Restart);
-        ButtonAt(panel,32,361,396,50,T("Back to title"),Home);
+        ButtonAt(panel,32,299,396,50,ReplayText,RestartGuide)
+            .GetComponentInChildren<TMP_Text>().enableWordWrapping=true;
+        ButtonAt(panel,32,361,396,50,T("Restart shift"),Restart);
+        ButtonAt(panel,32,423,396,50,T("Back to title"),Home);
     }
 
     void HowTo()
     {
-        var p=Modal(L("Dispatch guide","调度指南"),870,610);
+        var p=Modal(L("Dispatch guide","调度指南"),980,704);
         void Row(int i,string title,string body)
         {
-            Label(p,32,99+i*80,199,60,title,21,Gold);
-            Label(p,241,94+i*80,595,70,body,19,Cream,false,true);
+            float y=94+i*85;
+            Label(p,32,y,174,78,title,21,i<3?Gold:Mint,false,true);
+            Label(p,214,y,732,78,body,19,Cream,false,true);
+            if(i<5) Panel(p,32,y+81,916,2,Slate,"solid");
         }
-        Row(0,L("01   Route","01   规划"),L("Click a food bubble to send the best rider. Drag from a rider through bubbles and visit buildings in delivery order.","点击餐品气泡自动派单。也可从骑手划过气泡，再依次划过目的地，松开发车。"));
-        Row(1,L("02   Dispatch","02   派单"),L("1–9 / 0 select orders. Tab cycles riders, R swaps stops, Q finds a pickup and Space sends. Match two orders with Lulu.","数字键选单，Tab 选骑手，R 换顺序，Q 定位餐厅，空格发车。噜噜可拼两单。"));
-        Row(2,L("03   Dash","03   冲刺"),L("Click a moving rider or press Shift to clear traffic. Coffee refills Dash. F slows time, M changes the view.","点击移动的骑手或按 Shift 冲散人群。咖啡刷新冲刺。F 减速，M 切换视角。"));
-        Row(3,L("04   Fever","04   狂热"),L("Five on-time drops grant ten seconds of Fever. Tips double. Late orders pay half and break your streak.","连续准时五单触发十秒狂热，小费翻倍。超时订单报酬减半，连击中断。"));
-        Row(4,L("05   Stars","05   星级"),L("Base fees earn stars. Pick a perk with Z, X or C after each of the first two stars or an Endless wave.","基础收入决定星级。在第一星、第二星或无尽模式每波结束时按 Z、X、C 选择强化。"));
-        ButtonAt(p,32,525,220,52,L("Back","返回"),()=>screen=helpReturn,true);
+        Row(0,L("01   Select","01   选订单"),L(
+            "Click bubbles to select or deselect 1–2 orders without sending. Keys 1–9, 0, - and = select orders 1–12. Q finds a pickup. Right-click clears.",
+            "点气泡选中或取消订单，一次可选 1–2 单，选单不会自动发车。\n用 1–9、0、-、= 选第 1–12 单，Q 定位取餐点，右键清空。"));
+        Row(1,L("02   Riders","02   选骑手"),L(
+            "Click a card or press Tab. Naiwa is fastest (1 slot). Lulu carries two (+RM2 if both reach one stop on time). Feidudu has 2 slots in Level 3.",
+            "点底部骑手卡或按 Tab 切换骑手。奶娃载 1 单，速度最快。\n噜噜载 2 单，同站双单准时额外 +RM2。第 3 关还有 2 格骑手肥嘟嘟。"));
+        Row(2,L("03   Send","03   看路线发车"),L(
+            "Check the gold route, purple return, ETA and spare time. R swaps stops. Click Send or press Space, or drag a rider through bubbles and release.",
+            "核对金色配送路线、紫色返程线、预计送达时间（ETA）和余量。按 R 换序。\n点「发车」或按空格派出。也可按住骑手划过多个气泡，松手快捷派单。"));
+        Row(3,L("04   Dash","04   冲刺"),L(
+            "Press Shift or use DASH on a rider card to clear traffic. Coffee recharges Dash. Press F to slow time or M to switch views.",
+            "按 Shift 或点骑手卡右侧的「冲刺」清除路障。咖啡可刷新冲刺。\n按 F 放慢时间，M 切换视角。"));
+        Row(4,L("05   Fever","05   狂热"),L(
+            "Five on-time deliveries trigger ten seconds of Fever and double tips. Late orders pay half and break your streak.",
+            "连续准时送达五单，触发十秒狂热，小费翻倍。超时订单报酬减半，连击中断。"));
+        Row(5,L("06   Stars","06   星级"),L(
+            "Base fees earn stars. Pick a perk with Z, X or C after each of the first two stars or an Endless wave.",
+            "基础收入决定星级。获得前两颗星时，或在无尽模式每波结束后，\n按 Z、X、C 选择强化。"));
+        ButtonAt(p,32,623,190,52,L("Back","返回"),()=>screen=helpReturn);
+        Label(p,238,623,355,52,L("In game   /   Press ? to toggle help","游戏中按 ? 打开或关闭指南"),16,Fog,true,true);
+        ButtonAt(p,610,623,338,52,ReplayText,RestartGuide,true,20);
+        foreach(var label in p.GetComponentsInChildren<TMP_Text>()) label.enableWordWrapping=true;
     }
 
     void MixSlider(RectTransform panel,float y,string title,string key,float value,Action<float> change)

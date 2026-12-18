@@ -33,7 +33,7 @@ public partial class Dispatch
     {
         occupied.Clear();
         foodPositions.Clear();
-        Reserve(new Vector2(StripCenter,H-152),766,62);
+        Reserve(new Vector2(StripCenter,H-152),StripWidth+10,62);
         if(simulation.CrossingChoice(Current)) Reserve(new Vector2(DetourCenter,H-211),250,52);
         if(Arcade.Fever && !FullMap) Reserve(new Vector2(W/2,133),352,46);
         for(int i=0;i<simulation.names.Length;i++)
@@ -42,8 +42,23 @@ public partial class Dispatch
         {
             PlaceColumn(true);
             PlaceColumn(false);
-            return;
         }
+        else PlacePickupBubbles();
+
+        // Place the guide last, so switching steps cannot displace a click target.
+        if(GuideStep>0 && guideCard)
+        {
+            for(int i=0;i<simulation.riders.Length;i++)
+                Reserve(Map(RiderPoint(i)+Vector2.up*CampusWorld.RiderLift),80,80);
+            var preferred=new Vector2((FullMap?138:20)+GuideWidth/2,118+GuideHeight/2);
+            var center=FreeCenter(preferred,GuideWidth+12,GuideHeight+12);
+            Reserve(center,GuideWidth+12,GuideHeight+12);
+            Move(guideCard,center.x,center.y);
+        }
+    }
+
+    void PlacePickupBubbles()
+    {
         foreach(int pickup in simulation.canteens)
         {
             pickupGroup.Clear();
@@ -67,7 +82,7 @@ public partial class Dispatch
                 anchor.x=Mathf.Max(56+49*(columns-1),pavilion-8-49*columns);
             }
             // Leave both riders at the pickup pad accessible.
-            Reserve(Map(simulation.positions[pickup]+Vector2.up*.4f),108,42);
+            Reserve(Map(simulation.positions[pickup]+Vector2.up*CampusWorld.RiderLift),168,78);
             for(int slot=0;slot<pickupGroup.Count;slot++)
             {
                 int row=slot/columns;

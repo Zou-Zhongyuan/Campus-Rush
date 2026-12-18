@@ -81,8 +81,82 @@ public partial class Dispatch
                 PlayerPrefs.HasKey(CareerBestKey(0)) || PlayerPrefs.HasKey(EndlessKey+"revenue") ||
                 PlayerPrefs.HasKey(ContractKey(1)) || PlayerPrefs.HasKey(ChallengeKey(1)+".finish.3"))
                 throw new System.InvalidOperationException("Career reset failed.");
+            VerifyDispatchChoices();
         }
         finally { ResetCareer(); }
+    }
+
+    void VerifyDispatchChoices()
+    {
+        void Check(bool passed,string reason)
+        {
+            if(!passed) throw new System.InvalidOperationException("Dispatch regression: "+reason);
+        }
+        StartShift();
+        var orders=simulation.orders;
+        Check(GuideStep==1,"expected D5 prompt");
+        ToggleOrder(orders[2]);
+        Check(GuideStep==2 && !simulation.firstDispatchDone && Current.art=="swift","D5 preview");
+        ToggleOrder(orders[2]);
+        Check(GuideStep==1 && simulation.selected.Count==0,"deselect D5");
+        ToggleOrder(orders[2]);
+        Send();
+        Check(GuideStep==3 && !PlayerPrefs.HasKey(TutorialKey),"guide closed on first dispatch");
+        ChooseRider(1);
+        ToggleOrder(orders[0]);
+        ToggleOrder(orders[1]);
+        Check(GuideStep==4 && CanSend && Current.art=="cargo","D1 pair");
+        Send();
+        Check(!manualRiderChoice && GuideStep==-1 && PlayerPrefs.HasKey(TutorialKey) &&
+            orders[0].batchMate==orders[1] && Current.Load==2,"Lulu batch or guide completion");
+        RestartGuide();
+        Check(GuideStep==0 && !simulation.running,"replay");
+        SkipGuide();
+        Check(GuideStep==-1 && simulation.running && PlayerPrefs.HasKey(TutorialKey),"skip");
+        RestartGuide();
+        StartShift();
+        orders=simulation.orders;
+        ChooseRider(0);
+        ToggleOrder(orders[0]);
+        ToggleOrder(orders[1]);
+        ToggleOrder(orders[2]);
+        Check(Current.art=="cargo" && simulation.selected.Count==2 && !simulation.firstDispatchDone,"capacity fallback");
+        ChooseRider(0);
+        Check(!CanSend && simulation.selected.Count==2,"compare rider without clearing");
+        ClearSelection();
+        Check(!manualRiderChoice && !CanSend,"clear");
+        ChooseRider(1);
+        ToggleOrder(orders[0]);
+        Send();
+        ToggleOrder(orders[1]);
+        ToggleOrder(orders[2]);
+        Check(simulation.selected.Count==1 && Current.art=="swift","only one available slot");
+        Send();
+        Check(GuideStep==3,"split pair ended guide too soon");
+        simulation.Advance(20);
+        ToggleOrder(orders[2]);
+        Send();
+        Check(GuideStep==-1 && orders[2].state==1,"split first wave completion");
+        guideEnabled=true;
+        Setup(0,true);
+        Check(GuideStep==-1,"challenge prompt");
+        for(int index=1;index<=2;index++)
+        {
+            Setup(2);
+            StartShift();
+            simulation.Advance(12);
+            ChooseRider(index);
+            for(int i=0;i<2;i++)
+            {
+                ToggleOrder(simulation.orders[i]);
+                Check(manualRiderChoice && simulation.riderIndex==index && simulation.selected.Count==i+1 &&
+                    !simulation.firstDispatchDone,"manual rider replaced or sent early");
+            }
+            Send();
+            Check(Current.Load==2 && simulation.selected.Count==0 && !manualRiderChoice &&
+                simulation.orders.Take(2).All(o=>o.courier==Current.name),"manual batch confirmation");
+        }
+        Debug.Log("Verified manual Lulu and Feidudu pairs, capacity fallback, four guide steps, skip, replay and split wave.");
     }
 #endif
 

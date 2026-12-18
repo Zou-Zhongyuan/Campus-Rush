@@ -11,9 +11,10 @@ public partial class Dispatch
         Label(p,32,348,820,36,L("Original pixel art and UI","原创像素美术与界面")+
             "   /   XmumPixelArchitect.cs   ·   PixelAndUiAssetGenerator.cs",18,Fog);
         Label(p,32,388,820,36,L("4 tracks and 20 cues   /   Tools/generate_shift_audio.py   /   CC0 1.0","4 首配乐与 20 个音效   /   Tools/generate_shift_audio.py   /   CC0 1.0"),18,Fog);
-        ButtonAt(p,32,451,323,55,"Kenney   /   Tiny City",()=>Application.OpenURL("https://kenney.nl/assets/tiny-city"));
-        ButtonAt(p,367,451,170,55,"CC0 1.0",()=>Application.OpenURL("https://creativecommons.org/publicdomain/zero/1.0/"));
-        ButtonAt(p,549,451,304,55,L("XMUM campus guide","厦大校园指南"),()=>Application.OpenURL("https://www.xmu.edu.my/campus-life/accommodation-services"));
+        Label(p,32,421,820,32,L("Original courier art   /   Campus Rush team   ·   Drawn without AI","奶娃、噜噜、肥嘟嘟   /   Campus Rush 团队原创非 AI 角色美术"),17,Fog);
+        ButtonAt(p,32,470,323,55,"Kenney   /   Tiny City",()=>Application.OpenURL("https://kenney.nl/assets/tiny-city"));
+        ButtonAt(p,367,470,170,55,"CC0 1.0",()=>Application.OpenURL("https://creativecommons.org/publicdomain/zero/1.0/"));
+        ButtonAt(p,549,470,304,55,L("XMUM campus guide","厦大校园指南"),()=>Application.OpenURL("https://www.xmu.edu.my/campus-life/accommodation-services"));
         ButtonAt(p,32,550,234,52,T("Back to title"),Home,true);
     }
 }

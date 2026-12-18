@@ -74,41 +74,37 @@ public sealed partial class CampusWorld : MonoBehaviour
         if(instant && particles && particles.particleCount>0) particles.Clear();
     }
 
+    // Sprite PPU sets the size. The animator owns the root transform's scale.
+    public const float RiderLift=.82f;
+    readonly Dictionary<string,Sprite> courierSprites=new Dictionary<string,Sprite>();
+    public Sprite RiderSprite(string art)
+    {
+        if(!courierSprites.TryGetValue(art,out var sprite))
+            courierSprites[art]=sprite=Resources.Load<Sprite>("CampusArt/"+art);
+        return sprite;
+    }
+
     public void ShowRider(int index,string art,Vector2 point,bool left,float stride,bool dashActive=false,bool reduced=false)
     {
         if(index==units.Count)
         {
             var unit=Instantiate(riderPrefab,ridersRoot);
-            unit.sprite=terrain.city[art=="swift"?121:art=="cargo"?124:122];
             unit.name=art;
-            if(art!="swift")
-            {
-                var tail=new GameObject("Front").AddComponent<SpriteRenderer>();
-                tail.transform.SetParent(unit.transform,false);
-                tail.transform.localPosition=Vector3.right;
-                tail.sortingOrder=unit.sortingOrder;
-                tail.sprite=terrain.city[art=="cargo"?125:123];
-            }
             units.Add(unit);
         }
         var renderer=units[index];
         usedUnits++;
         renderer.gameObject.SetActive(true);
-        renderer.transform.position=point+Vector2.up*.42f+(art=="swift"?0f:left?.5f:-.5f)*Vector2.right;
+        renderer.sprite=RiderSprite(art);
+        renderer.transform.position=point+Vector2.up*RiderLift;
+        renderer.flipX=left;
         var animator=renderer.GetComponent<Animator>();
+        if(reduced && animator.enabled) animator.Rebind();
         animator.enabled=!reduced;
         if(!reduced)
         {
             animator.SetFloat("Speed",Mathf.Abs(stride)>0?1:0);
             animator.SetBool("Dashing",dashActive);
-        }
-        else renderer.transform.localScale=Vector3.one;
-        renderer.flipX=left;
-        if(renderer.transform.childCount>0)
-        {
-            var front=renderer.transform.GetChild(0);
-            front.localPosition=left ? Vector3.left : Vector3.right;
-            front.GetComponent<SpriteRenderer>().flipX=left;
         }
     }
 

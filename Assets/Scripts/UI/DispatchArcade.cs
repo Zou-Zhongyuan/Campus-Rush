@@ -14,10 +14,10 @@ public partial class Dispatch
 
     void Dash(int index)
     {
-        simulation.riderIndex=index;
-        if(Arcade.Dash(Current) && !reducedMotion)
+        var rider=simulation.riders[index];
+        if(Arcade.Dash(rider) && !reducedMotion)
         {
-            world.Burst(simulation.Marker(Current),20,Arcade.Fever?Gold:Color.cyan,4);
+            world.Burst(simulation.Marker(rider),20,Arcade.Fever?Gold:Color.cyan,4);
             punchUntil=Time.unscaledTime+.12f;
         }
     }

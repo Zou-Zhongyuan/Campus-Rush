@@ -16,6 +16,8 @@ public partial class Dispatch : MonoBehaviour
         CancelStroke();
         pulses.Clear();
         hitUntil=punchUntil=flashUntil=0;
+        manualRiderChoice=false;
+        simulation.Dispatched=OnDispatched;
         simulation.Setup(index,special);
         CampusGridMapper.Apply(simulation);
         pickupIndex=-1;
@@ -36,14 +38,13 @@ public partial class Dispatch : MonoBehaviour
     int reviewOrder;
     string SettingKey(string key) => careerPrefix=="dispatch."?key:careerPrefix+key;
     string BestKey => simulation.challenge?ChallengeKey(simulation.level):CareerBestKey(simulation.level);
-    string TutorialKey => SettingKey("CampusRush.ArrowGuide.v3");
-    int GuideStep => !simulation.challenge && guideEnabled && simulation.level==0 && !simulation.firstDispatchDone ? 0 : -1;
+    string TutorialKey => SettingKey("CampusRush.InteractiveGuide.v4");
     string Code(int node) => simulation.names[node]=="Academic Conference Centre" ? "ACC" : simulation.names[node].Split(' ')[0];
     bool InGame => screen==View.Game || screen==View.Settings && settingsReturn==View.Game ||
         screen==View.HowTo && helpReturn==View.Game;
     Rider Current => simulation.riders[simulation.riderIndex];
-    bool CanSend => simulation.selected.Count>0 && simulation.CanAssign(Current) &&
-        Current.Load+simulation.selected.Count<=Current.capacity;
+    bool Fits(Rider r,int count) => simulation.CanAssign(r) && r.Load+count<=r.EffectiveCapacity;
+    bool CanSend => simulation.selected.Count>0 && Fits(Current,simulation.selected.Count);
 
     void Awake()
     {
@@ -60,7 +61,6 @@ public partial class Dispatch : MonoBehaviour
 #endif
         simulation.Sound=Play;
         simulation.Delivered=OnDelivery;
-        simulation.FirstDispatch=(order,rider)=>{ if(GuideStep>=0) CloseTutorial(); };
         simulation.Settled=SettleRun;
         for(int i=0;i<2;i++)
         {
@@ -133,6 +133,12 @@ public partial class Dispatch : MonoBehaviour
             else screen=View.Title;
             return;
         }
+        if(Input.GetKeyDown(KeyCode.Slash) || Input.GetKeyDown(KeyCode.Question))
+        {
+            if(screen==View.HowTo) screen=helpReturn;
+            else if(screen==View.Game && !simulation.finished) OpenHelp();
+            return;
+        }
         if(screen!=View.Game || paused || simulation.finished) return;
         if(!simulation.running)
         {
@@ -152,12 +158,14 @@ public partial class Dispatch : MonoBehaviour
         else
         {
             GestureInput();
-            if(stroke==null) DispatchKeys();
+            if(stroke==null && pendingBubble==null && pendingRider<0) DispatchKeys();
         }
         if(hitStop || simulation.level==0 && !simulation.challenge && !simulation.firstDispatchDone) return;
         int wave=simulation.endless?.Wave??0;
+        bool hadSelection=simulation.selected.Count>0;
         simulation.Advance(simulation.clock+simulation.ShiftDelta(delta));
+        if(hadSelection && simulation.selected.Count==0) ClearSelection(); // Endless deadline
         if(PresentedDraft || simulation.finished) CancelStroke();
-        if(wave!=(simulation.endless?.Wave??0)) Refresh();
+        if(wave!=(simulation.endless?.Wave??0)) { ClearSelection(); Refresh(); }
     }
 }
