@@ -4,7 +4,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
-// All colors are authored here. Tile coordinates use a bottom-left origin.
+// Tiny City traffic, courier import settings and HUD artwork.
 internal static class PixelAndUiAssetGenerator
 {
     const string Sheet = "Assets/Sprites/KenneyTinyCity/tilemap_packed.png";
@@ -12,7 +12,7 @@ internal static class PixelAndUiAssetGenerator
     internal static readonly string[] Couriers={"swift","cargo","cruise"};
     internal const int CourierPPU=72;
 
-    internal static Sprite[] Bake(out CampusTileSet kit)
+    internal static Sprite[] Bake()
     {
         var importer = (TextureImporter)AssetImporter.GetAtPath(Sheet);
         Configure(importer, 16);
@@ -37,7 +37,6 @@ internal static class PixelAndUiAssetGenerator
             courier.SaveAndReimport();
         }
         Directory.CreateDirectory(Folder);
-        kit=XmumPixelArchitect.Bake();
         Lights();
         Interface();
         return Enumerable.Range(0,132).Select(i=>sprites["tilemap_packed_"+i]).ToArray();

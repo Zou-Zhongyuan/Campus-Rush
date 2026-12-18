@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using UnityEditor;
-using UnityEngine.Tilemaps;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -118,17 +117,7 @@ public static class CreateScenes
 
     static void VerifySceneAssets()
     {
-        var kit=AssetDatabase.LoadAssetAtPath<CampusTileSet>("Assets/Tiles/Xmum.asset");
-        var tiles=kit.stamps.SelectMany(stamp=>stamp.cells).Where(tile=>tile).Distinct().ToArray();
-        var ids=new System.Collections.Generic.HashSet<long>();
-        foreach(var tile in tiles)
-        {
-            if(!tile.sprite || tile.name!=tile.sprite.name ||
-                !AssetDatabase.TryGetGUIDAndLocalFileIdentifier(tile.sprite,out string _,out long id) ||
-                id==0 || !ids.Add(id))
-                throw new InvalidOperationException("Unstable atlas reference for "+tile.name);
-        }
-        Debug.Log($"Verified {ids.Count} unique XMUM tile and sprite references.");
+        CampusPrefabs.VerifyLibrary();
         var paths = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
         if (!paths.SequenceEqual(ScenePaths))
             throw new InvalidOperationException("Enable the five Campus Rush scenes in campaign order, with MainMenu first.");
@@ -147,67 +136,11 @@ public static class CreateScenes
                 foreach (var root in roots) VerifyHierarchy(root, path);
                 var world=roots.SelectMany(r=>r.GetComponentsInChildren<CampusWorld>()).Single();
                 var terrain=world.terrain;
-                if(!terrain || !terrain.GetComponent<Grid>() || terrain.GetComponentsInChildren<Tilemap>().Length!=5
-                    || !terrain.buildings.GetComponent<TilemapCollider2D>() || terrain.city.Length!=132 || terrain.city.Any(s=>!s)
-                    || !world.riderPrefab.GetComponent<Animator>().runtimeAnimatorController || !world.pedestrian)
-                    throw new InvalidOperationException("Invalid pixel campus in "+path);
-                if(!terrain.kit || terrain.kit["a3"].width!=9 || terrain.kit["a3"].height!=7 ||
-                    terrain.kit["d6"].width!=7 || terrain.kit["d6"].height!=6)
-                    throw new InvalidOperationException("Invalid XMUM kit in "+path);
-                foreach(var map in terrain.GetComponentsInChildren<Tilemap>())
-                {
-                    int count=map.GetUsedTilesCount();
-                    var assets=new TileBase[count];
-                    if(count==0 || map.GetUsedTilesNonAlloc(assets)!=count || assets.Any(t=>
-                        !(t is Tile tile) || !tile.sprite || tile.sprite.rect.size!=Vector2.one*16 ||
-                        tile.sprite.pixelsPerUnit!=16 || tile.sprite.texture.filterMode!=FilterMode.Point ||
-                        !AssetDatabase.GetAssetPath(t).StartsWith("Assets/Tiles/",StringComparison.Ordinal)))
-                        throw new InvalidOperationException("Invalid serialized tiles in "+path+" / "+map.name);
-                }
-                string suffix=terrain.sector==2 && !terrain.diorama?"_lit":"";
-                void CheckStamp(Tilemap layer,string key,Vector2Int origin)
-                {
-                    var art=terrain.kit[key];
-                    for(int y=0;y<art.height;y++)
-                    for(int x=0;x<art.width;x++)
-                        if(art[x,y] && layer.GetTile(new Vector3Int(origin.x+x,origin.y+y,0))!=art[x,y])
-                            throw new InvalidOperationException($"Incorrect {key} tile at {x},{y} in {path}");
-                }
-                var sites=CampusGridMapper.Sites;
-                var active=Enumerable.Range(0,terrain.sector==2?sites.Length:4)
-                    .Select(node=>CampusGridMapper.Master(terrain.sector,node)).ToHashSet();
-                var pad=terrain.kit["pad"][0,0];
-                for(int i=0;i<sites.Length;i++)
-                {
-                    var site=sites[i];
-                    if(site.art==null) continue;
-                    var art=terrain.kit[site.art];
-                    var center=(Vector2)site.origin+new Vector2(art.width-1,art.height-1)*.5f;
-                    if(Vector2.Distance(center,site.center)>.71f)
-                        throw new InvalidOperationException($"Misaligned {site.art} in {path}");
-                    CheckStamp(terrain.buildings,site.art+suffix,site.origin);
-                    if(suffix=="_lit") CheckStamp(terrain.atmosphere,site.art+"_shade",site.origin);
-                    var cell=(Vector3Int)site.pad;
-                    var street=site.pad-CampusGridMapper.RoadOrigin;
-                    if(terrain.roads.GetTile(cell)!=terrain.kit["streets"][street.x,street.y])
-                        throw new InvalidOperationException($"Replaced street under {site.art} in {path}");
-                    bool expected=!terrain.diorama && active.Contains(i);
-                    if((terrain.decor.GetTile(cell)==pad)!=expected)
-                        throw new InvalidOperationException($"Incorrect delivery pad at {site.pad} in {path}");
-                }
-                var gate=CampusGridMapper.Gate;
-                var cafe=CampusGridMapper.Cafe;
-                if(gate.x+2!=CampusGridMapper.Sites[19].pad.x || gate.y!=-21 ||
-                    Vector2.Distance((Vector2)cafe+new Vector2(3.5f,2),CampusGridMapper.Plan(528,410))>.71f ||
-                    CampusGridMapper.Bank((Vector2)cafe+new Vector2(4,0))>=0 ||
-                    CampusGridMapper.Bank((Vector2)cafe+new Vector2(4,3))<=0)
-                    throw new InvalidOperationException($"Check A3 south gate and lakeside cafe in {path}");
-                CheckStamp(terrain.buildings,"gate",gate);
-                CheckStamp(terrain.buildings,"cafe"+suffix,cafe);
-                if(suffix=="_lit") CheckStamp(terrain.atmosphere,"cafe_shade",cafe);
-                CheckStamp(terrain.buildings,"pavilion",CampusGridMapper.Pavilion);
-                CheckStamp(terrain.decor,"duck",CampusGridMapper.Duck);
-                CheckStamp(terrain.roads,"sports",CampusGridMapper.Sports);
+                if(!terrain || terrain.city.Length!=132 || terrain.city.Any(s=>!s) ||
+                    !world.riderPrefab.GetComponent<Animator>().runtimeAnimatorController || !world.pedestrian ||
+                    world.GetComponent<Camera>().backgroundColor!=(Color)new Color32(244,227,196,255))
+                    throw new InvalidOperationException("Invalid campus bindings in "+path);
+                CampusPrefabs.VerifyScene(terrain,Array.IndexOf(paths,path));
             }
             finally { if (!alreadyOpen) EditorSceneManager.CloseScene(scene, true); }
         }
@@ -298,21 +231,13 @@ public static class CreateScenes
         return prefab;
     }
 
-    static Tilemap Layer(Transform parent,string name,int order)
-    {
-        var layer=new GameObject(name).AddComponent<Tilemap>();
-        layer.transform.SetParent(parent,false);
-        layer.gameObject.AddComponent<TilemapRenderer>().sortingOrder=order;
-        return layer;
-    }
-
     [MenuItem("Campus Rush/Create playable scenes")]
     public static void Run()
     {
         if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         if(!AssetDatabase.LoadAssetAtPath<GameObject>(BurstPath)) CreateBurstPrefab();
-        var sheet=PixelAndUiAssetGenerator.Bake(out var kit);
-        string tilePath=AssetDatabase.GetAssetPath(kit);
+        var sheet=PixelAndUiAssetGenerator.Bake();
+        CampusPrefabs.Import();
         CourierAnimations.Bake();
         CampusTypography.Bake();
         var courier=new GameObject("RiderUnit");
@@ -340,7 +265,7 @@ public static class CreateScenes
             camera.orthographicSize = 20f;
             camera.allowMSAA = false;
             camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color32(149,206,120,255);
+            camera.backgroundColor = new Color32(244,227,196,255);
             camera.gameObject.AddComponent<AudioListener>();
             var world = camera.gameObject.AddComponent<CampusWorld>();
             world.riderPrefab = rider.GetComponent<SpriteRenderer>();
@@ -349,26 +274,11 @@ public static class CreateScenes
             world.ridersRoot = new GameObject("Riders").transform;
             world.routesRoot = new GameObject("Route Lines").transform;
             world.pedestrian=AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/Animations/Pedestrian.controller");
-            var grid=new GameObject("Campus").AddComponent<Grid>();
-            grid.transform.position=new Vector3(-.5f,-.5f);
-            var terrain=world.terrain=grid.gameObject.AddComponent<CampusTerrain>();
+            var terrain=world.terrain=new GameObject("Campus").AddComponent<CampusTerrain>();
             terrain.sector=path==ScenePaths[1]?0:path==ScenePaths[2]?1:2;
             terrain.diorama=path==ScenePaths[0];
             terrain.city=sheet;
-            // Creating a new scene can unload otherwise unreferenced assets.
-            terrain.kit=AssetDatabase.LoadAssetAtPath<CampusTileSet>(tilePath);
-            terrain.kit.RefreshIndex();
-            terrain.ground=Layer(grid.transform,"0_GroundAndLake",0);
-            terrain.roads=Layer(grid.transform,"1_RoadsAndBridge",1);
-            terrain.buildings=Layer(grid.transform,"2_Buildings",2);
-            terrain.buildings.gameObject.AddComponent<TilemapCollider2D>();
-            terrain.decor=Layer(grid.transform,"3_DecorAndTrees",3);
-            terrain.atmosphere=Layer(grid.transform,"4_LightingAndAtmosphere",8);
-            terrain.Paint();
-            foreach(var map in terrain.GetComponentsInChildren<Tilemap>())
-                Debug.Log($"Baked {map.name} unique {map.GetUsedTilesCount()} size {map.size}");
-            if(terrain.GetComponentsInChildren<Tilemap>().Any(map=>map.GetUsedTilesCount()==0))
-                throw new InvalidOperationException("Empty XMUM layer in "+path);
+            CampusPrefabs.Assemble(terrain);
             world.BeginFrame(terrain.sector,false,true);
             new GameObject("Game Session").AddComponent<GameSession>();
             if (!EditorSceneManager.SaveScene(scene,path)) throw new InvalidOperationException("Cannot save " + path);

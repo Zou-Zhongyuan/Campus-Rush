@@ -31,18 +31,19 @@ public partial class Dispatch
                 throw new InvalidOperationException("Text overflow in "+name+": "+label.text);
     }
 
-    // Export the baked daytime world on its own at one source texel per
+    // Export the assembled daytime scene at one original plan texel per
     // screen pixel. Screen-space overlays are outside this camera pass.
     void CampusPlan()
     {
-        const int width=1312,height=864;
+        const int width=1448,height=1086;
         var cam=world.GetComponent<Camera>();
         var previous=cam.targetTexture;
         var active=RenderTexture.active;
         var position=cam.transform.position;
         var size=cam.orthographicSize;
         var actors=new List<SpriteRenderer>();
-        world.terrain.GetComponentsInChildren(false,actors);
+        foreach(var sprite in world.terrain.GetComponentsInChildren<SpriteRenderer>())
+            if(sprite.name=="Campus walker" || sprite.GetComponentInParent<Animator>()) actors.Add(sprite);
         actors.AddRange(world.ridersRoot.GetComponentsInChildren<SpriteRenderer>());
         actors.RemoveAll(sprite=>sprite.forceRenderingOff);
         var target=RenderTexture.GetTemporary(width,height,24);
@@ -51,8 +52,9 @@ public partial class Dispatch
         {
             foreach(var sprite in actors) sprite.forceRenderingOff=true;
             cam.targetTexture=target;
-            cam.transform.position=new Vector3(0,0,-10);
-            cam.orthographicSize=height/32f;
+            cam.transform.position=(Vector3)CampusGridMapper.Plan(width*.5f,height*.5f)+Vector3.back*10;
+            cam.orthographicSize=height/42f;
+            cam.aspect=(width/18f)/(height/21f);
             cam.Render();
             RenderTexture.active=target;
             frame.ReadPixels(new Rect(0,0,width,height),0,0);
@@ -66,6 +68,7 @@ public partial class Dispatch
             cam.targetTexture=previous;
             cam.transform.position=position;
             cam.orthographicSize=size;
+            cam.ResetAspect();
             RenderTexture.active=active;
             RenderTexture.ReleaseTemporary(target);
             Destroy(frame);

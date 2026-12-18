@@ -2,52 +2,49 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Reference positions are measured on the 1448 x 1086 v2 campus plan, from
-// the upper left. The slightly wider tiles keep neighbouring labels apart.
-// The plan itself is never loaded by either the baker or the game.
+// Display geometry measured in the original illustration, from the upper left.
+// The simulation has already priced the graph when these paths are bound.
 public static class CampusGridMapper
 {
     public static Vector2 Plan(float x,float y) => new Vector2((x-720)/18,(546-y)/21);
     public readonly struct Site
     {
         public readonly string art;
-        public readonly Vector2Int pad,origin;
-        public readonly Vector2 center;
-        public Site(string art,int x,int y,int u,int v,int width,int height)
+        public readonly Vector2 pad;
+        public Site(string art,float x,float y)
         {
             this.art=art;
-            pad=new Vector2Int(x,y);
-            center=Plan(u,v);
-            origin=Vector2Int.RoundToInt(center-new Vector2(width-1,height-1)*.5f);
+            pad=Plan(x,y);
         }
     }
 
-    // Door on the delivery graph, then the roof center on the v2 plan and
-    // the stamp dimensions. Building positions do not depend on the roads.
     public static readonly Site[] Sites={
-        new Site("b1",26,0,1187,499,12,4), new Site(null,15,8,990,378,1,1),
-        new Site("ly3",-8,10,575,212,5,9), new Site("ly",-14,10,470,266,5,5),
-        new Site("ly",5,10,817,266,5,5),
-        new Site("a1",-18,-16,385,763,6,6), new Site("a2",-11,-14,506,733,6,6),
-        new Site("ly",-20,10,365,265,5,5), new Site("ly",-1,10,700,265,5,5),
-        new Site("ly",-21,16,345,149,5,5), new Site("ly",-14,16,464,148,5,5),
-        new Site("ly",-1,16,697,148,5,5), new Site("ly",7,16,848,148,5,5),
-        new Site("d1",28,10,1233,283,7,4), new Site("d2",29,5,1233,385,7,4),
-        new Site("d3",21,5,1107,369,6,5), new Site("d4",10,14,972,304,7,5),
-        new Site("d5",15,15,979,184,8,4), new Site("d6",22,11,1114,239,7,6),
-        new Site("a3",-4,-13,648,708,9,7), new Site("a4",4,-13,787,712,6,6),
-        new Site("a5",11,-14,906,730,6,6), new Site("acc",-29,-16,128,833,10,5)
+        new Site("b1",1186,551), new Site(null,991,379),
+        new Site("ly3",576,313), new Site("ly2",472,324), new Site("ly5",817,322),
+        new Site("a1",390,867), new Site("a2",520,833),
+        new Site("ly1",357,349), new Site("ly4",704,319),
+        new Site("ly6",352,207), new Site("ly7",463,207),
+        new Site("ly8",702,206), new Site("ly9",847,206),
+        new Site("d1",1191,255), new Site("d2",1244,440),
+        new Site("d3",1092,440), new Site("d4",884,297), new Site("d5",979,241),
+        new Site("d6",1114,298), new Site("a3",654,817), new Site("a4",790,820),
+        new Site("a5",903,841), new Site("acc",196,867)
     };
     static readonly int[] Dorm={18,1,13,17}, Academic={22,5,6,19};
     public static int Master(int level,int node) => level==0?Dorm[node]:level==1?Academic[node]:node;
 
-    public static readonly Vector2Int Gate=new Vector2Int(Sites[19].pad.x-2,-21);
-    public static readonly Vector2Int Cafe=new Vector2Int(-14,4);
-    public static readonly Vector2Int Pavilion=new Vector2Int(-27,-1);
-    public static readonly Vector2Int Sports=new Vector2Int(20,-19);
-    public static readonly Vector2Int Duck=new Vector2Int(-7,-3);
-    public static readonly Vector2Int LakeOrigin=new Vector2Int(-18,-7);
-    public static readonly Vector2Int RoadOrigin=new Vector2Int(-42,-26);
+    public static readonly Vector2 Pavilion=Plan(222,574);
+    static readonly Vector2 Fork=Plan(1168,270);
+
+    static Vector2[] Lane(params float[] xy)
+    {
+        for(int i=0;i<xy.Length;i+=2)
+        {
+            Vector2 p=Plan(xy[i],xy[i+1]);
+            xy[i]=p.x; xy[i+1]=p.y;
+        }
+        return Curve(xy);
+    }
 
     static Vector2[] Points(params float[] xy)
     {
@@ -75,13 +72,13 @@ public static class CampusGridMapper
         path.Add(knots[knots.Length-1]);
         return path.ToArray();
     }
-    public static readonly Vector2[] Bridge=Curve(-3.6f,.8f,-2,2.1f,.4f,3.4f,3,4.35f,5.4f,4.9f);
+    public static readonly Vector2[] Bridge=Lane(652,527,667,514,694,487,730,462,769,447,803,440,812,429);
     public static readonly Vector2[][] Walks={
         Bridge,
-        Curve(-19,5,-17,7.5f,-14,9,-10,9.3f,-6,8.3f,-4,8.7f),
-        Curve(-15,1,-13,-.15f,-10,-.45f,-7,-.1f,-5,.1f,-3.6f,.8f),
-        Curve(5.4f,4.9f,6.6f,6.8f,10,6.6f,13.7f,5.6f,15.5f,3.7f),
-        Curve(17.8f,1.2f,18.4f,-1.5f,17.1f,-4.4f,13,-4.4f,9,-4.05f,5.7f,-4.15f)
+        Lane(433,448,426,417,434,385,458,356,486,347,510,350,546,364,580,372,612,370,643,349),
+        Lane(395,518,430,539,479,555,520,570,546,594,558,626,612,629,657,623,706,623,765,631),
+        Lane(812,429,825,410,840,400,889,404,940,412,969,428,986,457,986,495,1007,517),
+        Lane(1031,540,1041,570,1042,603,1033,627,1004,641,962,634,918,617,868,626,841,620)
     };
 
     // The west lobe sits higher than the stadium-side bay. Keep the two
@@ -117,13 +114,13 @@ public static class CampusGridMapper
         return (wet?-1:1)*Mathf.Sqrt(sq);
     }
 
-    static readonly Vector2[] Circle=Curve(22,11,24.6f,11.6f,25.7f,13.3f,25.8f,15.6f,
-        24.7f,17.3f,22,18.1f,19.6f,17.4f,18.6f,16.4f,18.3f,15);
-    static readonly Vector2[] South=Curve(-29,-16,-26,-16.9f,-23,-17.9f,-20,-16.9f,-18,-16,
-        -14,-14.7f,-11,-14,-7,-13.3f,-4,-13,0,-12.85f,4,-13,8,-13.4f,11,-14,15,-15.5f,17,-17);
-    static readonly Vector2[] East=Curve(26,0,21,0,19,0,18,3.6f,17,5.3f,15,8);
-    static readonly Vector2[] North=Curve(15,8,11.6f,9.35f,8,10,5,10,2,10,-1,10,-4.5f,10,-8,10);
-    static readonly Vector2[] SouthReturn=Curve(-11,-14,-12,-15.6f,-15,-16.4f,-17.5f,-16.95f,-18,-16);
+    static readonly Vector2[] South=Lane(196,867,232,887,284,912,308,928,340,896,
+        390,867,450,847,520,833,586,824,654,817,715,814,790,820,846,827,903,841,964,859,1018,886);
+    static readonly Vector2[] East=Lane(1186,551,1119,551,1068,551,1059,498,1043,441,1020,413,991,379);
+    static readonly Vector2[] North=Lane(991,379,950,356,886,332,817,322,749,319,704,319,634,315,576,313);
+    static readonly Vector2[] West=Lane(576,313,532,320,503,326,472,324,429,325,386,335,357,349);
+    static readonly Vector2[] Dining=Lane(1114,298,1146,291,1168,270,1176,249,1171,222,
+        1156,201,1124,186,1083,193,1061,211,1049,240,979,241);
 
     // Extract a continuous stretch of an avenue, in either direction.
     static Vector2[] Along(Vector2[] path,Vector2 from,Vector2 to)
@@ -157,90 +154,45 @@ public static class CampusGridMapper
             result[b*100+a]=reversed;
         }
         void Crescent(int a,int b) => Path(a,b,Along(South,Pad(a),Pad(b)));
-        var turn=Curve(24.6f,11.6f,26,10,28,10);
-        var dormLink=Curve(18.3f,15,17,15,15,15);
+        var turn=Lane(1168,270,1176,259,1191,255);
         if(level==0)
         {
-            Path(0,1,Along(Circle,Pad(0),new Vector2(24.6f,11.6f)));
+            Path(0,1,Along(Dining,Pad(0),Fork));
             Path(1,2,turn);
-            Path(1,3,Along(Circle,turn[0],dormLink[0]),dormLink);
+            Path(1,3,Along(Dining,Fork,Pad(3)));
         }
         else if(level==1)
         {
             Crescent(0,1); Crescent(0,2); Crescent(0,3); Crescent(1,2); Crescent(2,3);
-            result[201]=SouthReturn;
+            result[201]=Lane(520,833,530,866,473,880,407,906,390,867);
         }
         else
         {
             Path(0,1,East); Path(1,2,North);
-            Path(2,3,Curve(-8,10,-11,10,-14,10));
+            Path(2,3,Along(West,Pad(2),Pad(3)));
             Path(2,4,Along(North,Pad(2),Pad(4)));
-            Path(0,6,Along(East,Pad(0),new Vector2(19,0)),
-                Curve(19,0,19,-4.4f,18.2f,-8,17.4f,-13,17,-17),
-                Along(South,new Vector2(17,-17),Pad(6)));
+            Path(0,6,Along(East,Pad(0),Plan(1068,551)),
+                Lane(1068,551,1069,617,1059,692,1044,786,1032,860,1018,886),
+                Along(South,Plan(1018,886),Pad(6)));
             Crescent(5,6);
-            Path(2,7,Curve(-8,10,-14,10,-17,10,-20,10));
+            Path(2,7,West);
             Path(2,8,Along(North,Pad(2),Pad(8)));
-            Path(7,9,Curve(-20,10,-23.6f,10.5f,-24.4f,14,-24,16,-21,16));
-            Path(3,10,Curve(-14,10,-16.9f,10.6f,-17,13,-17,15.7f,-14,16));
-            Path(8,11,Curve(-1,10,-4.55f,10.5f,-4.55f,15.5f,-1,16));
-            Path(8,12,Curve(-1,10,2,10.4f,2.4f,15.6f,7,16));
-            Path(18,13,Along(Circle,Pad(18),turn[0]),turn);
-            Path(15,14,Curve(21,5,25,5,29,5));
-            Path(1,15,Along(East,Pad(1),new Vector2(17,5.3f)),Curve(17,5.3f,19,5,21,5));
-            Path(1,16,Along(North,Pad(1),new Vector2(8,10)),Curve(8,10,9.25f,11,10,14));
-            Path(16,17,Curve(10,14,11,15,15,15));
-            Path(1,18,Curve(15,8,17,10,19.5f,11.5f,22,11));
+            Path(7,9,Lane(357,349,336,343,323,316,307,284,304,237,310,207,352,207));
+            Path(3,10,Lane(472,324,424,324,406,305,406,247,419,208,463,207));
+            Path(8,11,Lane(704,319,650,314,637,301,630,223,636,206,702,206));
+            Path(8,12,Lane(704,319,740,317,749,300,749,221,762,206,847,206));
+            Path(18,13,Along(Dining,Pad(18),Fork),turn);
+            Path(15,14,Lane(1092,440,1162,440,1244,440));
+            Path(1,15,Along(East,Pad(1),Plan(1043,441)),Lane(1043,441,1064,440,1092,440));
+            Path(1,16,Along(North,Pad(1),Plan(886,332)),Lane(886,332,872,320,884,297));
+            Path(16,17,Lane(884,297,894,252,914,242,979,241));
+            Path(1,18,Lane(991,379,1023,340,1068,285,1090,294,1114,298));
             Crescent(6,19); Crescent(19,20); Crescent(20,21); Crescent(5,22);
-            Path(22,2,Curve(-29,-16,-26.8f,-13.8f,-23,-10,-19,-7.4f,-13.8f,-5.2f,
-                -8,-4,-3.1f,-3.3f,-4.3f,-1.2f,-3.6f,.8f),Bridge,
-                Curve(5.4f,4.9f,5.75f,6.3f,4.6f,8.45f,1.8f,9.4f,-4,9.8f,-8,10));
+            Path(22,2,Lane(196,867,216,831,256,798,300,771,303,732,360,701,432,665,519,639,
+                559,626,615,629,659,621,657,598,628,583,623,562,631,541,652,527),Bridge,
+                Lane(812,429,837,391,864,337,845,327,817,322),Along(North,Pad(4),Pad(2)));
         }
         return result;
-    }
-
-    public static IEnumerable<Vector2[]> Streets()
-    {
-        foreach(var pair in Routes(2)) if(pair.Key/100<pair.Key%100 && pair.Key!=222) yield return pair.Value;
-        yield return Circle;
-        yield return Curve(18.3f,15,18.6f,13,19.5f,11.5f,22,11);
-        yield return Routes(0)[103];
-        yield return SouthReturn;
-        yield return Curve(-24,16,-24.5f,20,-23.5f,22,-12,22,-1,22,10,22,21,22,33,22,37,22);
-        yield return Points(-24,16,-11,16,-11,22);
-        yield return Points(-4.6f,22,-4.6f,16,10,16,10,22);
-        yield return Curve(10,20.5f,18,20.5f,23,19.5f,29,17,33.5f,14);
-        yield return Curve(16,22,23,21.2f,29,19.2f,34,15.8f,33.5f,14);
-        yield return Curve(25.8f,15.6f,30.4f,18.2f,34,20.7f,37,22);
-        yield return Curve(28,10,31,10,33.7f,9.2f);
-        yield return Curve(24.7f,17.3f,27,19.6f,31,22);
-        yield return Curve(25.8f,15.6f,29,16,33.5f,14,33.7f,5,33.7f,-17,31,-20.6f,
-            20,-20.6f,17,-19.4f,17,-17);
-        yield return Points(17,5.3f,21,5,29,5,37,5);
-        yield return Points(19,0,26,0,33.7f,0);
-        yield return Points(37,24,37,-24);
-        yield return Points(-39,-22.5f,39,-22.5f);
-        yield return Curve(-23,-17.9f,-21,-20.7f,-10,-20.7f,-4,-19.8f,2,-20.7f,17,-20.7f);
-        yield return Points(-5,-22.5f,-5,-13);
-        yield return Points(-3,-22.5f,-3,-13);
-    }
-
-    public static IEnumerable<Vector2[]> Trails()
-    {
-        for(int i=1;i<Walks.Length;i++) yield return Walks[i];
-        yield return Routes(2)[2202];
-        yield return Curve(-13.8f,-5.2f,-19,-3,-21.7f,1,-21.2f,6,-19,9,-17,10);
-        yield return Curve(-21.7f,1,-23,-1,-26,-1.8f,-32,-1,-35,-4,-32,-8,-27,-10,-26.8f,-13.8f);
-        yield return Curve(-26,-1.8f,-28,-4,-24,-6.5f,-23,-10);
-        yield return Curve(-32,-1,-31,2,-29,5);
-        yield return Curve(-26.8f,-13.8f,-24,-15,-23,-17.9f,-26.5f,-21.8f);
-        yield return Curve(-21,-20.7f,-17.5f,-18.1f,-12,-16.5f,-4,-15,4,-15.2f,12,-16.3f,17,-18.8f);
-        yield return Curve(-3.1f,-3.3f,2,-4,7,-4.25f,12,-4.9f,18.2f,-7);
-        yield return Curve(-19,5,-18,2,-15,1);
-        yield return Curve(-4,8.7f,-2.8f,9.2f,-1,10);
-        yield return Curve(15.5f,3.7f,17,2.9f,17.8f,1.2f);
-        yield return Curve(-17,7.5f,-15,6.45f,-13,6.1f);
-        yield return Curve(6.6f,6.8f,10,8.75f,11.6f,9.35f);
     }
 
     internal static void Apply(DispatchSimulation sim)
@@ -248,7 +200,7 @@ public static class CampusGridMapper
         for(int i=0;i<sim.positions.Length;i++) sim.positions[i]=Sites[Master(sim.level,i)].pad;
         // The dorm tutorial uses the rotunda fork. The campus junction is at
         // the south-west entrance to D district, as in the original graph.
-        if(sim.level==0) sim.positions[1]=new Vector2(24.6f,11.6f);
+        if(sim.level==0) sim.positions[1]=Fork;
         sim.campusRoutes.Clear();
         foreach(var pair in Routes(sim.level)) sim.campusRoutes.Add(pair.Key,pair.Value);
         for(int a=0;a<sim.positions.Length;a++)

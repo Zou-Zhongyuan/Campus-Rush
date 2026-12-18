@@ -55,7 +55,7 @@ public sealed partial class CampusWorld : MonoBehaviour
         }
         float blend=!framed || instant ? 1 : 1-Mathf.Exp(-8*Time.unscaledDeltaTime);
         float size=Mathf.Max(height,width/camera2D.aspect);
-        // Align resting tile edges to physical pixels, retaining a continuous
+        // Align resting camera positions to physical pixels, retaining a continuous
         // camera while zooming. Preserve framing on very small viewports.
         int pixels=Mathf.FloorToInt(camera2D.pixelHeight/(2*size));
         if(pixels>=12)
