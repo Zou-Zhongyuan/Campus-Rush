@@ -122,3 +122,15 @@ Run `python3 Tools/verify_assets.py -v` to check scene references, shift data, a
 Run **Windows release smoke test** from the Actions tab to check the distributed player on a disposable Windows runner. The workflow verifies the pinned ZIP digest, starts the game with Direct3D 11 software rendering, opens the campaign and toggles the guide. It dispatches the D5 order, checks that the Fever meter increases, pauses, returns to the title and selects Quit. Download the `windows-player` artifact for the game frames and Unity log. The runner may have no audio device, so use a physical machine to check playback and hardware GPU performance.
 
 When publishing a new Windows build, update both `VERSION` and `SHA256` in [Tools/windows_player.py](Tools/windows_player.py). The test does not run an unchecked latest download.
+
+## Team
+
+SWE305 Game Design and Development · Xiamen University Malaysia (2026)
+
+| Member | Student ID | GitHub | Assigned Role |
+| --- | --- | --- | --- |
+| Zou Zhongyuan | SWE2409076 | [@Zou-Zhongyuan](https://github.com/Zou-Zhongyuan) | Lead · Architecture and dispatch simulation |
+| Liu Bowen | SWE2409034 | Pending | Level design and dynamic events |
+| Li Hao | SWE2409023 | [@Polpo-SmartLi](https://github.com/Polpo-SmartLi) | 2D world, art and animation |
+| Liu Tao | SWE2409036 | [@NewAmorend](https://github.com/NewAmorend) | UI, interaction and localization |
+| Li Haoxuan | SWE2409024 | [@JADEBOI](https://github.com/JADEBOI) | Audio engineering and QA |
