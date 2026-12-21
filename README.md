@@ -130,7 +130,7 @@ SWE305 Game Design and Development · Xiamen University Malaysia (2026)
 | Member | Student ID | GitHub | Assigned Role |
 | --- | --- | --- | --- |
 | Zou Zhongyuan | SWE2409076 | [@Zou-Zhongyuan](https://github.com/Zou-Zhongyuan) | Lead · Architecture and dispatch simulation |
-| Liu Bowen | SWE2409034 | Pending | Level design and dynamic events |
+| Liu Bowen | SWE2409034 | [@swe2409034](https://github.com/swe2409034) | Level design and dynamic events |
 | Li Hao | SWE2409023 | [@Polpo-SmartLi](https://github.com/Polpo-SmartLi) | 2D world, art and animation |
 | Liu Tao | SWE2409036 | [@NewAmorend](https://github.com/NewAmorend) | UI, interaction and localization |
 | Li Haoxuan | SWE2409024 | [@JADEBOI](https://github.com/JADEBOI) | Audio engineering and QA |
