@@ -214,13 +214,13 @@ CAMPUS_SHOTS="$PWD/Builds/ReportScreenshots-16x9" \
 
 ### 小组分工
 
-| 成员编号 | 署名 / 负责范围 |
-| --- | --- |
-| **1** | **Zou Zhongyuan · SWE2409076** — 组长 · 架构与核心调度仿真 |
-| **2** | 关卡系统与动态事件 |
-| **3** | 二维世界、美术与动效 |
-| **4** | 界面、交互与本地化 |
-| **5** | 音频工程与质量测试 |
+| 成员编号 | 姓名 | 学号 | GitHub | 负责范围 |
+| --- | --- | --- | --- | --- |
+| **1** | **Zou Zhongyuan** | SWE2409076 | [@Zou-Zhongyuan](https://github.com/Zou-Zhongyuan) | 组长 · 架构与核心调度仿真 |
+| **2** | **Liu Bowen** | SWE2409034 | [@swe2409034](https://github.com/swe2409034) | 关卡系统与动态事件 |
+| **3** | **Li Hao** | SWE2409023 | [@Polpo-SmartLi](https://github.com/Polpo-SmartLi) | 二维世界、美术与动效 |
+| **4** | **Liu Tao** | SWE2409036 | [@NewAmorend](https://github.com/NewAmorend) | 界面、交互与本地化 |
+| **5** | **Li Haoxuan** | SWE2409024 | [@JADEBOI](https://github.com/JADEBOI) | 音频工程与质量测试 |
 
 ### 资产与许可说明
 

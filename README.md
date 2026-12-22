@@ -214,13 +214,13 @@ Developed for **SWE305 Game Design and Development · Xiamen University Malaysia
 
 ### Team Contributions
 
-| Role | Contributor / Scope |
-| --- | --- |
-| **1** | **Zou Zhongyuan · SWE2409076** — Lead · Architecture and dispatch simulation |
-| **2** | Level design and dynamic events |
-| **3** | 2D world, art and animation |
-| **4** | UI, interaction and localization |
-| **5** | Audio engineering and QA |
+| Role | Member | Student ID | GitHub | Assigned Scope |
+| --- | --- | --- | --- | --- |
+| **1** | **Zou Zhongyuan** | SWE2409076 | [@Zou-Zhongyuan](https://github.com/Zou-Zhongyuan) | Lead · Architecture and dispatch simulation |
+| **2** | **Liu Bowen** | SWE2409034 | [@swe2409034](https://github.com/swe2409034) | Level design and dynamic events |
+| **3** | **Li Hao** | SWE2409023 | [@Polpo-SmartLi](https://github.com/Polpo-SmartLi) | 2D world, art and animation |
+| **4** | **Liu Tao** | SWE2409036 | [@NewAmorend](https://github.com/NewAmorend) | UI, interaction and localization |
+| **5** | **Li Haoxuan** | SWE2409024 | [@JADEBOI](https://github.com/JADEBOI) | Audio engineering and QA |
 
 ### Assets & Licences
 

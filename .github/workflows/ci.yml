@@ -1,0 +1,37 @@
+name: Campus Rush checks
+
+on:
+  push:
+    branches: [main, v3.3-a2-release]
+  pull_request:
+    branches: [main, v3.3-a2-release]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - name: Check scene references, shifts, localization and audio
+        run: python Tools/verify_assets.py -v
+      - name: Audit modular campus and visual assets
+        run: python Tools/audit_visual_assets.py --strict
+      - name: Check level pacing
+        run: python Tools/analyze_level_pacing.py --strict
+      - name: Check localization placeholders
+        run: python Tools/check_localization_placeholders.py --strict
+      - name: Check audio quality
+        run: python Tools/verify_audio_quality.py --strict
+      - uses: actions/setup-dotnet@v6
+        if: hashFiles('Tools/DispatchTests/DispatchTests.csproj') != ''
+        with:
+          dotnet-version: '10.0.x'
+      - name: Exercise the game keyboard handler and seeded waves
+        if: hashFiles('Tools/DispatchTests/DispatchTests.csproj') != ''
+        run: dotnet run --project Tools/DispatchTests/DispatchTests.csproj --configuration Release
