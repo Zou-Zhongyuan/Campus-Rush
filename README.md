@@ -2,6 +2,17 @@
 
 [Play Campus Rush in your browser](https://zou-zhongyuan.github.io/Campus-Rush/) with WebGL 2 on a phone, tablet or computer. Choose English or 简体中文 on the touch panel or in Settings. Progress is stored in this browser.
 
+<p align="center">
+  <a href="https://zou-zhongyuan.github.io/watch/campus-rush/">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="./docs/film/poster.jpg">
+      <img src="./docs/film/preview.webp" alt="Campus Rush · 26-second project film. Select to play with sound." width="800">
+    </picture>
+  </a>
+  <br>
+  <a href="https://zou-zhongyuan.github.io/watch/campus-rush/"><strong>▶ Watch Campus Rush · 00:26</strong></a> &nbsp;·&nbsp; <a href="https://raw.githubusercontent.com/Zou-Zhongyuan/Campus-Rush/main/docs/film/campus-rush.mp4">MP4 · 1080p</a>
+</p>
+
 [Download for Windows x64 or macOS](https://github.com/Zou-Zhongyuan/Campus-Rush/releases/latest). Extract the whole archive before launching the game.
 
 Open this project in Unity **2022.3.62f3**, load [MainMenu](Assets/Scenes/MainMenu.unity) and enter Play Mode. Select **Start campaign**, open Dormitory Run and start the shift. The first dispatch in the introductory shift waits for your input. Try sending Naiwa to D5 first, then drag Lulu through both D1 bubbles.
